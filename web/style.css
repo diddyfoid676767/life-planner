@@ -4417,3 +4417,6 @@ body.trk-on.world-on:not(.win-bw) .content { width: min(900px, calc(100% - var(-
 #ring button small { display: block; font-size: 11px; font-weight: 600; opacity: .7; }
 #trackp .tk-h .tk-sel { width: auto; flex: 0 0 auto; }
 #trackp .tk-cmp .tk-sel { width: 100%; }
+/* 2.105: the island's bottom-left buttons (Walk, Undo, Back home, Boss...) sit clear of Track: above its button when it's closed, beside the panel when it's open */
+body.world-on:has(#trackBtn:not([hidden])) .ishud.is-bl { bottom: 62px; }
+body.trk-on .ishud.is-bl { left: calc(var(--trk-w, 0px) + 12px); }
