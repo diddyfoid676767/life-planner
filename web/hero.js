@@ -111,8 +111,9 @@ function heroBody(L) { return L.body === 'f' || L.body === 'm' ? L.body : (L.las
 let HERO_GRAD = null;
 function heroGrad() {
   if (HERO_GRAD) return HERO_GRAD;
-  const d = new Uint8Array([110, 110, 110, 255, 190, 190, 190, 255, 255, 255, 255, 255]);
-  HERO_GRAD = new THREE.DataTexture(d, 3, 1, THREE.RGBAFormat); HERO_GRAD.minFilter = HERO_GRAD.magFilter = THREE.NearestFilter; HERO_GRAD.generateMipmaps = false; HERO_GRAD.needsUpdate = true;
+  // 2.105 (Sun Knight look): two clean bands of light, like the island's toon shading
+  const d = new Uint8Array([125, 125, 125, 255, 255, 255, 255, 255]);
+  HERO_GRAD = new THREE.DataTexture(d, 2, 1, THREE.RGBAFormat); HERO_GRAD.minFilter = HERO_GRAD.magFilter = THREE.NearestFilter; HERO_GRAD.generateMipmaps = false; HERO_GRAD.needsUpdate = true;
   return HERO_GRAD;
 }
 const HERO_FRAG = `
@@ -123,7 +124,9 @@ const HERO_FRAG = `
     else if (sl > 2.5 && sl < 3.5) { tc = qShoe; rf = qRef3; }
     else if (sl > 4.5 && sl < 5.5) { tc = qHair; rf = qRef5; }
     else if (sl > 5.5 && sl < 6.5) { tc = qEye; rf = qRef6; }
-    if (tc.r >= 0.) { float l = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); vec3 g = vec3(dot(tc, vec3(.2126, .7152, .0722))); vec3 nc = mix(g, tc, .82) * clamp(l / max(.02, rf), .45, 1.6) * .9; diffuseColor.rgb = sl > 1.5 && sl < 2.5 ? mix(diffuseColor.rgb, nc, qKitK) : nc; } }`;
+    if (tc.r >= 0.) { float l = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); vec3 g = vec3(dot(tc, vec3(.2126, .7152, .0722))); vec3 nc = mix(g, tc, .82) * mix(clamp(l / max(.02, rf), .45, 1.6), smoothstep(.25, .6, l / max(.02, rf)) * .35 + .8, .8) * .9; diffuseColor.rgb = sl > 1.5 && sl < 2.5 ? mix(diffuseColor.rgb, nc, qKitK) : nc; } }`;
+// 2.105: a soft warm light along your edges, so you stand out from the ground in any light
+const HERO_RIM = '{ float rim = pow(1. - max(0., dot(normalize(vViewPosition), normal)), 3.); outgoingLight += vec3(1., .77, .54) * rim * .3; }\n';
 function heroMatTex(name, K, force = 0, kitD = 1) {
   const T = HERO.tex[name]; if (!T) return new THREE.MeshToonMaterial({ color: '#b0a090', gradientMap: heroGrad() });
   const lin = c => c ? new THREE.Color(c).convertSRGBToLinear() : new THREE.Color(-1, -1, -1);
@@ -133,9 +136,9 @@ function heroMatTex(name, K, force = 0, kitD = 1) {
   const m = new THREE.MeshToonMaterial({ map: T.map, gradientMap: heroGrad() });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.fragmentShader = 'uniform sampler2D qMask, qPatMap; uniform float qForce, qPat, qKitK, qKitD, ' + HERO_SLOTS.map(x => 'qRef' + x).join(', ') + '; uniform vec3 qSkin, qKit, qShoe, qHair, qEye;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + HERO_FRAG);
+    s.fragmentShader = 'uniform sampler2D qMask, qPatMap; uniform float qForce, qPat, qKitK, qKitD, ' + HERO_SLOTS.map(x => 'qRef' + x).join(', ') + '; uniform vec3 qSkin, qKit, qShoe, qHair, qEye;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + HERO_FRAG).replace('#include <output_fragment>', HERO_RIM + '#include <output_fragment>');
   };
-  m.customProgramCacheKey = () => 'qhero1';
+  m.customProgramCacheKey = () => 'qhero2';
   return m;
 }
 
@@ -216,6 +219,11 @@ function heroMake(o = {}) {
   if (P.pet) P.pet.position.multiplyScalar(1);
   root.scale.set(K0.build, K0.tall, K0.build).multiplyScalar((o.scale || 1) * HERO_SCALE);
   root.traverse(m => { if (m.isMesh) m.castShadow = true; });
+  // 2.105: the Sun Knight look. A slightly bigger head and hands, an ink outline, and (for players) a cape and tabard
+  for (const [b, k] of Object.entries(HERO_STYLE.bones)) bone(b)?.scale.setScalar(k);
+  const lowQ = typeof D === 'object' && D?.settings?.lowQuality;
+  const outline = lowQ ? null : heroOutline(rig);
+  const knight = o.knight === false ? null : heroKnight(root, rig, bone, { kit: K.kit, house: o.house !== undefined ? o.house : (typeof hsState === 'function' && D ? hsState().id : ''), cape: !/^x_(cape|wings)/.test(spec.extra || '') });
 
   // animations
   const mixer = new THREE.AnimationMixer(rig), acts = {};
@@ -276,11 +284,105 @@ function heroMake(o = {}) {
       mixer.update(dt);
       if (P.charm) { P.charm.position.y = F.charm[1] / (F.chest * 1.15) + Math.sin(t * 1.6) * .06; P.charm.rotation.y = t; }
       if (P.pet) P.pet.position.y = .28 + Math.abs(Math.sin(t * 3)) * .1;
+      if (knight) knight.sway(dt, t);
     },
-    dispose() { root.parent?.remove(root); mixer.stopAllAction(); mats.forEach(m => m.dispose()); if (K.pat) K.pat.dispose(); },
+    dispose() { root.parent?.remove(root); mixer.stopAllAction(); mats.forEach(m => m.dispose()); if (K.pat) K.pat.dispose(); knight?.dispose(); outline?.dispose(); },
   };
+  H.knight = knight; H.outline = outline;
   H.play(HERO_CLIP[o.idle] || o.idle || 'Idle_Loop');
   return H;
+}
+
+// ---------- 2.105: the Sun Knight look (Eli picked it from three directions) ----------
+const HERO_STYLE = { bones: { Head: 1.15, hand_l: 1.12, hand_r: 1.12 }, outline: .011, ink: '#1a1426' };
+// an ink outline: a slightly fattened copy of each body part, drawn inside out in dark ink, on the same bones
+let HERO_INK = null;
+function heroOutline(rig) {
+  if (!HERO_INK) {
+    HERO_INK = new THREE.MeshBasicMaterial({ color: HERO_STYLE.ink, side: THREE.BackSide });
+    HERO_INK.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${HERO_STYLE.outline.toFixed(4)};`); };
+    HERO_INK.customProgramCacheKey = () => 'qink1';
+  }
+  const list = []; rig.traverse(m => { if (m.isSkinnedMesh && !m.userData.ink) list.push(m); });
+  const made = [];
+  for (const m of list) {
+    const o = new THREE.SkinnedMesh(m.geometry, HERO_INK); o.userData.ink = 1; o.bind(m.skeleton, m.bindMatrix);
+    o.frustumCulled = false; o.castShadow = false; o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale);
+    m.parent.add(o); made.push(o);
+  }
+  return { list: made, dispose() { made.forEach(o => o.parent?.remove(o)); } };
+}
+// the house shield (in the house's colour, with its animal) or, with no house, the Solis sun; drawn once per look
+const HERO_CREST = {};
+function heroCrestTex(kind, col, emoji) {
+  const key = kind + col + (emoji || ''); if (HERO_CREST[key]) return HERO_CREST[key];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
+  const sun = (cx, cy, r) => { // the Solis sun: a warm and a cool half, a white core and gold rays
+    x.save(); x.translate(cx, cy);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; x.strokeStyle = '#f1cf7a'; x.lineWidth = r * .1; x.lineCap = 'round'; x.beginPath(); x.moveTo(Math.cos(a) * r * 1.2, Math.sin(a) * r * 1.2); x.lineTo(Math.cos(a) * r * 1.5, Math.sin(a) * r * 1.5); x.stroke(); }
+    x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.clip(); x.fillStyle = '#ff9a4d'; x.fillRect(-r, -r, 2 * r, 2 * r);
+    x.fillStyle = '#9fe3ff'; x.beginPath(); x.moveTo(-r * .3, -r); x.lineTo(r, -r); x.lineTo(r, r); x.lineTo(r * .6, r); x.closePath(); x.fill();
+    x.fillStyle = '#ffffff'; x.beginPath(); x.arc(0, 0, r * .32, 0, Math.PI * 2); x.fill(); x.restore();
+  };
+  const shield = (cx, cy, w, h) => { x.beginPath(); x.moveTo(cx - w / 2, cy - h / 2); x.lineTo(cx + w / 2, cy - h / 2); x.lineTo(cx + w / 2, cy); x.quadraticCurveTo(cx + w / 2, cy + h * .35, cx, cy + h / 2); x.quadraticCurveTo(cx - w / 2, cy + h * .35, cx - w / 2, cy); x.closePath(); };
+  if (kind === 'cape') { // the cape: your kit colour, a house-coloured hem and the sun on the back
+    x.fillStyle = col; x.fillRect(0, 0, 256, 512);
+    const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); x.fillStyle = g; x.fillRect(0, 0, 256, 512);
+    x.fillStyle = emoji || '#e8c27a'; x.fillRect(0, 452, 256, 44); x.fillStyle = '#e8c27a'; x.fillRect(0, 446, 256, 6); x.fillRect(0, 496, 256, 6);
+    x.save(); x.translate(256, 0); x.scale(-1, 1); sun(128, 190, 44); x.restore(); // seen from behind
+  } else { // the tabard: the house's colour with its animal on a shield, or the kit colour with the sun
+    x.fillStyle = col; x.fillRect(0, 0, 256, 512);
+    x.fillStyle = '#e8c27a'; x.fillRect(0, 0, 14, 512); x.fillRect(242, 0, 14, 512); x.fillRect(0, 470, 256, 14);
+    if (emoji) { shield(128, 170, 200, 230); x.fillStyle = '#f6f1e4'; x.fill(); x.lineWidth = 10; x.strokeStyle = '#e8c27a'; x.stroke(); x.font = '128px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(emoji, 128, 158); }
+    else sun(128, 160, 50);
+  }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  return (HERO_CREST[key] = t);
+}
+// the cape (hangs from your upper back and swings out as you move) and the tabard (hangs from your belt, in your house's colour)
+function heroKnight(root, rig, bone, { kit = '#3b5bdb', house = '', cape = true } = {}) {
+  const hs = house && typeof hsHouse === 'function' ? hsHouse(house) : null;
+  root.updateMatrixWorld(true);
+  const rq = new THREE.Quaternion(), rs = new THREE.Vector3(), rp = new THREE.Vector3(); root.matrixWorld.decompose(rp, rq, rs);
+  // a holder on a bone, placed in the character's own upright frame at an offset from that bone
+  const pin = (bn, off) => {
+    const b = bone(bn), h = new THREE.Object3D(); if (!b) return null; b.add(h); h.matrixAutoUpdate = false;
+    const bp = new THREE.Vector3().setFromMatrixPosition(b.matrixWorld), want = new THREE.Matrix4().compose(bp.add(new THREE.Vector3(...off).multiply(rs).applyQuaternion(rq)), rq, rs);
+    h.matrix.copy(new THREE.Matrix4().copy(b.matrixWorld).invert().multiply(want)); return h;
+  };
+  const made = [], mats = [];
+  const mat = map => { const m = new THREE.MeshToonMaterial({ map, gradientMap: heroGrad(), side: THREE.DoubleSide }); mats.push(m); return m; };
+  const kitHex = '#' + new THREE.Color(kit).getHexString();
+  let capeM = null;
+  if (cape) {
+    const top = .3, bot = .58, h = 1, wrap = .14, tilt = .12, g = new THREE.PlaneGeometry(1, 1, 10, 12), pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) { const u = pos.getX(i), v = .5 - pos.getY(i), w = top + (bot - top) * Math.pow(v, .8); pos.setXYZ(i, u * w, -v * h, -(1 - Math.pow(2 * u, 2)) * wrap * (.6 + v * .4) - v * tilt - Math.sin(u * 9 + v * 5) * .012 * v); }
+    g.computeVertexNormals();
+    const holder = pin('spine_03', [0, .12, -.1]);
+    if (holder) {
+      capeM = new THREE.Mesh(g, mat(heroCrestTex('cape', kitHex, hs ? hs.col : ''))); capeM.castShadow = true; holder.add(capeM); made.push(holder);
+      for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 8), new THREE.MeshToonMaterial({ color: '#e8c27a', gradientMap: heroGrad() })); mats.push(c.material); c.position.set(sx * .15, -.005, .02); holder.add(c); } // the clasps
+    }
+  }
+  { // the tabard
+    const g = new THREE.PlaneGeometry(.26, .5, 4, 8); g.translate(0, -.22, 0); const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) { const xx = pos.getX(i), yy = pos.getY(i); pos.setZ(i, (1 - Math.pow(xx / .13, 2)) * .03 + Math.max(0, -yy) * .1); if (yy < -.44) pos.setY(i, yy - (1 - Math.abs(xx) / .13) * .05); }
+    g.computeVertexNormals();
+    const holder = pin('pelvis', [0, .12, .125]);
+    if (holder) { const m = new THREE.Mesh(g, mat(heroCrestTex('tabard', hs ? hs.col : kitHex, hs ? hs.e : ''))); m.castShadow = true; holder.add(m); made.push(holder); }
+  }
+  const last = new THREE.Vector3(), now = new THREE.Vector3(); let swing = 0, first = true;
+  return {
+    house: hs?.id || '', cape: capeM,
+    // the cape swings back as you run and flutters a little when you stand
+    sway(dt, t) {
+      if (!capeM || !dt) return;
+      root.getWorldPosition(now); const sc = root.getWorldScale(rs).y || 1, sp = first ? 0 : now.distanceTo(last) / dt / sc; last.copy(now); first = false;
+      const want = Math.min(.75, sp * .14) + Math.sin(t * 1.7) * .025 + Math.sin(t * 4.3) * .01 * Math.min(1, sp);
+      swing += (want - swing) * Math.min(1, dt * 6); capeM.rotation.x = -swing;
+    },
+    dispose() { made.forEach(h => h.parent?.remove(h)); mats.forEach(m => m.dispose()); },
+  };
 }
 // the pack is in metres (about 1.8 tall); the game was tuned for the old 2.3-unit hero
 const HERO_SCALE = 1.25;
@@ -301,5 +403,5 @@ function heroVillager(r, o = {}) {
   const spec = { hair: pick(HERO_VIL_HAIR), hat: pick(['hat_none', 'hat_none', 'hat_none', 'hat_none', 'hat_hood']), kitC: pick(['#3b5bdb', '#c92a2a', '#2b8a3e', '#e67700', '#862e9c', '#0b7285', '#5c940d', '#a61e4d', '#868e96']), shoes: 'sh_white',
     look: { ...LOOK_DEFAULT, body: r() < .5 ? 'f' : 'm', skinC: pick(['#f6d7b8', '#f1c9a5', '#e8b48a', '#d9a066', '#a86b3c', '#6b4226']), hairC: pick(['#1f1a17', '#3b2416', '#5c3a21', '#a0703f', '#c8a060', '#b5541c', '#9aa0a6']),
       beard: r() < .25 ? 'full' : 'none', build: pick(['slim', 'regular', 'regular', 'broad']) } };
-  return heroMake({ spec, gear: {}, outfit: pick(['Barbarian', 'Mage', 'Rogue', 'Barbarian']), cls: '', idle: 'Idle', ...o });
+  return heroMake({ spec, gear: {}, outfit: pick(['Barbarian', 'Mage', 'Rogue', 'Barbarian']), cls: '', idle: 'Idle', knight: false, ...o }); // villagers: no cape or tabard
 }

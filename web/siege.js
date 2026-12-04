@@ -544,7 +544,7 @@ function sgReplayStep(R, dt) {
   const seen = new Set();
   for (const [gi, gx, gz, ghp, gact] of f[6] || []) {
     seen.add(gi); let G = SGR.gs[gi];
-    if (!G) { let gh = null; try { if (heroReady()) gh = heroMake({ outfit: 'Knight', cls: hsHouse(hhHid())?.col, scale: .5, spec: { ...avatarSpec(), hair: 'h_short' } }); } catch (e) { } if (!gh) { const w = new THREE.Group(); is3mesh(new THREE.CylinderGeometry(.28, .28, 1.1, 8), '#4dabf7', 0, .55, 0, w); gh = { root: w, play() { }, update() { } }; } SGR.g.add(gh.root); G = SGR.gs[gi] = { H: gh }; }
+    if (!G) { let gh = null; try { if (heroReady()) gh = heroMake({ outfit: 'Knight', cls: hsHouse(hhHid())?.col, scale: .5, spec: { ...avatarSpec(), hair: 'h_short' }, house: hhHid() }); /* 2.105: guards wear their house's tabard */ } catch (e) { } if (!gh) { const w = new THREE.Group(); is3mesh(new THREE.CylinderGeometry(.28, .28, 1.1, 8), '#4dabf7', 0, .55, 0, w); gh = { root: w, play() { }, update() { } }; } SGR.g.add(gh.root); G = SGR.gs[gi] = { H: gh }; }
     G.H.root.position.set(gx, hxHt(hxFromXZ(gx, gz), hhSaved()), gz); G.H.root.rotation.y = Math.atan2(x - gx, z - gz); G.H.root.visible = ghp > 0;
     G.H.play(ghp <= 0 ? 'Death_A' : gact === 'hit' ? '1H_Melee_Attack_Slice_Diagonal' : 'Running_A', { loop: ghp > 0 }); G.H.speed?.(sp * .6); G.H.update(dt);
   }
