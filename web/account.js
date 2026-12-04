@@ -28,7 +28,11 @@ async function acctPost(body) {
 }
 
 function myStatsRow() {
-  const r = myBoardRow();
+  const r = myBoardRow(), row = myStatsRow0(r);
+  if (typeof tkPublish === 'function') try { tkPublish(row.stats); } catch (e) { } // 2.104: Track panel numbers and share switches
+  return row;
+}
+function myStatsRow0(r) {
   return { fs: typeof firstSessionDone === 'function' && firstSessionDone(), display: (D.settings.name || '').slice(0, 30), avatar: r.av, stats: { week: r.week, study: r.study, work: r.work, health: r.health, ...chalPublish(), fit: typeof fitPublish === 'function' ? fitPublish() : undefined, fr: friendNames().slice(0, 60), hs: typeof housePublish === 'function' ? housePublish() : undefined, ...(typeof myStatus === 'function' ? { st: myStatus(), ...seasonStats(), ...compPublish(), gr: gradePublish(), fo: forestPublish() } : {}) } };
 }
 async function publishMe(force) {

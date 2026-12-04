@@ -34,7 +34,7 @@ function shellWorld() {
   const open = !only && view !== 'todaycard'; cl.toggle('win-open', open);
   if (SHELL.view !== view) { SHELL.view = view; const c = document.querySelector('.content'); if (c) c.scrollTop = 0; }
   shellHud();
-  requestAnimationFrame(() => { const c = document.querySelector('.content'), ww = open && c ? c.getBoundingClientRect().width + 12 : 0; document.body.style.setProperty('--win-w', ww + 'px'); if (typeof IS3 === 'object') { const t = ww && ww < innerWidth - 200 ? ww / 2 : 0; if (IS3.offT !== t) { IS3.offT = t; if (typeof is3draw === 'function') is3draw(); } } });
+  requestAnimationFrame(() => { const c = document.querySelector('.content'), ww = open && c ? c.getBoundingClientRect().width + 12 : 0; document.body.style.setProperty('--win-w', ww + 'px'); const tp = document.getElementById('trackp'), pw = tp && !tp.hidden && tp.offsetWidth ? tp.offsetWidth + 12 : 0; document.body.style.setProperty('--trk-w', pw + 'px'); if (typeof IS3 === 'object') { const t = (ww && ww < innerWidth - 200 ? ww / 2 : 0) - pw / 2; if (IS3.offT !== t) { IS3.offT = t; if (typeof is3draw === 'function') is3draw(); } } });
   // while a page is open the world behind only redraws when the island changes
   const tab = (ui.isTab || 'personal') + (ui.hxVisit ? '+v' : '') + (shell2D() ? '2d' : '');
   if (!only && w.firstChild && SHELL.tab === tab) return;
@@ -82,8 +82,14 @@ function shellInit() {
   const world = document.createElement('div'); world.id = 'world'; document.body.prepend(world);
   const hud = document.createElement('div'); hud.id = 'hudc'; hud.setAttribute('aria-label', 'Lumen, Ember, level and streak'); document.body.appendChild(hud);
   const ring = document.createElement('nav'); ring.id = 'ring'; ring.hidden = true; ring.setAttribute('aria-label', 'Places');
-  ring.innerHTML = SHELL_RING.map(([id, e, n, key], i) => `<button type="button" data-shell="bw" data-v="${id}"><i>${e}</i><span>${n}${typeof HX_PLAIN === 'object' && HX_PLAIN[id] ? `<small>${HX_PLAIN[id]}</small>` : ''}</span><kbd>${key || i + 1}</kbd></button>`).join('')
-    + '<hr><button type="button" data-shell="map"><i>🧭</i><span>Map</span><kbd>M</kbd></button><button type="button" data-shell="search"><i>🔍</i><span>Search</span><kbd>Ctrl K</kbd></button><button type="button" data-shell="add"><i>＋</i><span>Add something</span><kbd>Q</kbd></button><button type="button" data-act="feedback"><i>💬</i><span>Feedback</span></button>';
+  // 2.104: the planner places first, then Track; the island things (Market, Workshop, Map, the other islands) sit in a World group
+  const rb = ([id, e, n, key], i) => `<button type="button" data-shell="bw" data-v="${id}"><i>${e}</i><span>${n}${typeof HX_PLAIN === 'object' && HX_PLAIN[id] ? `<small>${HX_PLAIN[id]}</small>` : ''}</span><kbd>${key || i + 1}</kbd></button>`;
+  ring.innerHTML = '<div class="ring-world" hidden>' + SHELL_RING.slice(5).map((r, i) => rb(r, i + 5)).join('')
+    + '<button type="button" data-shell="map"><i>🧭</i><span>Map</span><kbd>M</kbd></button><button type="button" data-shell="travel" data-v="house"><i>🏰</i><span>House island</span></button><button type="button" data-shell="travel" data-v="boss"><i>👹</i><span>Boss island</span></button></div>'
+    + '<button type="button" data-shell="world" class="ring-wbtn" aria-expanded="false"><i>🌍</i><span>World<small>Islands, building, Market</small></span><kbd>▸</kbd></button><hr>'
+    + SHELL_RING.slice(0, 5).map(rb).join('')
+    + '<button type="button" data-tk="open"><i>📊</i><span>Track<small>Study, workouts, PRs, grades</small></span><kbd>T</kbd></button>'
+    + '<hr><button type="button" data-shell="search"><i>🔍</i><span>Search</span><kbd>Ctrl K</kbd></button><button type="button" data-shell="add"><i>＋</i><span>Add something</span><kbd>Q</kbd></button><button type="button" data-act="feedback"><i>💬</i><span>Feedback</span></button>';
   const mb = document.createElement('button'); mb.type = 'button'; mb.id = 'menuBtn'; mb.dataset.shell = 'ring'; mb.title = 'Menu: every place, map, search and add'; mb.setAttribute('aria-expanded', 'false'); mb.innerHTML = '<span>Menu</span>';
   const gear = document.createElement('button'); gear.type = 'button'; gear.id = 'gearBtn'; gear.dataset.shell = 'settings'; gear.title = 'Settings (Esc)'; gear.setAttribute('aria-label', 'Settings'); gear.textContent = '⚙️';
   document.body.append(ring, mb, gear);
@@ -244,9 +250,10 @@ document.addEventListener('click', e => {
   const h2 = e.target.closest('[data-hx2]'); if (h2) { shell2DTap(h2.dataset.hx2); return; }
   const el = e.target.closest('[data-shell]');
   if (!el) { if (e.target.id === 'shmap') shellMap(false); else if (e.target.id === 'world' && view !== 'islands') { view = 'islands'; render(); } if (!e.target.closest('#ring')) shellRing(false); return; }
-  if (el.closest('#ring')) shellRing(false);
+  if (el.closest('#ring') && el.dataset.shell !== 'world') shellRing(false);
   switch (el.dataset.shell) {
     case 'ring': shellRing(); break;
+    case 'world': { const g = document.querySelector('#ring .ring-world'); if (g) { g.hidden = !g.hidden; el.setAttribute('aria-expanded', g.hidden ? 'false' : 'true'); el.classList.toggle('on', !g.hidden); } break; }
     case 'bw': shellMap(false); if (typeof bwOpen === 'function') bwOpen(el.dataset.v); break;
     case 'add': setTimeout(() => document.querySelector('#gqa .gqa-btn')?.click(), 0); break;
     case 'home': shellMap(false); if (view !== 'islands') { view = 'islands'; window.scrollTo(0, 0); render(); } break;

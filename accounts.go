@@ -753,6 +753,13 @@ func handleAccountPeople(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		docs, err = fsQuery("", "", map[string]any{"from": from, "limit": 400, "where": fsWhere("stats.hs.wk", "EQUAL", wk)})
+	} else if wk := r.URL.Query().Get("board"); wk != "" {
+		// 2.104: everyone who published numbers this week, for the Track panel's House and Everyone comparisons
+		if !regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`).MatchString(wk) {
+			w.Write([]byte("[]"))
+			return
+		}
+		docs, err = fsQuery("", "", map[string]any{"from": from, "limit": 500, "where": fsWhere("stats.week", "EQUAL", wk)})
 	} else if r.URL.Query().Get("suggest") != "" {
 		// people who were on most recently, for "people you might know"
 		docs, err = fsQuery("", "", map[string]any{"from": from, "limit": 24,
@@ -826,6 +833,24 @@ func handleAccountPeople(w http.ResponseWriter, r *http.Request) {
 		if withUID { // invite lookups also need the account id, their house and whether they've done a session
 			row := profileRow(d)
 			row["uid"], row["fs"], row["inv"] = d.ID, d.Fields["fs"] == true, d.Fields["inv"]
+			out = append(out, row)
+			continue
+		}
+		if r.URL.Query().Get("board") != "" { // just the comparison numbers: no friends list, status or forest
+			st, _ := d.Fields["stats"].(map[string]any)
+			slim := map[string]any{}
+			for _, k := range []string{"week", "study", "work", "fit", "gr"} {
+				if v, ok := st[k]; ok {
+					slim[k] = v
+				}
+			}
+			if hs, ok := st["hs"].(map[string]any); ok {
+				slim["hs"] = map[string]any{"h": hs["h"]}
+			}
+			row := map[string]any{"username": d.Fields["username"], "display": d.Fields["display"], "stats": slim, "updated_at": d.Fields["updated_at"]}
+			if av := str(d.Fields["avatar"]); av != "" && json.Valid([]byte(av)) {
+				row["avatar"] = json.RawMessage(av)
+			}
 			out = append(out, row)
 			continue
 		}
