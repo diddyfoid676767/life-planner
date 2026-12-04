@@ -472,6 +472,7 @@ function render() {
   window.scrollTo(0, y);
   v.querySelectorAll('[data-ks]').forEach(el => { if (ks[el.dataset.ks]) el.scrollTop = ks[el.dataset.ks]; });
   updateNotifyBtn();
+  if (typeof tkDraw === 'function') try { tkDraw(); } catch (e) { console.error(e); } // 2.104: the Track panel (track.js)
 }
 
 function nextOf(list, pred) { return list.filter(pred).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''))[0]; }

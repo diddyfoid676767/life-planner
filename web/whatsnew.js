@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.104.0', notes: [
+    { t: '📊 New Track panel on the left: Study, Workouts, PRs and Grades, each with this week\'s number and a big log button. It opens when Solis starts; close it with ✕ or press T', k: 'new' },
+    { t: 'Log in two clicks: start the timer on your last subject or add a session you already did, log a workout or a gym session, add a PR or a SAC result. Set a weekly hours target per subject with 🎯', k: 'new' },
+    { t: 'PRs are found from your workouts too (gym sets and runs or swims of the right distance), with a "New PR?" check, and you choose which events show. Grades show a rough study score and ATAR estimate', k: 'new' },
+    { t: 'Compare on any tile shows your place among friends, your house or everyone. Grades stay private unless you share them (place only), and the eye on each tile turns sharing off. Islands, Market and Workshop are under 🌍 World in the Menu', k: 'new' },
+  ] },
   { v: '2.103.0', notes: [
     { t: 'Roll is now a quick tap of Shift instead of Ctrl (hold Shift to sprint, as before). You can pick another roll key in Settings, and a mouse side button rolls too', k: 'new' },
     { t: 'Better rolls: you roll the way you\'re pressing, at full speed from the start, you can run straight out of the get-up, and a roll pressed a moment early still happens. In boss fights you glow blue while you can\'t be hit', k: 'tweak' },
