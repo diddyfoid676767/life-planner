@@ -35,6 +35,10 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
     const sw = await ev(() => { const H = heroMake({ house: 'hudson' }); const g = new THREE.Group(); g.add(H.root); g.updateMatrixWorld(true); H.update(1 / 60); const st = H.knight.cape.rotation.x; for (let i = 0; i < 60; i++) { H.root.position.z += .08; H.root.updateMatrixWorld(true); H.update(1 / 60); } const run = H.knight.cape.rotation.x; H.dispose(); return [st, run].map(x => +x.toFixed(2)); });
     ok(Math.abs(sw[0]) < .1 && sw[1] < -.4, '7. the cape hangs still standing and swings back when running ' + sw);
     await ev(() => { D.house = { ...(D.house || {}), id: 'pascoe' }; save(); });
+    // 2.105: the Walk button is clear of Track, open or closed
+    const clear = async () => p.evaluate(() => { const a = document.querySelector('[data-wk="on"]').getBoundingClientRect(), e = document.elementFromPoint(a.x + a.width / 2, a.y + a.height / 2); return !!e?.closest('[data-wk="on"]'); });
+    await sleep(500); const c1 = await clear(); await ev(() => tkToggle(false)); await sleep(500); const c2 = await clear();
+    ok(c1 && c2, '7b. the Walk button is not covered by the Track panel or its button ' + [c1, c2]);
     await p.click('[data-wk="on"]');
     ok(await until(() => WK.on && WK.H?.knight), '8. in walk mode you wear your own house: ' + await ev(() => WK.H?.knight?.house));
     ok(await ev(() => WK.H.knight.house === 'pascoe'), '8b. and it is Pascoe');

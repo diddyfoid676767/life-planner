@@ -14,6 +14,7 @@ const CHANGELOG = [
     { t: 'Your character is now a Sun Knight: a bolder, more stylised look with an ink outline, a slightly bigger head and hands, and a cape with the Solis sun on the back in your kit colour', k: 'new' },
     { t: 'Your house shows at a glance: your tabard is in your house\'s colour with its animal on a shield, and your cape has a hem in the same colour. Hall guards wear their house too', k: 'new' },
     { t: 'The cape swings back as you run. A cape from the shop still replaces it, and Low quality turns the outline off', k: 'tweak' },
+    { t: 'The Walk button is no longer hidden under the Track panel or its button', k: 'fix' },
   ] },
   { v: '2.104.0', notes: [
     { t: '📊 New Track panel on the left: Study, Workouts, PRs and Grades, each with this week\'s number and a big log button. It opens when Solis starts; close it with ✕ or press T', k: 'new' },
