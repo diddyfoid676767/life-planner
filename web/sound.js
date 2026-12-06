@@ -48,7 +48,7 @@ const SFX_REC = {
   step: [['grass0', 'grass1', 'grass2', 'grass3', 'grass4'], .55], jump: [['jump'], .5], land: [['land'], .55], roll: [['roll'], .6],
   swing: [['swing1', 'swing2', 'swing3'], .55], hit: [['hit0', 'hit1', 'hit2'], .7], hithard: [['heavy0', 'heavy1', 'heavy2'], .8], clank: [['clank0', 'clank1', 'clank2'], .6],
   slam: [['slam'], .9], hurt: [['hurt'], .8], cast: [['cast'], .5],
-  // 2.87: the boss-fight set (Golem 2.0): only ever played inside a boss fight
+  // 2.87: the boss-fight set, only ever played inside a boss fight. 2.107: every one is now a single recorded library sound (tools/fight-sfx-pack-2107.sh)
   g_roar: [['g_roar'], 1], g_roar2: [['g_roar2'], .95], g_growl: [['g_growl0', 'g_growl1', 'g_growl2'], .8], g_snore: [['g_snore'], .55],
   g_step: [['g_step0', 'g_step1', 'g_step2'], .75], g_boom: [['g_boom0', 'g_boom1', 'g_boom2'], 1], g_grind: [['g_grind0', 'g_grind1'], .55],
   g_whoosh: [['g_whoosh'], .7], g_crumble: [['g_crumble0', 'g_crumble1', 'g_crumble2'], .7], g_rocks: [['g_rocks0', 'g_rocks1'], .7],
@@ -59,11 +59,11 @@ const SFX_REC = {
   g_fire: [['g_fire0', 'g_fire1'], .55], g_title: [['g_title'], .95], g_quake: [['g_quake'], .75],
   // 2.95: the intro's waking growl, deep breath and great roar
   g_wake: [['g_wake'], .85], g_breath: [['g_breath'], .7], g_roarbig: [['g_roarbig'], 1.1],
-  // 2.97: Morrow, the Ever-Waiting (tools/fight-sfx-pack-297.sh): the great bell, the clock, its whispering voice, its blades
+  // 2.97: Morrow, the Ever-Waiting: the great bell, the clock, its whispering voice, its blades
   m_toll: [['m_toll'], 1], m_bell: [['m_bell0', 'm_bell1'], .7], m_tick: [['m_tick0', 'm_tick1'], .45], m_whisper: [['m_whisper0', 'm_whisper1'], .7],
   m_roar: [['m_roar'], .95], m_blade: [['m_blade0', 'm_blade1', 'm_blade2'], .7], m_scrape: [['m_scrape'], .6], m_freeze: [['m_freeze'], .75],
   m_sand: [['m_sand'], .55], m_blink: [['m_blink'], .7], m_crash: [['m_crash0', 'm_crash1'], .8],
-  // 2.106: the six new bosses (tools/fight-sfx-pack-2106.sh): l_ the Drowned Leviathan, t_ Grothmar, w_ the Midnight Wraith, h_ the Hydra, v_ the Grey Veil, x_ the Withering
+  // 2.106: the six new bosses: l_ the Drowned Leviathan, t_ Grothmar, w_ the Midnight Wraith, h_ the Hydra, v_ the Grey Veil, x_ the Withering
   l_beam: [['l_beam'], 0.8], l_bite: [['l_bite'], 0.8], l_bubble: [['l_bubble'], 0.6], l_cut: [['l_cut'], 0.8], l_eye: [['l_eye'], 0.8], l_roar: [['l_roar'], 1], l_slam: [['l_slam'], 0.8], l_spit: [['l_spit'], 0.8], l_splash: [['l_splash0', 'l_splash1'], 0.8],
   t_crack: [['t_crack'], 0.8], t_roar: [['t_roar'], 1], t_root: [['t_root0', 't_root1'], 0.8], t_smash: [['t_smash'], 0.8], t_spore: [['t_spore'], 0.8], t_throw: [['t_throw'], 0.8],
   w_bolt: [['w_bolt'], 0.8], w_book: [['w_book0', 'w_book1'], 0.8], w_drain: [['w_drain'], 0.8], w_fire: [['w_fire0', 'w_fire1'], 0.8], w_ink: [['w_ink'], 0.8], w_laugh: [['w_laugh'], 0.8], w_reveal: [['w_reveal'], 0.8], w_roar: [['w_roar'], 1], w_slash: [['w_slash'], 0.8], w_vanish: [['w_vanish'], 0.8], w_whisper: [['w_whisper0', 'w_whisper1'], 0.65],
