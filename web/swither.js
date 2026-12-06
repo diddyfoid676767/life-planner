@@ -15,21 +15,22 @@
 
 const WI_KEY = 'The Energy Drain', WI_SCALE = 2.9;
 const WI_MV = {
-  cleave: { n: 'Blight Cleave', w: 1, d: .26, r: 4.3, arc: 1.25, open: .4, cd: 2.2, delay: [.3, .4, .5, .6], feint: [.06, .1, .14, .18] },
-  cleave2: { n: 'Blight Cleave', w: .55, d: .26, r: 4.3, arc: 1.25, open: .4, cd: 0 },
-  cleave3: { n: 'Blight Cleave', w: .75, d: .36, wid: 2.4, len: 6.5, open: 1.4, cd: 0 },
+  cleave: { n: 'Blight Cleave', w: 1, d: .32, r: 4.3, arc: 1.25, open: .4, cd: 2.2, delay: [.3, .4, .5, .6], feint: [.06, .1, .14, .18] },
+  cleave2: { n: 'Blight Cleave', w: .55, d: .3, r: 4.3, arc: 1.25, open: .4, cd: 0 },
+  cleave3: { n: 'Blight Cleave', w: .75, d: .44, wid: 2.4, len: 6.5, open: 1.4, cd: 0 },
   drain: { n: 'Life Drain', w: .9, d: 0, open: 0, cd: 6.5 },
-  leap: { n: 'Death Leap', w: .7, d: .3, r: 2.7, open: 1.3, cd: 4.5 },
+  leap: { n: 'Death Leap', w: .7, d: .38, r: 2.9, open: 1.3, cd: 4.5 },
   pulse: { n: 'Blight Pulse', w: .8, d: .15, open: .9, ph: 1, cd: 6, low: 1 },
   rot: { n: 'Rot Spreads', w: .7, d: 0, open: .8, ph: 1, cd: 9 },
   curse: { n: 'Curse of Weariness', w: .8, d: 0, open: .8, ph: 2, cd: 14 },
-  charge: { n: 'Final Charge', w: .9, d: .45, wid: 2.6, open: 1.6, ph: 3, cd: 6 },
+  thorns: { n: 'Thorns of Rot', w: 1.1, d: .3, r: 1.3, open: 1.6, ph: 1, cd: 7 },
+  charge: { n: 'Final Charge', w: .9, d: .52, wid: 2.6, open: 1.6, ph: 3, cd: 6 },
 };
 const WI_PH = [{ at: 1, n: 'The Dying Garden', sp: 1.0 }, { at: .7, n: 'Rot Spreads', sp: 1.08 }, { at: .4, n: 'Curse of Weariness', sp: 1.16 }, { at: .15, n: 'Last Breath', sp: 1.3 }];
 const WI_ANIM = {
   cleave: { c: 'Sword_Regular_A', hit: .45, after: .9 }, cleave2: { c: 'Sword_Regular_B', hit: .45, after: .9 }, cleave3: { c: 'Sword_Attack', hit: .44, after: .8 },
   drain: { c: 'Spell_Simple_Shoot', hit: .45, after: .5 }, leap: { c: 'NinjaJump_Start', hit: .8, after: 1 }, pulse: { c: 'Sword_Attack', hit: .44, after: 1 },
-  rot: { c: 'Spell_Simple_Enter', hit: .5, after: .8 }, curse: { c: 'Spell_Simple_Shoot', hit: .45, after: 1 }, charge: { c: 'Punch_Jab', hit: .3, after: 1 },
+  rot: { c: 'Spell_Simple_Enter', hit: .5, after: .8 }, thorns: { c: 'Sword_Attack', hit: .44, after: .7 }, curse: { c: 'Spell_Simple_Shoot', hit: .45, after: 1 }, charge: { c: 'Punch_Jab', hit: .3, after: 1 },
 };
 const WI_HITB = [['pelvis', 1.1], ['spine_02', 1.15], ['spine_03', 1.25], ['Head', .65], ['upperarm_l', .55], ['upperarm_r', .55], ['lowerarm_l', .55], ['lowerarm_r', .55], ['hand_l', .55], ['hand_r', .55], ['thigh_l', .65], ['thigh_r', .65], ['calf_l', .6], ['calf_r', .6]];
 const WI_EYE = ['#b197fc', '#9775fa', '#cc5de8', '#f03e3e'];
@@ -115,6 +116,9 @@ function wiScene(S, low) {
   }
   // dead trees
   for (let i = 0; i < 8; i++) { const a = rnd() * 6.28, r = 16 + rnd() * 1.5, x = Math.sin(a) * r, z = Math.cos(a) * r, h = 5 + rnd() * 3; m(new THREE.CylinderGeometry(.15, .4, h, 6), '#2e2824', x, h / 2, z); for (let j = 0; j < 4; j++) { const b = m(new THREE.CylinderGeometry(.03, .1, 1.6 + rnd(), 4), '#2e2824', x + (rnd() - .5), h * (.6 + rnd() * .35), z + (rnd() - .5)); b.rotation.set((rnd() - .5) * 2.4, rnd() * 6, (rnd() - .5) * 2.4); } }
+  // 2.107: four broken plinths to fight from (jump up), and pools of rot that never dry
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4, r = 9.4; sbLedge(W, { x: Math.sin(a) * r, z: Math.cos(a) * r, r: 1.5, h: 1.05 }, '#6c675e', '#5c5850', rnd); for (let j = 0; j < 2; j++) m(new THREE.BoxGeometry(.35, .5, .5), '#7c766c', Math.sin(a) * r + (j - .5) * .7, 1.3, Math.cos(a) * r); }
+  SO.wiPools = [[-4.5, 3], [5.5, 1.5], [.5, 7.5]];
   // purple braziers (lit in the intro)
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .78, r = 13, x = Math.cos(a) * r, z = Math.sin(a) * r; m(new THREE.CylinderGeometry(.35, .2, 1.1, 8), '#3e3a36', x, .55, z); sbFire(W, x, 1.2, z, { k: .55, col: '#b197fc', core: '#f3d9fa', lcol: '#9775fa' }); }
   // fallen leaves blowing across the garden
@@ -127,6 +131,11 @@ function wiScene(S, low) {
 }
 
 // ---------- the fight ----------
+function wiPoolsOn() {
+  for (const [x, z] of SO.wiPools || []) sbPool(x, z, 1.7, { col: '#3b2a4a', alpha: 'scorch_01', tex: 'smoke_03', pcol: '#5f3dc4', grow: 0, maxR: 2.6,
+    onIn: (zn, dt) => { const M = SO.me; M.st = Math.max(0, M.st - 15 * dt); M.rest = Math.max(M.rest || 0, .3); if (!SO.wiPoolSeen) { SO.wiPoolSeen = 1; soPop('🥀 Rot pools: they burn and drain stamina. The plinths are safe ground', 'bad'); } },
+    step: zn => { zn.r = Math.min(zn.maxR, 1.7 + soPhase() * .3); } });
+}
 function wiStart() {
   Object.assign(SO.B, { x: 0, z: -6, face: 0, state: 'sleep' });
   SO.wiHeart = 0; SO.wiBeam = null; SO.wiCurse = null; SO.wiPulse = []; SO.wiPulsed = 0; SO.wiRotT = 6; SO.wiChargeT = 0; SO.wiTrailT = 0; SO.wiDead = []; SO.wiCursed = 0;
@@ -175,7 +184,7 @@ function wiMove(dt, dist, toP, ph, sp) {
 function wiWeights(dist, ph) {
   const P = SO.P, w = {};
   w.cleave = dist < 5.2 ? 3.4 : .4; w.drain = (dist > 3 ? 1.6 : .8) * (ph >= 1 ? 1.5 : 1); w.leap = dist > 6 ? 2.6 : .7;
-  if (ph >= 1) { w.pulse = dist < 8 ? 1.8 : .9; w.rot = 1.1; }
+  if (ph >= 1) { w.pulse = dist < 8 ? 1.8 : .9; w.rot = 1.1; w.thorns = dist > 3.5 ? 2.2 : .8; }
   if (ph >= 2 && !SO.wiCurse) w.curse = 1.6;
   if (ph >= 3 && P.hp < P.max * .7) w.charge = 3;
   return w;
@@ -193,23 +202,30 @@ function wiTele(a) {
   else if (a.k === 'cleave3') a.tm = sbTele(a, sbLaneGeo(mv.wid, mv.len, .5), '#cc5de8', B.x, B.z, a.ang + Math.PI);
   else if (a.k === 'charge') a.tm = sbTele(a, sbLaneGeo(mv.wid, 28, 0), '#f03e3e', B.x, B.z, a.ang + Math.PI, .15);
   else if (a.k === 'pulse') a.tm = sbTele(a, new THREE.RingGeometry(1, 1.6, 40), '#cc5de8', B.x, B.z);
+  else if (a.k === 'thorns') a.tm = sbTele(a, sbLaneGeo(2.4, 12, 1), '#9c36b5', B.x, B.z, B.face + Math.PI, .14);
 }
 function wiTeleStep(a, p) {
   const B = SO.B, M = SO.me; if (!a.tm) return; a.tm.material.opacity = .18 + p * .5; a.tm.position.set(B.x, .06, B.z);
   if (a.k === 'cleave' || a.k === 'cleave2') a.tm.rotation.z = B.face + Math.PI;
   if (a.k === 'cleave3') { if (p < .6) a.ang += soAng(Math.atan2(M.x - B.x, M.z - B.z) - a.ang) * .1; B.face = a.ang; a.tm.rotation.z = a.ang + Math.PI; }
+  if (a.k === 'thorns') { B.face += soAng(Math.atan2(M.x - B.x, M.z - B.z) - B.face) * .08; a.tm.rotation.z = B.face + Math.PI; }
   if (a.k === 'charge') { if (p < .75) a.ang += soAng(Math.atan2(M.x - B.x, M.z - B.z) - a.ang) * .12; B.face = a.ang; a.tm.rotation.z = a.ang + Math.PI; }
 }
 function wiStrike(a, ph) {
   const B = SO.B, M = SO.me, mv = WI_MV[a.k], sp = soSpeed();
   if (a.k === 'cleave' || a.k === 'cleave2') {
     if (sbInCone(M.x, M.z, B.x, B.z, B.face, mv.r + .3, mv.arc) && M.y < 1.6) soHurtBy({ ...mv, k: 'cleave' });
-    sbArcFx(B.x, B.z, B.face, mv.r, mv.arc, 1.2, '#cc5de8'); soSnd('x_cleave', B, { gap: 60 }); soSnd('g_swish', B, { gap: 60, rate: .6 });
+    sbArcFx(B.x, B.z, B.face, mv.r, mv.arc, 1.2, '#cc5de8'); sbArcFx(B.x, B.z, B.face, mv.r * .8, mv.arc * .9, .5, '#5f3dc4'); soSnd('x_cleave', B, { gap: 60 }); soSnd('g_swish', B, { gap: 60, rate: .6 });
+    // the blade drags purple fire along the ground where it passes
+    for (let i = 0; i < 5; i++) { const an = B.face - mv.arc + mv.arc * 2 * i / 4, fx = B.x + Math.sin(an) * mv.r * .85, fz = B.z + Math.cos(an) * mv.r * .85; soBurst(new THREE.Vector3(fx, .3, fz), { tex: 'flame_03', col: '#be4bdb', n: 2, size: 1.1, life: .55, speed: 1.2, grav: -3, up: 1 }); sbScar(fx, fz, 1.4, '#2b1a3a', 3.5, .6); }
+    SO.shake = Math.max(SO.shake || 0, .25);
     sbOpen(B.queue.length ? .1 : mv.open);
   }
   else if (a.k === 'cleave3') {
     if (sbInLane(M.x, M.z, B.x, B.z, B.face, mv.wid, mv.len) && M.y < 1.5) soHurtBy({ ...mv, k: 'cleave' });
-    const hx = B.x + Math.sin(B.face) * 4, hz = B.z + Math.cos(B.face) * 4; soBoom(hx, hz, '#9775fa', 2.4); soDust(hx, hz, 1.2); soSnd('x_slam', { x: hx, z: hz }, { gap: 60 }); SO.shake = .6;
+    const hx = B.x + Math.sin(B.face) * 4, hz = B.z + Math.cos(B.face) * 4; soBoom(hx, hz, '#9775fa', 2.8); soDust(hx, hz, 1.6); soSnd('x_slam', { x: hx, z: hz }, { gap: 60 }); SO.shake = .8; sbScar(hx, hz, 3.2, '#1e1028', 6, .8);
+    // the slam splits the ground on down the line: blight erupts stone by stone
+    sbErupt(B.x, B.z, B.face, 5, 1.6, .07, e => { soBoom(e.x, e.z, '#be4bdb', 1.3 + e.i * .15); soBurst(new THREE.Vector3(e.x, .2, e.z), { tex: 'dirt_02', col: '#3a2a46', n: 3, size: .55, life: .7, speed: 5, grav: 16, up: 1.4, add: false, op: .95 }); sbScar(e.x, e.z, 1.8, '#1e1028', 5, .75); if (e.i === 2) soSnd('g_crumble', e, { gap: 80 }); });
     B.stuck = .9 / Math.sqrt(sp); sbOpen(mv.open);
   }
   else if (a.k === 'drain') {
@@ -222,13 +238,24 @@ function wiStrike(a, ph) {
   }
   else if (a.k === 'leap') {
     const T = 1 / Math.sqrt(sp); B.state = 'air'; B.t = T; B.leap = { fx: B.x, fz: B.z, tx: a.tx, tz: a.tz, T };
-    sbMark(a.tx, a.tz, mv.r, T, { col: '#cc5de8', mv: { ...mv }, k: 'leap', onFire: m => { soBoom(m.x, m.z, '#9775fa', 3); soDust(m.x, m.z, 1.6); soSnd('x_slam', m, { gap: 60 }); SO.shake = .9; SO.rings.push({ x: m.x, z: m.z, r: 1, v: 14, mv: { d: 0 }, m: soRing('#cc5de8'), max: 5, hit: 1 }); } });
+    sbMark(a.tx, a.tz, mv.r, T, { col: '#cc5de8', mv: { ...mv }, k: 'leap', onFire: m => { soBoom(m.x, m.z, '#9775fa', 3.4); soDust(m.x, m.z, 2); soSnd('x_slam', m, { gap: 60 }); SO.shake = 1; sbScar(m.x, m.z, 5, '#1e1028', 7, .85);
+      // the landing throws out a shockwave of blight: jump it
+      SO.rings.push({ x: m.x, z: m.z, r: 1, v: 10, mv: { n: 'Death Leap', d: .2, low: 1, w: .7, k: 'leap' }, m: soRing('#cc5de8'), max: 9 });
+      for (let i = 0; i < 6; i++) { const an = i / 6 * 6.28; sbSpike(m.x + Math.sin(an) * 2.2, m.z + Math.cos(an) * 2.2, '#3a2a46', 1.6, .3, { glow: '#5f3dc4', T: 1.3 }); } } });
     soSnd('g_whoosh', B, { gap: 60, rate: .7 }); soDust(B.x, B.z, 1.1);
   }
   else if (a.k === 'pulse') {
     SO.wiPulse.push({ t: 0 }, { t: .55 / Math.sqrt(sp) }, { t: 1.1 / Math.sqrt(sp) }); soBoom(B.x, B.z, '#9775fa', 1.8); SO.shake = .4;
     if (!SO.wiPulseSeen) { SO.wiPulseSeen = 1; soPop('🟣 Blight Pulse: three rings, jump each one', 'bad'); }
     sbOpen(B.queue.length ? .15 : mv.open + .8);
+  }
+  else if (a.k === 'thorns') {
+    // it drives its sword into the ground: thorns of rot burst up in a line towards you, and the blade is stuck
+    const ang = B.face; soSnd('x_slam', B, { gap: 60 }); soBoom(B.x + Math.sin(ang) * 1.6, B.z + Math.cos(ang) * 1.6, '#9775fa', 1.6); SO.shake = .5;
+    for (let i = 0; i < 7; i++) { const x = B.x + Math.sin(ang) * (2.4 + i * 1.5), z = B.z + Math.cos(ang) * (2.4 + i * 1.5);
+      sbMark(x, z, mv.r, (.45 + i * .14) / Math.sqrt(sp), { col: '#9c36b5', mv: { ...mv }, k: 'thorns', onFire: m => { for (let j = 0; j < 3; j++) sbSpike(m.x + (Math.random() - .5) * .9, m.z + (Math.random() - .5) * .9, '#3a2a46', 2.2 + Math.random(), .32, { glow: '#7048e8' }); soSnd('t_root', m, { gap: 70 }); soBurst(new THREE.Vector3(m.x, .2, m.z), { tex: 'dirt_02', col: '#3a2a46', n: 3, size: .5, life: .6, speed: 4, grav: 14, up: 1.2, add: false, op: .95 }); } }); }
+    if (!SO.wiThornSeen) { SO.wiThornSeen = 1; soPop('🗡️ Thorns of Rot: get off the line, then hit it while its sword is stuck', 'bad'); }
+    B.stuck = 1.4; sbOpen(mv.open);
   }
   else if (a.k === 'rot') { const ba = Math.random() * 6.28; for (let i = 0; i < 3; i++) { const an = ba + i * 2.1; wiRot(M.x + Math.sin(an) * 3, M.z + Math.cos(an) * 3, 1.2); } soSnd('x_rot', M, { gap: 100 }); sbOpen(B.queue.length ? .15 : mv.open); }
   else if (a.k === 'curse') {
@@ -258,7 +285,7 @@ const WI_STATES = {
   charge: (dt) => {
     const B = SO.B, M = SO.me, C = B.chg, v = 16 * Math.sqrt(soSpeed()) * dt;
     B.x += Math.sin(C.ang) * v; B.z += Math.cos(C.ang) * v; C.go += v;
-    if ((C.st = (C.st || 0) - dt) <= 0) { C.st = .2; soSnd('x_step', B, { gap: 100, rate: 1.2 }); soDust(B.x, B.z, .7); }
+    if ((C.st = (C.st || 0) - dt) <= 0) { C.st = .2; soSnd('x_step', B, { gap: 100, rate: 1.2 }); soDust(B.x, B.z, .7); sbScar(B.x, B.z, 2, '#1e1028', 4, .6); soBurst(new THREE.Vector3(B.x, 2, B.z), { tex: 'smoke_03', col: '#5f3dc4', n: 2, size: 2.2, life: .6, speed: .5, add: false, op: .5 }); }
     if (!C.hit && Math.hypot(M.x - B.x, M.z - B.z) < 2.3 && M.y < 1.6) { C.hit = 1; soHurtBy({ ...WI_MV.charge, k: 'charge' }); }
     if (Math.hypot(B.x, B.z) > SO_ARENA - 1.6 || B.t <= 0 || C.go > 24) { soBossFence(); B.state = 'stumble'; B.t = WI_MV.charge.open / Math.sqrt(soSpeed()); B.guard = false; SO.shake = .6; soSnd('x_slam', B, { gap: 60, rate: .8 }); soDust(B.x, B.z, 1.4); }
   },
@@ -302,7 +329,8 @@ SO_DEFS[WI_KEY] = {
   tips: 'A knight that drains you. Roll its slow sword combo and hit back after the last blow. Its beam heals it while it\'s on you, so get out of the line, and after every Life Drain its heart is open: hit the glowing heart. Heal with care: healing hurts it for double, but if its beam is on you, it steals the heal. Later, jump the purple rings, keep out of the rot, and hit it within 8 s of a curse. Esc shows the controls.',
   armTxt: '🛡️ Black armour: hits barely bite. Strike after its sword falls, or at its heart after a drain',
   scene: wiScene, start: wiStart, step: sbStep, anim: wiAnim, cine: wiCine, cineT: WI_CINE, cineCam: sbCineCam, end: wiEnd,
-  cineEnd: () => { soPop('💚 Healing hurts it for double, unless its beam is on you', 'good'); },
+  cineEnd: () => { wiPoolsOn(); soPop('💚 Healing hurts it for double, unless its beam is on you', 'good'); },
+  hpK: 1.2, shellN: 'Its black plate', shellCol: '#d0bfff',
   open: () => { const B = SO.B; return SO.wiHeart > 0 || B.state === 'down' || B.stag > 0 || B.stuck > 0 || B.state === 'tired' || B.state === 'stumble' || (B.state === 'cast' && !B.draining) || (B.state === 'recover' && !B.guard); },
   crystalOn: () => SO.wiHeart > 0, crystalR: .8,
   onHeal: wiOnHeal,
@@ -310,12 +338,12 @@ SO_DEFS[WI_KEY] = {
   tag: open => { const B = SO.B; return (SO.wiHeart > 0 ? ` · heart open ${Math.ceil(SO.wiHeart)} s: hit it` : B.draining ? ' · draining' : B.state === 'stumble' ? ' · stumbling: hit it now' : B.state === 'charge' ? ' · charging!' : B.stuck > 0 ? ' · sword stuck: hit it now' : open ? ' · exposed' : ' · armoured'); },
   chips: () => [SO.wiCurse && `☠️ Cursed: hit it within ${Math.ceil(SO.wiCurse.t)} s`, wiDrainOn() && '💜 Draining you', SO.wiCursed && `☠️ −${SO.wiCursed * 20}% max health`],
   x: {
-    MV: WI_MV, weights: wiWeights, fol: { leap: ['cleave'], drain: ['leap'], pulse: ['cleave', 'leap'], rot: ['drain'] }, feints: { cleave: ['leap', 'drain'] },
+    MV: WI_MV, weights: wiWeights, fol: { leap: ['cleave'], drain: ['leap'], pulse: ['cleave', 'leap'], rot: ['drain'], thorns: ['leap'] }, feints: { cleave: ['leap', 'drain'] },
     begin: wiBegin, tele: wiTele, teleStep: wiTeleStep, strike: wiStrike, move: wiMove, always: wiAlways, states: WI_STATES, busy: ['air', 'charge'],
     turn: { cleave: 2.2, cleave2: 2.6, drain: 2, curse: 2 }, ringCol: '#d0bfff', tiredSnd: 'x_breath',
     roar: () => { soSnd('x_roar', SO.B); },
     phTxt: ['', '🥀 Rot spreads across the garden; purple rings pulse out', '☠️ Curses: hit it within 8 s of one', '🐎 Last Breath: it charges whenever you\'re under 70%'],
-    windSnd: k => ({ cleave: ['x_cleave', { vol: .4, rate: .7 }], cleave3: ['x_cleave', { vol: .5, rate: .6 }], drain: ['x_drain', { vol: .4, rate: 1.3 }], leap: ['x_breath', { vol: .6 }], pulse: ['x_pulse', { vol: .5, rate: .7 }], rot: ['x_rot', { vol: .5 }], curse: ['x_curse', { vol: .5, rate: 1.2 }], charge: ['x_roar', { vol: .5, rate: 1.3 }] })[k],
+    windSnd: k => ({ thorns: ['x_breath', { vol: .6 }], cleave: ['x_cleave', { vol: .4, rate: .7 }], cleave3: ['x_cleave', { vol: .5, rate: .6 }], drain: ['x_drain', { vol: .4, rate: 1.3 }], leap: ['x_breath', { vol: .6 }], pulse: ['x_pulse', { vol: .5, rate: .7 }], rot: ['x_rot', { vol: .5 }], curse: ['x_curse', { vol: .5, rate: 1.2 }], charge: ['x_roar', { vol: .5, rate: 1.3 }] })[k],
     cam: { h: 4.6, r0: 14, r1: 7.5, a0: .8, sw: 1, y0: 1.4, rf: 5.4, rb: 9.5, yb: 1.1 },
   },
   island: wiIsland,

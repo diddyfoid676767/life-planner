@@ -67,7 +67,15 @@ const SO_MV = {
 // phases by this fight's own health bar (at = the share of it left), not by time
 const SO_PH = [{ at: 1, n: 'Stirring', sp: 1.08 }, { at: .7, n: 'Falling Stones', sp: 1.2 }, { at: .4, n: 'Awakened', sp: 1.35 }, { at: .15, n: 'Enraged', sp: 1.55 }];
 // this fight's bar: about 110 of your light hits, so a strong run reaches the last phase and a great one fells it
-const SO_FHITS = 80; // 2.88: fewer, because only hits in its openings really count
+const SO_FHITS = 80;
+// 2.107: every boss is slower and hits harder. Wind-ups last longer (more time to read them), openings after a
+// blow last longer (real time to punish), it chains less and pauses more between moves. Slow blows hurt most.
+const SO_PACE = { wind: 1.4, open: 1.65, idle: 1.5, chain: .5 };
+const soHitK = mv => 1.15 + .45 * Math.max(0, Math.min(1, ((mv.w ?? .5) - .3) / .7));
+// 2.107: melee matters. Focus (the blue bar) fills only from your own melee hits and pays for attack skills;
+// melee in an opening hits much harder and a heavy there knocks it down; and each phase it grows a shell
+// that skills barely touch until melee breaks it.
+const SO_FOCUS = { start: 50, cost: 25, light: 9, heavy: 20, openK: 1.5 }, SO_MELEE_OPEN = 1.6, SO_SHELL = 3; // 2.88: fewer, because only hits in its openings really count
 // each class fights its own way. A light combo is a list of swings (clicks chain them); hold for the heavy.
 // c clip, span part of the clip to play, dur seconds, hit times (s), m damage, st stamina, lunge metres,
 // bolt: a magic bolt flies at the Golem instead of a melee hit
@@ -97,7 +105,9 @@ let SO = null;
 const SO_DEFS = {
   'Snooze Golem': { key: SO_BOSS, name: SO_NAME, title: SO_TITLE, lore: SO_LORE, felled: 'COLOSSUS FELLED', ph: SO_PH, br: SO_BR,
     tips: 'It is fast and it hits hard: two or three mistakes and you\'re down, and you have ' + SO_POTS + ' potions. Strike in the openings after its attacks. Rolls are short and costly, so time them. Hold right click to aim: spells fly exactly where the crosshair points, and the crystal on its back is a weak point. Esc shows the controls.',
-    armTxt: '🪨 Armoured: hits barely scratch it. Strike when it glows, after its attacks', snd: { die: 'g_roar' } },
+    armTxt: '🪨 Armoured: hits barely scratch it. Strike when it glows, after its attacks', snd: { die: 'g_roar' },
+    shellN: 'Its stone skin', shellCol: '#ffd8a8',
+    hazards: () => { for (const [x, z] of SO.sgEmber || []) sbPool(x, z, 1.5, { col: '#3a1a08', op: .6, alpha: 'scorch_01', puffs: 2, tex: 'flame_03', pcol: '#ff922b', pop: .45, py: .35, glow: 1, chip: .018, tick: .45, onIn: () => { if (!SO.sgEmSeen) { SO.sgEmSeen = 1; soPop('🔥 Ember cracks: they burn. The rubble mounds are high ground', 'bad'); } } }); } },
 };
 const soD = () => SO?.def || SO_DEFS['Snooze Golem'];
 // has this boss's intro been seen (so it can be skipped)? Somnus keeps its old flag
@@ -130,6 +140,7 @@ function soOpen(kind, key) {
   SO = { kind, intro: true, def };
   soOverlay(); soIntroDraw();
 }
+const def0 = () => SO?.def || SO_DEFS[SO_BOSS];
 async function soStart() {
   const kind = SO.kind, house = kind === 'house' || kind === 'bonus', wk = mondayOf(today());
   if (!HERO.gltf && !HERO.fail) { const b = document.querySelector('[data-so="go"]'); if (b) { b.disabled = true; b.textContent = 'Getting ready…'; } await heroLoad(); if (!SO) return; }
@@ -146,12 +157,12 @@ async function soStart() {
   if (house) { const f = hsFight(hsState().id); shared = { hp: f.hp, left: f.left }; }
   const base = 3 + ((P.s || {}).str || 5) * .04 + ((P.s || {}).agi || 5) * .02, pow = soPower();
   Object.assign(SO, { intro: false, P, wk, shared, dealt: 0, time: 0, over: false, paused: false, keys: {}, hotCd: {}, nums: [], fx: [], tele: [], projs: [], rings: [], drops: [], rocks: [], fis: [], parts: [], stop: 0, kick: 0, pow,
-    fhp: Math.round(base * pow * SO_FHITS), aim: false, aimK: 0, atkId: 0,
+    fhp: Math.round(base * pow * SO_FHITS * (def0().hpK || 1)), aim: false, aimK: 0, atkId: 0,
     stats: { hits: 0, weak: 0, perfect: 0, guards: 0, combo: 0, pots: 0, hurt: 0 },
     me: { x: 0, z: 7, y: 0, vx: 0, vz: 0, vy: 0, ground: true, air: 0, jumpBuf: 0, face: Math.PI, sp: 0, st: SO_C.st.max, rest: 0, act: null, actT: 0, iFrom: -1, iTo: -1, rollAt: -9, blockAt: -9, block: false,
-      emp: 0, buff: 1, rally: 0, reveal: 0, drowsy: 0, combo: 0, comboT: 0, chain: 0, chainT: 0, pots: SO_POTS, hold: null },
+      emp: 0, buff: 1, rally: 0, reveal: 0, drowsy: 0, combo: 0, comboT: 0, chain: 0, chainT: 0, pots: SO_POTS, hold: null, focus: SO_FOCUS.start },
     B: { x: 0, z: -5, y: 0, face: 0, state: 'sleep', t: 1.4, atk: null, queue: [], cool: {}, stag: 0, greed: [], mark: 0, dot: [], vy: 0, stuck: 0, hist: [] },
-    cam: { cy: 0, cp: .32, cd: 6.4 }, t: performance.now(), acc: 0 });
+    cam: { cy: 0, cp: .32, cd: 6.4 }, t: performance.now(), acc: 0, shell: null, openMats: null, openK: 0, wasOpen: false, openN: 0, kdAt: -1, terr: [] });
   soD().start?.();
   document.querySelector('#soov .so-intro')?.remove();
   soScene();
@@ -241,6 +252,9 @@ function soScene() {
   for (let i = 0; i < 7; i++) { const c = m(new THREE.CircleGeometry(1.2 + rnd() * 2.2, 9), '#3f5232', (rnd() - .5) * 22, .012, (rnd() - .5) * 22); c.rotation.x = -Math.PI / 2; c.castShadow = false; }
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 6, 30, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#b9c6ff', transparent: true, opacity: .06, depthWrite: false, side: THREE.DoubleSide })); beam.position.set(-3, 14, 3); beam.rotation.z = .25; S.add(beam);
   soTorches(W, rnd, low);
+  // 2.107: two mounds of rubble to fight from (jump up), and cracks of ember in the floor that burn
+  for (const [x, z] of [[-9.2, 2.6], [8.6, 4.6]]) { sbLedge(W, { x, z, r: 1.6, h: 1 }, '#5d566b', '#4f6b3e', rnd); for (let j = 0; j < 3; j++) m(is3rock(new THREE.DodecahedronGeometry(.35, 0), rnd, .3), '#5d566b', x + (rnd() - .5) * 2, 1.1, z + (rnd() - .5) * 2); }
+  SO.sgEmber = [[-4, 4.5], [4.8, -1], [0, 9.2]];
   // 2.88: scorched floor, old bones of those who came before, and the claw marks of its fists
   for (let i = 0; i < 9; i++) { const sc = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: soTex('scorch_01'), transparent: true, opacity: .55 + rnd() * .3, depthWrite: false })); sc.rotation.set(-Math.PI / 2, 0, rnd() * 6); sc.scale.setScalar(2 + rnd() * 3.5); const a = rnd() * 6.28, r = 3 + rnd() * 9; sc.position.set(Math.cos(a) * r, .015, Math.sin(a) * r); sc.renderOrder = 1; W.add(sc); }
   for (let i = 0; i < 7; i++) {
@@ -399,20 +413,24 @@ function soStep(dt) {
     const k = !M.ground ? C.air : moving ? C.acc : C.dec, tx = mx * top, tz = mz * top;
     M.vx += (tx - M.vx) * Math.min(1, dt * k); M.vz += (tz - M.vz) * Math.min(1, dt * k);
   }
-  M.x += M.vx * dt; M.z += M.vz * dt; M.sp = Math.hypot(M.vx, M.vz);
+  { const ox = M.x, oz = M.z; M.x += M.vx * dt; M.z += M.vz * dt; soTerrMove(M, ox, oz); } M.sp = Math.hypot(M.vx, M.vz);
   if (SO.aim && M.act?.k !== 'roll') M.face = soCamFace(); // aiming: you face where the crosshair points and strafe
   else if (moving && !busy && M.act?.k !== 'roll') M.face += soAng(Math.atan2(mx, mz) - M.face) * Math.min(1, dt * (M.ground ? 13 : 6));
   // jumping
   M.jumpBuf = Math.max(0, M.jumpBuf - dt);
   if (M.ground) M.air = 0; else M.air += dt;
   if (M.jumpBuf > 0 && (M.ground || M.air < C.coyote) && !M.act && !(M.frozen > 0) && M.st >= C.st.jump * .5) { M.vy = C.jump; M.ground = false; M.air = C.coyote; M.jumpBuf = 0; M.st -= C.st.jump; M.rest = C.st.wait; soSnd('g_armour', M, { gap: 150 }); }
-  if (!M.ground) { M.vy -= C.grav * dt; M.y += M.vy * dt; if (M.y <= 0) { M.y = 0; M.vy = 0; M.ground = true; M.land = .25; soSnd('g_armour', M, { gap: 150 }); } }
+  const gy = soGroundAt(M.x, M.z);
+  if (M.ground && M.y > gy + .05) { M.ground = false; M.vy = 0; } // walked off a ledge
+  if (!M.ground) { M.vy -= C.grav * dt; M.y += M.vy * dt; if (M.y <= gy) { M.y = gy; M.vy = 0; M.ground = true; M.land = .25; soSnd('g_armour', M, { gap: 150 }); } }
   if (M.land > 0) M.land -= dt;
   // the arena edge and the Golem's body push you back
   const r = Math.hypot(M.x, M.z); if (r > SO_ARENA) { M.x *= SO_ARENA / r; M.z *= SO_ARENA / r; }
   const BR = soD().br, db = soDist(M, B); if (db < BR && B.state !== 'roll' && B.state !== 'charge' && B.state !== 'air' && M.y < 2) { const k = BR / Math.max(.01, db); M.x = B.x + (M.x - B.x) * k; M.z = B.z + (M.z - B.z) * k; }
   soBossStep(dt);
   soHazStep(dt);
+  if (SO.sb && soD().step !== (typeof sbStep === 'function' ? sbStep : null) && typeof sbHaz === 'function') sbHaz(dt); // 2.107: arena hazards in the older halls too
+  soShellStep(dt); soTerrStep(dt);
   soProjStep(dt);
   if (P.hp <= 0) soEnd('dead');
   else if (SO.dealt >= SO.fhp) soEnd('felled'); // you brought this fight's bar down
@@ -512,6 +530,9 @@ function soHit(n, o = {}) {
   const crit = !o.dot && Math.random() < (g.cr || 0) + .05; if (crit) mult *= 1.5;
   // 2.88: outside its openings the stone barely notices you (a twentieth of the damage); in them, you hit harder
   const armour = !o.dot && !soOpenNow(o); mult *= armour ? .05 : 1.25; SO.lastArm = armour;
+  // 2.107: melee in an opening hits much harder; skills are blunted while its shell holds
+  if (o.base && !armour) mult *= SO_MELEE_OPEN;
+  if (!o.dot && soShellUp() && !o.base) { mult *= .3; if (!SO.shellSkSeen) { SO.shellSkSeen = 1; soPop(`🛡️ ${soShellN()} turns skills aside: break it with melee`, 'bad'); } }
   if (B.mark > 0) mult *= 1.25;
   if (soD().mult) mult *= soD().mult(o, armour);
   if (M.emp > 0) mult *= 1.3;
@@ -524,11 +545,57 @@ function soHit(n, o = {}) {
   SO.dealt += n; SO.stats.hits++; if (weak) SO.stats.weak++;
   if (!o.dot) B.greed.push(SO.time);
   soD().onHit?.(armour, o);
+  if (o.base && !o.dot) soMeleeLanded(o, armour);
   SO.gol.flash = armour ? 0 : .12; if (weak && !armour) SO.gol.flinch = 1;
   soNum(n, armour ? 'arm' : weak ? 'weak' : crit ? 'crit' : '');
   if (weak && !armour && !SO.weakSeen) { SO.weakSeen = 1; soPop('💥 Weak point!', 'good'); }
   if (!o.dot) soSnd(armour ? 'g_clang' : crit || weak ? 'g_crack' : 'g_clang', B, { gap: 30, vol: armour ? .55 : 1, rate: armour ? 1.3 : 1 });
   return n;
+}
+// 2.107: a melee hit landed: it fills your focus, chips its shell, and a heavy in an opening knocks it down
+const soShellUp = () => (SO.shell?.hp || 0) > 0;
+const soShellN = () => soD().shellN || 'Its guard';
+function soMeleeLanded(o, armour) {
+  const M = SO.me, B = SO.B, heavy = o.label === 'heavy';
+  const f0 = M.focus; M.focus = Math.min(100, (M.focus || 0) + (heavy ? SO_FOCUS.heavy : SO_FOCUS.light) * (armour ? 1 : SO_FOCUS.openK));
+  if (f0 < SO_FOCUS.cost && M.focus >= SO_FOCUS.cost && SO.focusOut) { SO.focusOut = 0; soPop('🔷 Focus ready: skills back', 'good'); }
+  if (soShellUp()) {
+    const S = SO.shell; S.hp = Math.max(0, S.hp - (heavy ? 1 : .34) * (armour ? 1 : 1.5)); S.hitT = .25;
+    if (S.hp <= 0) { soPop(`💥 ${soShellN()} breaks: skills hit fully again`, 'good'); soSnd('g_crack', B, { gap: 60 }); soShellBurst(); SO.shake = Math.max(SO.shake || 0, .35); }
+  }
+  if (heavy && !armour && !o.part && SO.kdAt !== SO.atkId && B.state !== 'down' && !SO.over && !soD().noKd) {
+    SO.kdAt = SO.atkId; B.stag = Math.max(B.stag || 0, 1.2); if (B.state === 'recover' || B.state === 'tired') B.t += .9;
+    soPop('💫 Knocked down! Keep hitting', 'good'); SO.shake = Math.max(SO.shake || 0, .45); soSnd('g_boom', B, { gap: 100, vol: .7 }); soDust(B.x, B.z, 1.1);
+  }
+}
+// its shell: whole at the start and again at each new phase; you see it as a shimmer round its body
+function soShellStep(dt) {
+  if (!SO.shell) { SO.shell = { hp: SO_SHELL, ph: 0, hitT: 0 }; if (SO.S) soShellMake(); }
+  const S = SO.shell, ph = soPhase(), B = SO.B;
+  if (ph > S.ph) { S.ph = ph; if (S.hp < SO_SHELL) { S.hp = SO_SHELL; soPop(`🛡️ ${soShellN()} grows back: break it with melee`, 'bad'); } }
+  if (!S.m) return;
+  const on = S.hp > 0 && !SO.cine && B.state !== 'down', k = on ? .35 + .65 * S.hp / SO_SHELL : 0, h = soD().numY || 4.5, r = (soD().br || 2) + 1;
+  S.hitT = Math.max(0, S.hitT - dt);
+  S.m.visible = k > 0; S.m.position.set(B.x, (B.y || 0) + h * .45, B.z); S.m.scale.set(r, h * .55, r); S.m.rotation.y += dt * .4;
+  S.m.material.opacity = k * (.1 + Math.sin(SO.time * 3) * .03) + S.hitT * .6;
+}
+function soShellMake() {
+  const S = SO.shell, g = new THREE.IcosahedronGeometry(1, 1), col = soD().shellCol || '#a5d8ff';
+  S.m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false, wireframe: true, blending: THREE.AdditiveBlending, fog: false }));
+  S.m.renderOrder = 4; SO.S.add(S.m);
+}
+function soShellBurst() { const B = SO.B, h = soD().numY || 4.5; soBurst(new THREE.Vector3(B.x, (B.y || 0) + h * .45, B.z), { tex: 'spark_04', col: soD().shellCol || '#a5d8ff', n: 14, size: .9, life: .7, speed: 9, grav: 6 }); }
+// 2.107: its openings are plain to see: its body glows gold and sparks while it's exposed, and you hear it
+function soOpenFx(dt) {
+  const G = SO.gol || SO.gs; if (!G?.root || SO.cine) return;
+  if (!SO.openMats) { SO.openMats = []; G.root.traverse(o => { if (!o.isMesh || o.isSprite) return; [].concat(o.material).forEach(m => { if (m && m.emissive && !(m.emissiveIntensity >= 1) && !SO.openMats.some(x => x.m === m)) SO.openMats.push({ m, c: m.emissive.clone(), i: m.emissiveIntensity }); }); }); }
+  const B = SO.B, open = B.state !== 'down' && B.state !== 'sleep' && !SO.over && soOpenNow();
+  SO.openK = (SO.openK || 0) + ((open ? 1 : 0) - (SO.openK || 0)) * Math.min(1, dt * (open ? 10 : 5));
+  if (open && !SO.wasOpen) { soSnd('b_open', B, { gap: 250, vol: .8 }); SO.openN = (SO.openN || 0) + 1; if (SO.openN <= 3) soPop('⚡ Opening! Get in and hit it', 'good'); }
+  SO.wasOpen = open;
+  const k = SO.openK, gold = soOpenFx.gold || (soOpenFx.gold = new THREE.Color('#ffb347')), pulse = .55 + Math.sin(SO.time * 9) * .25;
+  for (const x of SO.openMats) { if (k < .01) { if (x.dirty) { x.m.emissive.copy(x.c); x.m.emissiveIntensity = x.i; x.dirty = 0; } continue; } x.m.emissive.copy(x.c).lerp(gold, k); x.m.emissiveIntensity = x.i + (1 - x.i) * k * pulse * .6; x.dirty = 1; }
+  if (open && (SO.openSpk = (SO.openSpk || 0) - dt) <= 0) { SO.openSpk = .16; const h = soD().numY || 4.5, a = Math.random() * 6.28, r = (soD().br || 2) * .7; soBurst(new THREE.Vector3(B.x + Math.sin(a) * r, (B.y || 0) + h * (.25 + Math.random() * .45), B.z + Math.cos(a) * r), { tex: 'spark_04', col: '#ffd08a', n: 2, size: .5, life: .5, speed: 2.5, grav: -1 }); }
 }
 function soHeal(n, label) { const P = SO.P, got = Math.min(Math.round(n), P.max - P.hp); P.hp += got; if (label && got) soPop(`${label} +${got}`, 'good'); if (got > 0) soD().onHeal?.(got); }
 
@@ -538,6 +605,9 @@ function soSkill(i) {
   const s = SO?.P?.sk[i], M = SO?.me; if (!s || SO.over || SO.paused || M.act || M.frozen > 0) return;
   if ((SO.hotCd[s.id] || 0) > SO.time) return;
   if (M.st < SO_C.st.skill) { soPop('😮‍💨 No stamina', 'bad'); return; }
+  const fcost = s.pw && s.fx !== 'heal' && s.fx !== 'shield' ? SO_FOCUS.cost : 0;
+  if (fcost && (M.focus || 0) < fcost) { SO.focusOut = 1; soPop('🔷 No focus: land melee hits to fill it', 'bad'); return; }
+  M.focus = (M.focus || 0) - fcost;
   M.st -= SO_C.st.skill; M.rest = SO_C.st.wait; SO.hotCd[s.id] = SO.time + soSkCd(s);
   const P = SO.P, stat = P.s[s.st] || 5;
   if (s.fx === 'heal') { soHeal(P.max * s.pw / 100 * (.7 + stat / 150) * .6, `${s.e} ${s.n}`); if (s.cleanse) M.drowsy = 0; }
@@ -706,14 +776,14 @@ function soBossStep(dt) {
       const a = B.atk, ch = B.state === 'charge', v = (ch ? 15 : 16) * sp; B.x += a.dx * v * dt; B.z += a.dz * v * dt; a.go -= v * dt;
       if (ch && (a.st = (a.st || 0) + dt) > .16) { a.st = 0; soSnd('g_step', B, { gap: 90 }); soDust(B.x, B.z, .5); SO.shake = Math.max(SO.shake || 0, .15); }
       if (soDist(B, M) < (ch ? 2.8 : 2.4) && !a.hit && M.y < 1.4) { a.hit = 1; soHurtBy({ ...SO_MV[a.k], k: a.k }); }
-      if (a.go <= 0 || Math.hypot(B.x, B.z) > SO_ARENA - 1) { B.state = 'recover'; B.guard = false; B.t = SO_MV[a.k].open * (.85 + Math.random() * .4) / sp; B.stuck = ch ? 0 : .9; soClearTele(); soSnd('g_boom', B, { vol: .8 }); soDust(B.x, B.z, 1.2); SO.shake = .4; soBossFence(); }
+      if (a.go <= 0 || Math.hypot(B.x, B.z) > SO_ARENA - 1) { B.state = 'recover'; B.guard = false; B.t = SO_MV[a.k].open * (.85 + Math.random() * .4) * SO_PACE.open / sp; B.stuck = ch ? 0 : .9 * SO_PACE.open; soClearTele(); soSnd('g_boom', B, { vol: .8 }); soDust(B.x, B.z, 1.2); SO.shake = .4; soBossFence(); }
       break;
     }
     case 'air': { // Colossal Leap: up and down onto the spot it locked
       const a = B.atk, p = Math.min(1, 1 - B.t / a.air);
       B.x = a.fx + (a.tx - a.fx) * p; B.z = a.fz + (a.tz - a.fz) * p; B.y = Math.sin(p * Math.PI) * 6;
       if (a.tm) { a.tm.material.opacity = .35 + p * .5; }
-      if (B.t <= 0) { B.y = 0; soClearTele(); soBoom(B.x, B.z, '#ff6b3d', 3.4); soDust(B.x, B.z, 2); SO.shake = .75; soSnd('g_boom', B, { gap: 100, vol: 1.2 }); if (soDist(B, M) < SO_MV.leap.r) soHurtBy({ ...SO_MV.leap, k: 'leap' }); B.stuck = 1.3; B.state = 'recover'; B.guard = false; B.t = SO_MV.leap.open / sp; soBossFence(); }
+      if (B.t <= 0) { B.y = 0; soClearTele(); soBoom(B.x, B.z, '#ff6b3d', 3.4); soDust(B.x, B.z, 2); SO.shake = .75; soSnd('g_boom', B, { gap: 100, vol: 1.2 }); if (soDist(B, M) < SO_MV.leap.r) soHurtBy({ ...SO_MV.leap, k: 'leap' }); B.stuck = 1.3 * SO_PACE.open; B.state = 'recover'; B.guard = false; B.t = SO_MV.leap.open * SO_PACE.open / sp; soBossFence(); }
       break;
     }
     case 'recover': {
@@ -726,6 +796,36 @@ function soBossStep(dt) {
       if (B.t <= 0) { B.state = 'idle'; B.t = .05; }
       break;
     }
+  }
+}
+// ---------- 2.107: raised ground and hazards in the arenas ----------
+// SO.terr: pieces you can stand on: { x, z, r, h } discs or { x, z, w, d, rot, h } blocks. You climb a low step
+// (up to .45 m) by walking, a higher one only by jumping on; you walk off the edge and fall. The boss is kept off them.
+function soTerrIn(t, x, z, pad = 0) {
+  if (t.r != null) return Math.hypot(x - t.x, z - t.z) < t.r + pad;
+  const c = Math.cos(t.rot || 0), s = Math.sin(t.rot || 0), dx = x - t.x, dz = z - t.z, u = dx * c + dz * s, v = -dx * s + dz * c; // the inverse of the mesh's rotation.y = -rot
+  return Math.abs(u) < t.w / 2 + pad && Math.abs(v) < t.d / 2 + pad;
+}
+function soGroundAt(x, z) { let g = 0; for (const t of SO.terr || []) if (!t.gone && (t.h > g) && soTerrIn(t, x, z)) g = t.h; return g; }
+function soTerrMove(M, ox, oz) {
+  if (!SO.terr?.length) return;
+  const can = (x, z) => soGroundAt(x, z) <= M.y + (M.ground ? .45 : .02);
+  if (can(M.x, M.z)) { if (M.ground) { const g = soGroundAt(M.x, M.z); if (g > M.y) M.y = g; } return; }
+  if (can(M.x, oz)) { M.z = oz; M.vz = 0; return; }
+  if (can(ox, M.z)) { M.x = ox; M.vx = 0; return; }
+  M.x = ox; M.z = oz; M.vx = 0; M.vz = 0;
+}
+// a piece of raised ground (its mesh is the boss's own; this is only where you can stand)
+function soLedge(t) { (SO.terr = SO.terr || []).push(t); return t; }
+function soTerrStep(dt) {
+  if (!SO.terr?.length) return; const B = SO.B;
+  for (const t of SO.terr) {
+    t.step?.(t, dt);
+    // keep the boss's body off the raised ground (unless it flies or leaps over)
+    if (t.gone || B.y > .5 || soD().fly) continue;
+    const pad = (soD().br || 2) * .6;
+    if (t.r != null) { const d = Math.hypot(B.x - t.x, B.z - t.z), m = t.r + pad; if (d < m && d > .01) { B.x = t.x + (B.x - t.x) * m / d; B.z = t.z + (B.z - t.z) * m / d; } }
+    else if (soTerrIn(t, B.x, B.z, pad)) { const dx = B.x - t.x, dz = B.z - t.z, l = Math.hypot(dx, dz) || 1, m = Math.hypot(t.w, t.d) / 2 + pad; B.x = t.x + dx / l * m; B.z = t.z + dz / l * m; }
   }
 }
 function soBossFence() { const B = SO.B, r = Math.hypot(B.x, B.z), m = SO_ARENA - 1.5; if (r > m) { B.x *= m / r; B.z *= m / r; } }
@@ -750,9 +850,9 @@ function soBossPick(dist, ph) {
     let r = rnd() * tot; for (const m in w) { r -= w[m]; if (r <= 0) { k = m; break; } } k = k || Object.keys(w)[0];
     // sometimes a combo follows: longer and more likely each phase
     B.chainN = 0;
-    if (SO_FOL[k] && rnd() < [.4, .55, .7, .82][ph]) {
+    if (SO_FOL[k] && rnd() < [.4, .55, .7, .82][ph] * SO_PACE.chain) {
       const n = 1 + Math.floor(rnd() * (ph + 1.6)); let prev = k;
-      for (let i = 0; i < Math.min(n, 4); i++) { const opts = (SO_FOL[prev] || SO_FOL.punch).filter(m => ph >= (SO_MV[m].ph || 0)); prev = opts[Math.floor(rnd() * opts.length)]; B.queue.push(prev); }
+      for (let i = 0; i < Math.min(n, 2); i++) { const opts = (SO_FOL[prev] || SO_FOL.punch).filter(m => ph >= (SO_MV[m].ph || 0)); prev = opts[Math.floor(rnd() * opts.length)]; B.queue.push(prev); }
     }
   }
   B.hist.push(k); if (B.hist.length > 4) B.hist.shift();
@@ -760,7 +860,7 @@ function soBossPick(dist, ph) {
   c[k] = now + ({ punch: .5, slam: 1.6, sweep: 1.3, stomp: 2.2, spin: 2.4, wave: 7, roll: 5, alarm: 8, march: 7, leap: 6, shrug: 2.4, throw: 4.5, charge: 4.5, quake: 9 }[k] || 2) * (.7 + rnd() * .6) / sp;
   // 2.88: the tempo changes all the time: a follow-up can come at once, or late after a pause
   const tempo = chain ? [.42, .62, .85, 1.15, 1.4][Math.floor(rnd() * 5)] : .65 + rnd() * .75;
-  const w = Math.max(.16, mv.w * tempo / sp);
+  const w = Math.max(.16, mv.w * tempo / sp) * SO_PACE.wind;
   const a = B.atk = { k, w, n: mv.n };
   if (['punch', 'slam', 'sweep', 'stomp', 'spin'].includes(k)) {
     if (!chain && rnd() < [.1, .18, .25, .32][ph]) a.feint = .5 + rnd() * .2;
@@ -778,7 +878,7 @@ function soFeint(a) {
   const B = SO.B; soClearTele();
   const opts = { punch: ['sweep', 'slam', 'stomp'], slam: ['punch', 'spin'], sweep: ['punch', 'stomp'], stomp: ['punch', 'sweep'], spin: ['slam', 'punch'] }[a.k] || ['punch'];
   const k = opts[Math.floor(Math.random() * opts.length)], M = SO_MV[k];
-  const w = M.w * (.5 + Math.random() * .25) / soSpeed();
+  const w = M.w * (.5 + Math.random() * .25) / soSpeed() * SO_PACE.wind;
   B.atk = { k, w, n: M.n, faked: 1 }; B.t = w; soTeleMake(B.atk); SO.atkId++;
   soSnd('g_grind', B, { gap: 80, rate: 1.3 });
 }
@@ -826,7 +926,7 @@ function soClearTele() { SO.tele.forEach(t => { SO.S.remove(t.m); t.m.geometry.d
 function soBossStrike(a, ph) {
   const B = SO.B, M = SO.me, mv = SO_MV[a.k], sp = soSpeed(), d = soDist(B, M), toP = Math.atan2(M.x - B.x, M.z - B.z), front = Math.abs(soAng(toP - B.face));
   // after the last hit of a combo it's open; between the hits of a combo it stays guarded
-  const open = t => { B.state = 'recover'; B.guard = B.queue.length > 0; B.t = t * (B.guard ? 1 : .85 + Math.random() * .4) / sp; if (!B.guard && (B.chainN || 0) >= 2) { B.tiredNext = 1; } };
+  const open = t => { B.state = 'recover'; B.guard = B.queue.length > 0; B.t = t * (B.guard ? 1 : (.85 + Math.random() * .4) * SO_PACE.open) / sp; if (!B.guard && (B.chainN || 0) >= 2) { B.tiredNext = 1; } };
   if (!['leap', 'march', 'quake', 'throw'].includes(a.k)) soClearTele();
   if (a.k === 'punch') { if (d < mv.r && front < mv.arc) soHurtBy({ ...mv, k: a.k }); open(B.queue.length ? .1 : mv.open); SO.shake = .2; soSnd('g_whoosh', B, { gap: 60, rate: 1.2 }); }
   else if (a.k === 'sweep') { if (d < mv.r && front < mv.arc) soHurtBy({ ...mv, k: a.k }); open(B.queue.length ? .12 : mv.open); soSnd('g_whoosh', B, { gap: 60 }); soDust(B.x + Math.sin(B.face) * 2.8, B.z + Math.cos(B.face) * 2.8, .8); }
@@ -908,7 +1008,7 @@ function soBossAfter(ph) {
   if (B.tiredNext) { B.tiredNext = 0; B.state = 'tired'; B.t = (1.1 + Math.random() * .7) / Math.sqrt(soSpeed()); soSnd('g_growl', B, { gap: 100, vol: .6, rate: .8 }); return; }
   // 2.88: the pause before its next move changes every time: none at all, a beat, or a long stare
   const r = Math.random();
-  B.state = 'idle'; B.t = (r < .3 ? .02 : r < .85 ? .12 + Math.random() * .35 : .55 + Math.random() * .45) / soSpeed() * (ph >= 3 ? .7 : 1);
+  B.state = 'idle'; B.t = (r < .2 ? .1 : r < .8 ? .25 + Math.random() * .4 : .7 + Math.random() * .5) * SO_PACE.idle / soSpeed() * (ph >= 3 ? .75 : 1);
 }
 // a hit coming at you: jumped, rolled through, blocked, or taken. Returns true if it landed.
 function soHurtBy(mv) {
@@ -920,7 +1020,7 @@ function soHurtBy(mv) {
     return false;
   }
   if (P.cls === 'rogue' && Math.random() < .1) { soPop('🗡️ Rogue: slipped it', 'good'); return false; }
-  let n = P.max * mv.d * (1 + soPhase() * .06) * (1 - Math.min(.5, (g.dr || 0) + (P.cls === 'guardian' ? .2 : 0)));
+  let n = P.max * mv.d * soHitK(mv) * (1 + soPhase() * .06) * (1 - Math.min(.5, (g.dr || 0) + (P.cls === 'guardian' ? .2 : 0)));
   const facing = Math.abs(soAng(Math.atan2(B.x - M.x, B.z - M.z) - M.face)) < 1.8;
   if (M.block && facing) {
     if (SO.time - M.blockAt < SO_C.guard && M.perfGuard !== M.blockAt) { M.perfGuard = M.blockAt; M.emp = Math.max(M.emp, 2.5); SO.stats.guards++; soPop('🛡️ Perfect guard! +30% damage', 'good'); if (typeof sfx === 'function') sfx('clank', { gap: 40 }); M.act = { k: 'blockhit', done: {}, def: { dur: .3 } }; M.actT = 0; return false; }
@@ -1094,6 +1194,7 @@ function soCineEnd() {
   SO.cine = null; SO.B.state = 'idle'; SO.B.t = .8; SO.shake = 0;
   (SO.torches || []).forEach(tc => { tc.lit = 1; });
   if (soD().cineEnd) soD().cineEnd(); else if (SO.gs) SO.gs.eyes.forEach(e => e.material.emissiveIntensity = 1.4);
+  soD().hazards?.();
   SO.rings = SO.rings.filter(w => { if (w.cine) { SO.S.remove(w.m); w.m.geometry.dispose(); } return !w.cine; });
   const ov = document.getElementById('soov'); ov?.querySelector('.so-cine')?.remove(); ov?.classList.remove('cine'); ov?.classList.add('bar-in');
   const st = ftState(); if (!soSeen()) { if (soD().key === SO_BOSS) st.soIntroSeen = 1; else (st.soSeen = st.soSeen || {})[soD().key] = 1; save(); }
@@ -1204,7 +1305,9 @@ function soDraw(t, dt) {
   soFxStep(dt);
   // the Golem
   const R = G.root; R.position.set(I.bx, I.by, I.bz); R.rotation.y = I.bf + (B.spinT > 0 ? (1 - B.spinT / .42) * Math.PI * 2 : 0);
-  if (soD().anim) soD().anim(dt, t); else if (SO.gs) sgAnim(dt, t); else {
+  if (soD().anim) soD().anim(dt, t); else if (SO.gs) sgAnim(dt, t);
+  soOpenFx(dt);
+  if (!soD().anim && !SO.gs) {
   const b = G.body, arms = G.arms, wb = Math.sin(t * 3);
   b.rotation.set(0, 0, 0); b.position.y = 2.6; G.head.rotation.set(0, 0, 0);
   arms.forEach(A => { A.sh.rotation.set(0, 0, A.s * .15); }); G.legs.forEach(L => { L.rotation.x = 0; });
@@ -1296,7 +1399,7 @@ function soHudDraw() {
   hud.innerHTML = `<div class="so-boss"><div class="so-bn">${esc(soD().title)} <span class="so-ph"></span><b class="so-open">EXPOSED</b></div><div class="so-bar"><i class="so-bhp"></i></div><div class="so-bsub"></div></div>
     <div class="so-dmg"><small>Your damage</small><b>0</b><span class="so-combo"></span></div>
     <div class="so-ptime"></div><div class="so-cross ${SO.aim ? 'aim' : ''}"><i></i><i></i><i></i><i></i></div><div class="so-pops"></div>
-    <div class="so-me"><div class="so-hp"><i></i><span></span></div><div class="so-st"><i></i></div><div class="so-chips"></div></div>
+    <div class="so-me"><div class="so-hp"><i></i><span></span></div><div class="so-st"><i></i></div><div class="so-fo" title="Focus: fills from your melee hits, pays for attack skills"><i></i></div><div class="so-chips"></div></div>
     <div class="so-bar2"><div class="so-sk so-pot"><kbd>R</kbd><span>🧪</span><small class="so-potn"></small></div>${SO.P.sk.slice(0, 9).map((s, i) => `<div class="so-sk ${s.k === 'spell' ? 'so-spl' : 'so-mvl'}" data-i="${i}" title="${esc(s.n)}: ${esc(s.d)}"><kbd>${i + 1}</kbd><span>${s.e}</span><small>${esc(s.n)}</small><i></i></div>`).join('')}</div>
     <div class="so-help">${document.pointerLockElement ? '' : 'Click to steer with the mouse'}</div>`;
   ov.appendChild(hud);
@@ -1342,11 +1445,12 @@ function soHudTick() {
   q('.so-cross')?.classList.toggle('aim', !!SO.aim);
   if (q('.so-hp i')) { q('.so-hp i').style.width = (P.hp / P.max * 100) + '%'; q('.so-hp span').textContent = `${Math.ceil(P.hp)} / ${P.max}${P.shield ? ` +${Math.round(P.shield)}` : ''}`; }
   if (q('.so-st i')) { q('.so-st i').style.width = Math.max(0, M.st) + '%'; q('.so-st').classList.toggle('low', M.st < SO_C.st.light); }
+  if (q('.so-fo i')) { q('.so-fo i').style.width = Math.max(0, M.focus || 0) + '%'; q('.so-fo').classList.toggle('low', (M.focus || 0) < SO_FOCUS.cost); }
   if (q('.so-potn')) q('.so-potn').textContent = `${M.pots} left`;
   q('.so-pot')?.classList.toggle('cd', M.pots <= 0);
-  const chips = [M.drowsy > 0 && '😴 Drowsy', M.emp > 0 && '✨ +30%', M.rally > 0 && '🎻 Rally', M.buff > 1 && '♟️ ×2 ready', M.reveal > 0 && `📖 ×${M.reveal}`, M.block && '🛡️ Blocking', M.frozen > 0 && (M.frozenTxt || '⏳ Frozen in time'), M.slow > 0 && '🐢 Slowed', M.swap > 0 && '🔀 Left and right swapped', M.ink > 0 && '🦑 Inked', ...(soD().chips?.() || [])].filter(Boolean).join(' · ');
+  const chips = [M.drowsy > 0 && '😴 Drowsy', M.emp > 0 && '✨ +30%', M.rally > 0 && '🎻 Rally', M.buff > 1 && '♟️ ×2 ready', M.reveal > 0 && `📖 ×${M.reveal}`, M.block && '🛡️ Blocking', M.frozen > 0 && (M.frozenTxt || '⏳ Frozen in time'), M.slow > 0 && '🐢 Slowed', M.swap > 0 && '🔀 Left and right swapped', M.ink > 0 && '🦑 Inked', soShellUp() && `🛡️ ${soShellN()}: break it with melee (${Math.ceil(SO.shell.hp)})`, ...(soD().chips?.() || [])].filter(Boolean).join(' · ');
   if (q('.so-chips') && q('.so-chips').textContent !== chips) q('.so-chips').textContent = chips;
-  ov.querySelectorAll('.so-sk[data-i]').forEach(el => { const s = P.sk[+el.dataset.i], c = Math.max(0, (SO.hotCd[s.id] || 0) - SO.time); el.classList.toggle('cd', c > 0); el.querySelector('i').style.height = (c / soSkCd(s) * 100) + '%'; });
+  ov.querySelectorAll('.so-sk[data-i]').forEach(el => { const s = P.sk[+el.dataset.i], c = Math.max(0, (SO.hotCd[s.id] || 0) - SO.time); el.classList.toggle('cd', c > 0); el.classList.toggle('nofo', !!s.pw && s.fx !== 'heal' && s.fx !== 'shield' && (M.focus || 0) < SO_FOCUS.cost); el.querySelector('i').style.height = (c / soSkCd(s) * 100) + '%'; });
   ov.classList.toggle('frozen', M.frozen > 0 || M.slow > 0);
   ov.classList.toggle('inked', M.ink > 0); ov.classList.toggle('bright', !!soD().bright);
   ov.classList.toggle('hurt', (SO.hurtT = (SO.hurtT || 0) - .016) > 0);

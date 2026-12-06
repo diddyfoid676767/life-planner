@@ -211,27 +211,30 @@ function is3bossBuild() {
   const W = IS3.world, wk = mondayOf(today()), pv = biPreview(), b = pv || hsBoss(wk), f = !pv && hsState().id ? hsFight(hsState().id) : null, dead = !!f?.dead, hurt = f && f.left < f.hp / 2;
   const S = 17, top = IS3.top = .3, rnd = seeded('solis-boss-' + wk);
   Object.assign(IS3.sun.shadow.camera, { left: -S * .75, right: S * .75, top: S * .75, bottom: -S * .75 }); IS3.sun.shadow.camera.updateProjectionMatrix();
-  is3base(W, S, top, rnd, 1.1, { turf: '#4b4458', lip: '#3d3649', dirt: '#5a4b5e', dirt2: '#463a4b', rock: '#3f3650', rock2: '#352d44', rock3: '#4d4260', crys: dead ? ['#4ee6ff', '#74c0fc'] : ['#ff6b3d', '#c2255c'], root: '#2d2838', tree: false });
-  // the arena floor: a stone ring with glowing runes
-  is3mesh(new THREE.CylinderGeometry(6.4, 6.6, .22, 20), '#8a8199', 0, top + .11, 0, W);
-  is3mesh(new THREE.CylinderGeometry(5.6, 5.6, .24, 20), '#6f6680', 0, top + .12, 0, W);
-  const rune = is3mesh(new THREE.TorusGeometry(4.6, .07, 4, 40), dead ? '#4ee6ff' : '#ff7a3d', 0, top + .26, 0, W, true); rune.rotation.x = Math.PI / 2;
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, r = is3mesh(new THREE.OctahedronGeometry(.18, 0), dead ? '#4ee6ff' : '#ff7a3d', Math.cos(a) * 4.6, top + .3, Math.sin(a) * 4.6, W, true); r.scale.y = .3; }
-  is3mesh(new THREE.CylinderGeometry(1.9, 2.1, .3, 10), '#9d94ad', 0, top + .38, 0, W); // the dais
-  // cracks of fire in the floor while it's alive
-  if (!dead) for (let i = 0; i < 6; i++) { const a = rnd() * 6.28, c = is3mesh(new THREE.BoxGeometry(.08, .04, 1 + rnd() * 1.4), '#ff922b', Math.cos(a) * 3.2, top + .25, Math.sin(a) * 3.2, W, true); c.rotation.y = a + (rnd() - .5); c.castShadow = false; }
-  // pillars round the ring, some broken, with torches
-  for (let i = 0; i < 8; i++) {
-    const a = i / 8 * Math.PI * 2 + Math.PI / 8, x = Math.cos(a) * 7.1, z = Math.sin(a) * 7.1, broken = rnd() < .35, h = broken ? .8 + rnd() * .9 : 2.6, g = new THREE.Group(); g.position.set(x, top, z);
-    is3mesh(new THREE.BoxGeometry(.9, .25, .9), '#7d748c', 0, .12, 0, g); is3mesh(new THREE.CylinderGeometry(.3, .34, h, 7), '#9d94ad', 0, .25 + h / 2, 0, g);
-    if (broken) { for (let j = 0; j < 3; j++) is3mesh(new THREE.DodecahedronGeometry(.18 + rnd() * .12, 0), '#8a8199', (rnd() - .5) * 1.4, .12, (rnd() - .5) * 1.4, g); }
-    else { is3mesh(new THREE.BoxGeometry(.75, .2, .75), '#7d748c', 0, .35 + h, 0, g); if (i % 2 === 0) { is3mesh(new THREE.CylinderGeometry(.16, .1, .25, 6), '#495057', 0, .58 + h, 0, g); is3mesh(new THREE.ConeGeometry(.16, .45, 5), dead ? '#74c0fc' : '#ff922b', 0, .9 + h, 0, g, true); } }
-    W.add(g);
+  // 2.107: a boss with a fight has its own whole island (bisle.js); the rest keep the stone hall
+  if (!biIsleBuild(b.n, W, S, top, rnd, dead)) {
+    is3base(W, S, top, rnd, 1.1, { turf: '#4b4458', lip: '#3d3649', dirt: '#5a4b5e', dirt2: '#463a4b', rock: '#3f3650', rock2: '#352d44', rock3: '#4d4260', crys: dead ? ['#4ee6ff', '#74c0fc'] : ['#ff6b3d', '#c2255c'], root: '#2d2838', tree: false });
+    // the arena floor: a stone ring with glowing runes
+    is3mesh(new THREE.CylinderGeometry(6.4, 6.6, .22, 20), '#8a8199', 0, top + .11, 0, W);
+    is3mesh(new THREE.CylinderGeometry(5.6, 5.6, .24, 20), '#6f6680', 0, top + .12, 0, W);
+    const rune = is3mesh(new THREE.TorusGeometry(4.6, .07, 4, 40), dead ? '#4ee6ff' : '#ff7a3d', 0, top + .26, 0, W, true); rune.rotation.x = Math.PI / 2;
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, r = is3mesh(new THREE.OctahedronGeometry(.18, 0), dead ? '#4ee6ff' : '#ff7a3d', Math.cos(a) * 4.6, top + .3, Math.sin(a) * 4.6, W, true); r.scale.y = .3; }
+    is3mesh(new THREE.CylinderGeometry(1.9, 2.1, .3, 10), '#9d94ad', 0, top + .38, 0, W); // the dais
+    // cracks of fire in the floor while it's alive
+    if (!dead) for (let i = 0; i < 6; i++) { const a = rnd() * 6.28, c = is3mesh(new THREE.BoxGeometry(.08, .04, 1 + rnd() * 1.4), '#ff922b', Math.cos(a) * 3.2, top + .25, Math.sin(a) * 3.2, W, true); c.rotation.y = a + (rnd() - .5); c.castShadow = false; }
+    // pillars round the ring, some broken, with torches
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2 + Math.PI / 8, x = Math.cos(a) * 7.1, z = Math.sin(a) * 7.1, broken = rnd() < .35, h = broken ? .8 + rnd() * .9 : 2.6, g = new THREE.Group(); g.position.set(x, top, z);
+      is3mesh(new THREE.BoxGeometry(.9, .25, .9), '#7d748c', 0, .12, 0, g); is3mesh(new THREE.CylinderGeometry(.3, .34, h, 7), '#9d94ad', 0, .25 + h / 2, 0, g);
+      if (broken) { for (let j = 0; j < 3; j++) is3mesh(new THREE.DodecahedronGeometry(.18 + rnd() * .12, 0), '#8a8199', (rnd() - .5) * 1.4, .12, (rnd() - .5) * 1.4, g); }
+      else { is3mesh(new THREE.BoxGeometry(.75, .2, .75), '#7d748c', 0, .35 + h, 0, g); if (i % 2 === 0) { is3mesh(new THREE.CylinderGeometry(.16, .1, .25, 6), '#495057', 0, .58 + h, 0, g); is3mesh(new THREE.ConeGeometry(.16, .45, 5), dead ? '#74c0fc' : '#ff922b', 0, .9 + h, 0, g, true); } }
+      W.add(g);
+    }
+    // scattered rocks and bones at the edge
+    for (let i = 0; i < 26; i++) { const sd = Math.floor(rnd() * 4), t = (rnd() - .5) * (S - 1), d = S / 2 - .4 - rnd() * .9, [x, z] = sd === 0 ? [t, d] : sd === 1 ? [t, -d] : sd === 2 ? [d, t] : [-d, t]; if (Math.hypot(x, z) < 7.8) continue;
+      if (rnd() < .7) is3mesh(is3rock(new THREE.DodecahedronGeometry(.2 + rnd() * .35, 0), rnd, .3), rnd() < .5 ? '#6f6680' : '#5a5168', x, top + .15, z, W);
+      else is3mesh(new THREE.ConeGeometry(.15, .5 + rnd() * .5, 5), dead ? '#4ee6ff' : '#ff6b3d', x, top + .3, z, W, true); }
   }
-  // scattered rocks and bones at the edge
-  for (let i = 0; i < 26; i++) { const sd = Math.floor(rnd() * 4), t = (rnd() - .5) * (S - 1), d = S / 2 - .4 - rnd() * .9, [x, z] = sd === 0 ? [t, d] : sd === 1 ? [t, -d] : sd === 2 ? [d, t] : [-d, t]; if (Math.hypot(x, z) < 7.8) continue;
-    if (rnd() < .7) is3mesh(is3rock(new THREE.DodecahedronGeometry(.2 + rnd() * .35, 0), rnd, .3), rnd() < .5 ? '#6f6680' : '#5a5168', x, top + .15, z, W);
-    else is3mesh(new THREE.ConeGeometry(.15, .5 + rnd() * .5, 5), dead ? '#4ee6ff' : '#ff6b3d', x, top + .3, z, W, true); }
   // the boss on its dais; beaten bosses turn to stone, topple over and get your house's banner
   const g = new THREE.Group(); g.position.set(0, top + .53, 0); g.rotation.y = Math.PI / 4; // faces the camera's starting spot W.add(g);
   // 2.88: Somnus's week: the island is its hall, as in the fight, and the real rigged Golem sleeps on its stone bed

@@ -145,14 +145,15 @@ x_rot $K/opengameart-25-cc0-mud-sfx/audio/mud-10.m4a
 x_slam $KI/impact-plate-heavy-000.m4a
 x_step0 $KI/footstep-concrete-000.m4a
 x_step1 $KI/footstep-concrete-001.m4a
+b_open $Z/attack/impact/shield_metal_05.ogg
 MAP
 while read -r n src len ss; do
   [ -f "$src" ] || { echo "missing $src"; exit 1; }
-  pk=$(ffmpeg -hide_banner -nostats -i "$src" -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(-*[0-9.]*\) dB/\1/p')
+  pk=$(ffmpeg -nostdin -hide_banner -nostats -i "$src" -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(-*[0-9.]*\) dB/\1/p')
   g=$(awk -v p="$pk" 'BEGIN{printf "%.2f", -1-p}')
   af="volume=${g}dB"; tr=()
   if [ -n "$len" ]; then tr=(-t "$len"); af="$af,afade=t=out:st=$(awk -v l="$len" 'BEGIN{print l-0.3}'):d=0.3"; fi
   [ -n "$ss" ] && tr=(-ss "$ss" "${tr[@]}")
-  ffmpeg -v error -y -i "$src" "${tr[@]}" -af "$af" -ac 1 -ar 44100 -c:a libvorbis -q:a 4 "$OUT/$n.ogg"
+  ffmpeg -nostdin -v error -y -i "$src" "${tr[@]}" -af "$af" -ac 1 -ar 44100 -c:a libvorbis -q:a 4 "$OUT/$n.ogg"
 done < /tmp/sfx2107.map
 echo "packed $(wc -l < /tmp/sfx2107.map) sounds"

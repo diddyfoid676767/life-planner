@@ -117,6 +117,9 @@ function wrScene(S, low) {
   // stacks of books and a lectern
   for (let i = 0; i < 14; i++) { const a = rnd() * 6.28, r = 11 + rnd() * 3, x = Math.sin(a) * r, z = Math.cos(a) * r; for (let j = 0; j < 2 + Math.floor(rnd() * 4); j++) { const b = m(new THREE.BoxGeometry(.7, .16, .5), ['#5c1f1f', '#2b2148', '#3b2a1a', '#1f3b2f'][j % 4], x, .08 + j * .16, z); b.rotation.y = rnd() * 6; } }
   const lec = m(new THREE.CylinderGeometry(.2, .35, 1.2, 6), '#3a2a1e', 0, .6, 11); m(new THREE.BoxGeometry(1, .1, .7), '#3a2a1e', 0, 1.25, 11).rotation.x = -.4; void lec;
+  // 2.107: three great reading tables to fight from (jump up), and spilled ink and fallen candles on the floor
+  for (const [x, z, rot] of [[-8.4, 3.2, .3], [8.6, 2.4, -.4], [.6, 9.4, 1.5]]) { sbLedge(W, { x, z, w: 2.4, d: 3.8, rot, h: 1.0 }, '#3a2a1e', '#4e3622', rnd); const g = SO.terr[SO.terr.length - 1].g; for (let j = 0; j < 3; j++) { const b = is3mesh(new THREE.BoxGeometry(.6, .12, .45), ['#5c1f1f', '#2b2148', '#1f3b2f'][j], (rnd() - .5) * 1.4, 1.08 + j * .12, (rnd() - .5) * 2, g); b.rotation.y = rnd(); } }
+  SO.wrSpill = [[-4.6, -2.5, 'ink'], [4.2, -3.8, 'fire'], [-2.5, 6.5, 'fire'], [5, 7.5, 'ink']];
   // floating candles, bobbing in the dark
   SO.wrCandles = [];
   for (let i = 0; i < (low ? 16 : 34); i++) {
@@ -139,6 +142,12 @@ function wrScene(S, low) {
 }
 
 // ---------- the fight ----------
+function wrSpillOn() {
+  for (const [x, z, k] of SO.wrSpill || []) {
+    if (k === 'ink') sbPool(x, z, 1.8, { col: '#0a0612', op: .75, puffs: 0, chip: 0, onIn: () => { SO.me.slow = Math.max(SO.me.slow || 0, .3); SO.me.ink = Math.max(SO.me.ink || 0, .6); if (!SO.wrInkSeen) { SO.wrInkSeen = 1; soPop('🖋️ Spilled ink: it slows you and clouds your eyes', 'bad'); } } });
+    else { sbPool(x, z, 1.4, { col: '#3a1a08', op: .5, puffs: 2, tex: 'flame_03', pcol: '#ff922b', pop: .5, py: .4, glow: 1, chip: .02, tick: .4, onIn: () => { if (!SO.wrFireSeen) { SO.wrFireSeen = 1; soPop('🔥 Fallen candles: the floor burns there. The tables are high ground', 'bad'); } } }); }
+  }
+}
 function wrStart() {
   Object.assign(SO.B, { x: 0, z: -6, face: 0, state: 'sleep' });
   SO.wrRev = 0; SO.wrPerf = 0; SO.wrBooks = []; SO.wrScribes = []; SO.wrCopies = []; SO.wrBookT = 4; SO.wrFogT = 6; SO.wrBlinkT = 0; SO.wrDrain = null; SO.wrCid = 0;
@@ -401,7 +410,8 @@ SO_DEFS[WR_KEY] = {
   tips: 'Fragile but slippery, and hidden: it\'s see-through and your hits only do 25% until you reveal it. Light spells, Focus skills or a perfect dodge reveal it for 6 s: then hit it with everything. Step out of the burning pages, block or outrun the candle flames, and when it vanishes, it\'s coming from behind. Later, only the copy with a shadow is real. Esc shows the controls.',
   armTxt: '👻 Hidden: hits barely reach it. Reveal it (light, Focus, a perfect dodge), or strike after its spells',
   scene: wrScene, start: wrStart, step: sbStep, anim: wrAnim, cine: wrCine, cineT: WR_CINE, cineCam: sbCineCam, end: wrEnd,
-  cineEnd: () => { soPop('🕯️ Reveal it with light, Focus or a perfect dodge', 'good'); },
+  cineEnd: () => { wrSpillOn(); soPop('🕯️ Reveal it with light, Focus or a perfect dodge', 'good'); },
+  fly: 1, shellN: 'Its paper ward', shellCol: '#ffe8b0',
   open: (o = {}) => { const B = SO.B; if (wrLights(o.sk) && B.state !== 'sleep') wrReveal(o.sk.t === 'light' ? 'light' : 'Focus'); return SO.wrRev > 0 || B.state === 'down' || B.stag > 0 || B.state === 'tired' || B.state === 'cast' || (B.state === 'recover' && !B.guard); },
   mult: o => o.dot ? 1 : wrHid() ? .25 : 1,
   swing: wrSwing, partHit: wrPartHit,

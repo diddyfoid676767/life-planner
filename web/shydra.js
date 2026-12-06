@@ -111,6 +111,9 @@ function hyScene(S, low) {
     for (let j = 0; j < 2; j++) { const mo = m(new THREE.CylinderGeometry(.02, .02, 1.5 + rnd() * 1.5, 3), '#5a6a4a', x + (rnd() - .5) * 1.2, h * .7, z + (rnd() - .5) * 1.2); mo.castShadow = false; }
   }
   for (let i = 0; i < (low ? 40 : 90); i++) { const a = rnd() * 6.28, r = 9 + rnd() * 7, rd = m(new THREE.ConeGeometry(.04, .9 + rnd() * .9, 3), rnd() < .5 ? '#4a5a30' : '#5a6a3a', Math.sin(a) * r, .45, Math.cos(a) * r); rd.rotation.set((rnd() - .5) * .4, 0, (rnd() - .5) * .4); rd.castShadow = false; }
+  // 2.107: two mossy rock mounds to fight from (jump up), and poison pools that never drain
+  for (const [x, z] of [[-9, 4.5], [9.2, 3]]) { sbLedge(W, { x, z, r: 1.5, h: 1.05 }, '#4a5040', '#3f5a2a', rnd); }
+  SO.hyToxic = [[-4.5, 1], [4.6, -1.2], [-2.6, 5.4]];
   // will-o'-wisps
   SO.hyWisps = [];
   for (let i = 0; i < (low ? 6 : 12); i++) { const sp = soSprite('light_01', '#96f2d7', 1.2, .7), c = soSprite('flare_01', '#e6fcf5', .35, .9); sp.add(c); S.add(sp); SO.hyWisps.push({ sp, a: rnd() * 6.28, r: 10 + rnd() * 5, y: 1 + rnd() * 3, v: (rnd() - .5) * .3, ph: rnd() * 9 }); }
@@ -125,6 +128,10 @@ function hyScene(S, low) {
 }
 
 // ---------- the fight ----------
+function hyToxicOn() {
+  for (const [x, z] of SO.hyToxic || []) sbPool(x, z, 1.6, { col: '#3a5a12', op: .55, puffs: 3, tex: 'smoke_03', pcol: '#94d82d', pop: .22, py: .4, chip: .016, tick: .45,
+    onIn: () => { if (!SO.hyToxSeen) { SO.hyToxSeen = 1; soPop('☠️ Poison bog: it eats at you. The rock mounds are high ground', 'bad'); } } });
+}
 function hyStart() {
   Object.assign(SO.B, { x: 0, z: -5.5, face: 0, state: 'sleep' });
   SO.hyHeavy = 0; SO.hyGrowT = 20; SO.hyRegrow = []; SO.hyMarshT = 6; SO.hyMarsh = null; SO.hyPuddles = 0; SO.hyLunge = null;
@@ -303,6 +310,7 @@ function hyAnim(dt, t) {
     else if (H.mode === 'spit' && H.t < .35) { want.z += 1.2; want.y -= .3; rate = 10; }
     else if (H.mode === 'hiss' && H.t < 1) { want.z += 1.4; want.y -= 1.2; rate = 6; }
     if (B.state === 'reel') { want.y -= 1.5; }
+    else if (H.alive && (SO.openK || 0) > .01 && !wind) { want.y -= SO.openK * 1.8; want.z += SO.openK * .7; } // 2.107: open, the heads droop low within reach
     H.p.lerp(want, Math.min(1, dt * rate));
     // neck: from its anchor up and over to the head
     const P = H.curve.points; P[0].copy(H.anchor); P[1].set(H.anchor.x * 1.1, H.anchor.y + 1.6 * H.grow, H.anchor.z + .6); P[2].lerpVectors(P[1], H.p, .6); P[2].y += .5 * H.grow; P[3].copy(H.p);
@@ -341,7 +349,8 @@ SO_DEFS[HY_KEY] = {
   tips: 'Each head does one thing: red Biters bite down on the red circles, green Spitters lob venom, violet Hissers breathe a gas that makes you drowsy. It grows a new head every 20 s, up to five. Every third heavy hit, or any Cleave, cuts a head off and does 50% more; lose them all and it reels. Jump its tail sweep, and later get onto a glowing stone when the marsh rises. Esc shows the controls.',
   armTxt: '🐍 Scaled hide: hits barely bite. Strike after its heads attack',
   scene: hyScene, start: hyStart, step: sbStep, anim: hyAnim, cine: hyCine, cineT: HY_CINE, cineCam: sbCineCam, end: hyEnd,
-  cineEnd: () => { soPop('🪓 Every third heavy hit cuts a head off', 'good'); },
+  cineEnd: () => { hyToxicOn(); soPop('🪓 Every third heavy hit cuts a head off', 'good'); },
+  shellN: 'Its scaled hide', shellCol: '#c0eb75',
   open: () => { const B = SO.B; return B.state === 'down' || B.stag > 0 || B.state === 'reel' || B.state === 'tired' || B.state === 'cast' || (B.state === 'recover' && !B.guard); },
   mult: hyMult,
   tag: open => { const B = SO.B; return (B.state === 'reel' ? ' · reeling: hit it now' : B.state === 'recover' && B.atk?.k === 'lunge' ? ' · heads down: cut them' : open ? ' · exposed' : ' · scaled') + ` · ${hyAlive().length} heads`; },
@@ -381,7 +390,7 @@ SO_DEFS[HY_KEY] = {
 // ---------- the boss island in its week: the Hydra coiled in a little bog among dead trees ----------
 function hyIsland(W, g, top, rnd, dead) {
   const M = (geo, col, x, y, z, p = W, gl) => is3mesh(geo, col, x, y, z, p, gl);
-  const pool = M(new THREE.CylinderGeometry(2.6, 2.6, .05, 24), '#0b120e', 0, top + .03, 0); pool.receiveShadow = true;
+  const pool = M(new THREE.CylinderGeometry(2.6, 2.6, .05, 24), '#0b120e', 0, top + .235, 0); pool.receiveShadow = true;
   for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 + .3, r = 3.6, x = Math.sin(a) * r, z = Math.cos(a) * r; const t = M(new THREE.CylinderGeometry(.1, .25, 2.4, 6), '#2a2620', x, top + 1.2, z); t.rotation.z = (rnd() - .5) * .4; for (let j = 0; j < 2; j++) { const b = M(new THREE.CylinderGeometry(.03, .07, 1, 4), '#2a2620', x, top + 1.6 + j * .5, z); b.rotation.set((rnd() - .5) * 2, 0, (rnd() - .5) * 2); } }
   const S = hyMake(); S.root.scale.setScalar(.36); S.root.position.set(0, top + (dead ? -.2 : 0), -.2); W.add(S.root);
   const kinds = dead ? [] : ['biter', 'spitter', 'hisser'];

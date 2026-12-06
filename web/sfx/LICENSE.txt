@@ -2,7 +2,7 @@ Sound effects: RPG Audio, Impact Sounds and Interface Sounds by Kenney (www.kenn
 CC0 1.0 Universal (public domain). Packed by tools/sfx-pack.sh.
 https://creativecommons.org/publicdomain/zero/1.0/
 
-Boss-fight sounds (2.107, web/sfx/g_* m_* l_* t_* w_* h_* v_* x_*.ogg). Each one is a single recorded sound from
+Boss-fight sounds (2.107, web/sfx/b_* g_* m_* l_* t_* w_* h_* v_* x_*.ogg). Each one is a single recorded sound from
 the libraries below, used as it is: converted to mono ogg, trimmed to length and set to one loudness by
 tools/fight-sfx-pack-2107.sh. Nothing is pitched, layered or mixed. The exact source file of every sound is listed in
 that script.

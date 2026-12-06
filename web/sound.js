@@ -69,6 +69,7 @@ const SFX_REC = {
   w_bolt: [['w_bolt'], 0.8], w_book: [['w_book0', 'w_book1'], 0.8], w_drain: [['w_drain'], 0.8], w_fire: [['w_fire0', 'w_fire1'], 0.8], w_ink: [['w_ink'], 0.8], w_laugh: [['w_laugh'], 0.8], w_reveal: [['w_reveal'], 0.8], w_roar: [['w_roar'], 1], w_slash: [['w_slash'], 0.8], w_vanish: [['w_vanish'], 0.8], w_whisper: [['w_whisper0', 'w_whisper1'], 0.65],
   h_bite: [['h_bite0', 'h_bite1'], 0.8], h_cut: [['h_cut'], 0.8], h_grow: [['h_grow'], 0.8], h_hiss: [['h_hiss0', 'h_hiss1'], 0.7], h_roar: [['h_roar'], 1], h_spit: [['h_spit'], 0.8], h_splash: [['h_splash0', 'h_splash1'], 0.8], h_tail: [['h_tail'], 0.8],
   v_hand: [['v_hand'], 0.8], v_laugh: [['v_laugh'], 0.8], v_mist: [['v_mist'], 0.6], v_pop: [['v_pop'], 0.8], v_ring: [['v_ring'], 0.7], v_roar: [['v_roar'], 1], v_whisper: [['v_whisper0', 'v_whisper1'], 0.65], v_whoosh: [['v_whoosh'], 0.8],
+  b_open: [['b_open'], .8],
   x_breath: [['x_breath'], 0.6], x_cleave: [['x_cleave0', 'x_cleave1'], 0.8], x_curse: [['x_curse'], 0.8], x_drain: [['x_drain'], 0.8], x_heart: [['x_heart'], 0.8], x_pulse: [['x_pulse'], 0.8], x_roar: [['x_roar'], 1], x_rot: [['x_rot'], 0.8], x_slam: [['x_slam'], 0.8], x_step: [['x_step0', 'x_step1'], 0.5],
 };
 const SFX_SURF = { grass: ['grass0', 'grass1', 'grass2', 'grass3', 'grass4'], stone: ['stone0', 'stone1', 'stone2', 'stone3', 'stone4'], wood: ['wood0', 'wood1', 'wood2', 'wood3', 'wood4'] };
@@ -211,8 +212,10 @@ function sfx(name, { gap = 0 } = {}) {
     try {
       // 2.83: recordings play only inside the Souls fight; everywhere else the old made-up sounds are back
       const R = document.body.classList.contains('souls-on') ? SFX_REC[name] : null, files = name === 'step' && SFX_SURF[o.surf] || R?.[0];
-      if (R && sndPlay(c, files, R[1] * (o.vol ?? 1), name === 'hxtick' ? (o.f || 600) / 600 : o.rate || 1, o.pan || 0)) return;
-      if (name.startsWith('g_') || name.startsWith('m_')) return; // fight-only recordings have no made-up stand-in
+      // 2.107: boss recordings play as recorded: only a hair of speed variation, never pitched into something else
+      const boss = /^[bgmltwhvx]_/.test(name), rate = name === 'hxtick' ? (o.f || 600) / 600 : boss ? Math.max(.94, Math.min(1.06, o.rate || 1)) : o.rate || 1;
+      if (R && sndPlay(c, files, R[1] * (o.vol ?? 1), rate, o.pan || 0)) return;
+      if (boss) return; // fight-only recordings have no made-up stand-in
       if (SFX[name]) SFX[name](c, o);
     } finally { SND.k = 1; }
   } catch (e) { /* sound is never worth breaking the app for */ }

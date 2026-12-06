@@ -90,7 +90,7 @@ function sbChip(share) {
 function sbBossHeal(n) { const got = Math.min(SO.dealt, Math.round(n)); if (got <= 0) return 0; SO.dealt -= got; soNum(got, 'heal'); return got; }
 
 // ---------- hazards ----------
-const sbL = () => SO.sb || (SO.sb = { marks: [], arcs: [], shots: [], zones: [], beams: [] });
+const sbL = () => SO.sb || (SO.sb = { marks: [], arcs: [], shots: [], zones: [], beams: [], fx: [], seq: [] });
 // a marked circle that fills, then fires: hurts with o.mv if you're inside, then o.onFire(m, hit)
 function sbMark(x, z, r, T, o = {}) {
   if (!o.free) [x, z] = sbClamp(x, z);
@@ -134,7 +134,41 @@ function sbBeam(o) {
   b.line = sbFloor(sbLaneGeo(.25, b.len), b.col, 0, 0, 0, .5);
   sbL().beams.push(b); return b;
 }
+// ---------- 2.107: effects that make the blows look as heavy as they hit ----------
+// a spike (thorn, root, rot, ice) that bursts up out of the floor and sinks again
+function sbSpike(x, z, col, h = 2.2, r = .35, o = {}) {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5), new THREE.MeshStandardMaterial({ color: col, roughness: .6, emissive: o.glow || '#000000', emissiveIntensity: o.glow ? .8 : 0, flatShading: true }));
+  m.position.set(x, -h / 2, z); m.rotation.set((Math.random() - .5) * .35, Math.random() * 6, (Math.random() - .5) * .35); m.castShadow = true; SO.S.add(m);
+  sbL().fx.push({ m, t: 0, T: o.T || 1.1, h, k: 'spike' }); return m;
+}
+// a scorch or crack on the floor that fades
+function sbScar(x, z, size, col, life = 4, op = .7, tex = 'scorch_01') { const d = sbDecal(SO.S, x, z, size, col, op, tex); sbL().fx.push({ m: d, t: 0, T: life, op, k: 'scar' }); return d; }
+// a run of blasts one after another along a line (a sword slam's eruption, a crack running through the stones)
+function sbErupt(x, z, ang, n, gap, step, fn) { for (let i = 0; i < n; i++) sbL().seq.push({ t: i * step, x: x + Math.sin(ang) * gap * (i + 1), z: z + Math.cos(ang) * gap * (i + 1), i, fn }); }
+// ---------- 2.107: the arena's own ground: raised ledges to fight from, and pools that hurt ----------
+// a ledge you can stand on (soLedge does the standing); kind 'disc' (x, z, r) or 'box' (x, z, w, d, rot)
+function sbLedge(W, t, col = '#5c5850', top = null, rnd = Math.random) {
+  soLedge(t); const g = new THREE.Group(); g.position.set(t.x, 0, t.z); W.add(g);
+  if (t.r != null) { const m = is3mesh(is3rock(new THREE.CylinderGeometry(t.r, t.r * 1.12, t.h + .3, 10, 2), rnd, .1, .4), col, 0, (t.h - .3) / 2, 0, g); m.receiveShadow = true; if (top) { const c = is3mesh(new THREE.CylinderGeometry(t.r * .96, t.r * .96, .06, 14), top, 0, t.h + .02, 0, g); c.castShadow = false; } }
+  else { g.rotation.y = -(t.rot || 0); const m = is3mesh(new THREE.BoxGeometry(t.w, t.h + .3, t.d), col, 0, (t.h - .3) / 2, 0, g); m.receiveShadow = true; if (top) is3mesh(new THREE.BoxGeometry(t.w * .96, .06, t.d * .96), top, 0, t.h + .02, 0, g).castShadow = false; }
+  t.g = g; return g;
+}
+// a pool that never dries: it hurts a little while you stand in it (and does o.onIn too)
+function sbPool(x, z, r, o = {}) {
+  return sbZone(x, z, r, 1e9, { op: .55, puffs: 2, pop: .18, py: .3, h: .6, chip: o.chip ?? .012, tick: .5, first: .4, fadeIn: .1, ...o, perm: 1 });
+}
+function sbFx(dt) {
+  const L = sbL();
+  L.seq = L.seq.filter(e => { e.t -= dt; if (e.t > 0 && !SO.over) return true; if (!SO.over) e.fn(e); return false; });
+  L.fx = L.fx.filter(f => {
+    f.t += dt; const p = f.t / f.T;
+    if (f.k === 'spike') { const up = Math.min(1, f.t / .09), down = Math.max(0, (p - .6) / .4); f.m.position.y = -f.h / 2 + f.h * .85 * up - f.h * down; }
+    else if (f.k === 'scar') f.m.material.opacity = f.op * Math.min(1, (1 - p) * 3);
+    if (p < 1 && !SO.over) return true; sbKill(f.m); return false;
+  });
+}
 function sbHaz(dt) {
+  sbFx(dt);
   const L = sbL(), M = SO.me, sp = soSpeed();
   L.marks = L.marks.filter(m => {
     m.t -= dt; const k = 1 - Math.max(0, m.t / m.T);
@@ -216,6 +250,7 @@ function sbEnd() {
   L.shots.forEach(s => { if (s.own) SO.S.remove(s.mesh); else sbKill(s.mesh); });
   L.zones.forEach(z => { sbKill(z.m); z.puffs.forEach(p => SO.S.remove(p.sp)); });
   L.beams.forEach(b => { sbKill(b.m); sbKill(b.line); });
+  (L.fx || []).forEach(f => sbKill(f.m));
   SO.sb = null;
 }
 
@@ -267,7 +302,7 @@ function sbStep(dt) {
       break;
     }
     case 'hold': { const a = B.atk, turn = X.turn?.[a.k] ?? 0; if (turn) B.face += soAng(toP - B.face) * Math.min(1, dt * turn * .6); X.teleStep?.(a, 1, dt); if (B.t <= 0) { soClearTele(); X.strike(a, ph); } break; }
-    case 'cast': { B.face += soAng(toP - B.face) * Math.min(1, dt * 2); if (B.t <= 0) { B.state = 'recover'; B.guard = false; B.t = (X.MV[B.atk?.k]?.open || .4) / sp; } break; }
+    case 'cast': { B.face += soAng(toP - B.face) * Math.min(1, dt * 2); if (B.t <= 0) { B.state = 'recover'; B.guard = false; B.t = (X.MV[B.atk?.k]?.open || .4) * SO_PACE.open / sp; } break; }
     case 'recover': { if (B.t <= 0) (X.after || sbAfter)(ph); break; }
     case 'tired': { if (B.t <= 0) { B.state = 'idle'; B.t = .05; } break; }
     default: { if (B.t <= 0) { B.state = 'idle'; B.t = .2; } }
@@ -287,16 +322,16 @@ function sbPick(dist, ph, o = {}) {
     if (!tot) { B.t = .12; B.state = 'idle'; return; }
     let r = rnd() * tot; for (const m in w) { r -= w[m]; if (r <= 0) { k = m; break; } } k = k || Object.keys(w)[0];
     B.chainN = 0;
-    if (X.fol?.[k] && rnd() < (X.chain || [.3, .42, .55, .7])[ph]) {
+    if (X.fol?.[k] && rnd() < (X.chain || [.3, .42, .55, .7])[ph] * SO_PACE.chain) {
       const n = 1 + Math.floor(rnd() * (ph + 1.2)); let prev = k;
-      for (let i = 0; i < Math.min(n, 3); i++) { const opts = (X.fol[prev] || []).filter(m => ph >= (MV[m]?.ph || 0)); if (!opts.length) break; prev = opts[Math.floor(rnd() * opts.length)]; B.queue.push(prev); }
+      for (let i = 0; i < Math.min(n, 2); i++) { const opts = (X.fol[prev] || []).filter(m => ph >= (MV[m]?.ph || 0)); if (!opts.length) break; prev = opts[Math.floor(rnd() * opts.length)]; B.queue.push(prev); }
     }
   }
   B.hist.push(k); if (B.hist.length > 4) B.hist.shift();
   const sp = soSpeed();
   c[k] = now + (MV[k].cd ?? 2) * (.7 + rnd() * .6) / sp;
-  const tempo = o.fast ? .5 + rnd() * .25 : chain ? [.55, .7, .9, 1.1, 1.35][Math.floor(rnd() * 5)] : .7 + rnd() * .8;
-  sbBegin(k, Math.max(.2, MV[k].w * tempo / sp), chain);
+  const tempo = o.fast ? .5 + rnd() * .25 : chain ? [.7, .85, 1, 1.15, 1.35][Math.floor(rnd() * 5)] : .85 + rnd() * .6;
+  sbBegin(k, Math.max(.3, MV[k].w * tempo / sp * SO_PACE.wind), chain);
 }
 function sbBegin(k, w, chain) {
   const X = soD().x, B = SO.B, ph = soPhase(), mv = X.MV[k], rnd = Math.random;
@@ -313,13 +348,13 @@ function sbBegin(k, w, chain) {
 function sbFeint(a) {
   const X = soD().x, B = SO.B, opts = X.feints?.[a.k]; if (!opts?.length) { a.feint = 0; return; }
   soClearTele();
-  const k = opts[Math.floor(Math.random() * opts.length)], w = X.MV[k].w * (.45 + Math.random() * .25) / soSpeed();
+  const k = opts[Math.floor(Math.random() * opts.length)], w = X.MV[k].w * (.55 + Math.random() * .25) / soSpeed() * SO_PACE.wind;
   B.atk = { k, w, n: X.MV[k].n, faked: 1 }; B.t = w; SO.atkId++; X.begin?.(B.atk, true); if (B.state === 'wind') X.tele?.(B.atk);
 }
 // after a blow: an opening (shorter, and guarded, if more is coming); after a long chain it tires
 function sbOpen(t) {
   const B = SO.B, sp = soSpeed(); B.state = 'recover'; B.guard = B.queue.length > 0;
-  B.t = t * (B.guard ? .3 : .85 + Math.random() * .4) / sp; if (!B.guard && (B.chainN || 0) >= 2) B.tiredNext = 1;
+  B.t = B.guard ? t * .4 / sp : Math.max(1, t * (.9 + Math.random() * .3) * SO_PACE.open / sp); if (!B.guard && (B.chainN || 0) >= 2) B.tiredNext = 1;
 }
 // busy with a spell: exposed
 function sbCast(t) { const B = SO.B; B.state = 'cast'; B.guard = false; B.t = t / Math.sqrt(soSpeed()); }
@@ -328,7 +363,7 @@ function sbAfter(ph) {
   if (B.queue.length) { B.state = 'idle'; B.t = .02; return; }
   if (B.tiredNext) { B.tiredNext = 0; B.state = 'tired'; B.t = (1.1 + Math.random() * .7) / Math.sqrt(soSpeed()); const s = X.tiredSnd; if (s) soSnd(s, B, { gap: 100, vol: .6, rate: .85 }); return; }
   const r = Math.random();
-  B.state = 'idle'; B.t = (r < .3 ? .02 : r < .8 ? .15 + Math.random() * .4 : .6 + Math.random() * .6) / soSpeed() * (ph >= 3 ? .55 : 1);
+  B.state = 'idle'; B.t = (r < .2 ? .12 : r < .75 ? .3 + Math.random() * .45 : .8 + Math.random() * .6) * SO_PACE.idle / soSpeed() * (ph >= 3 ? .7 : 1);
 }
 // walk towards a spot (or away), turning as it goes
 function sbWalk(dt, tx, tz, v, turn = 3) {
@@ -358,7 +393,18 @@ function sbRigAnim(S, ANIM, dt, t, o = {}) {
     const wp = st === 'hold' ? 1 : 1 - B.t / a.w;
     S.pose(mv.hit * (.08 + .88 * sgEase(wp)) + (st === 'hold' ? Math.sin(t * 50) * .006 : 0));
   }
-  else if (st === 'recover' && mv && S.cur === mv.c && S.struck !== SO.atkId) { S.struck = SO.atkId; const A = S.act; A.timeScale = mv.after; A.paused = false; A.time = Math.max(A.time, mv.hit * A.getClip().duration); }
+  else if (st === 'recover' && mv && S.cur === mv.c && S.struck !== SO.atkId) {
+    // 2.107: after a blow that leaves it open, it's stuck: frozen in the follow-through, straining to pull free,
+    // for most of the opening; then the swing plays out. Between the blows of a combo it recovers at once.
+    S.struck = SO.atkId; const A = S.act; A.paused = false; A.time = Math.max(A.time, mv.hit * A.getClip().duration);
+    S.stuckT = B.guard ? 0 : Math.min(B.t * .7, 2.4); A.timeScale = S.stuckT > 0 ? 0 : mv.after; S.stuckAt = A.time;
+  }
+  else if (st === 'recover' && mv && S.cur === mv.c && S.stuckT > 0) {
+    S.stuckT -= dt; const A = S.act, D = A.getClip().duration, yank = Math.max(0, Math.sin(t * 5.5)) ** 6;
+    A.time = Math.min(D - .02, S.stuckAt + (Math.sin(t * 47) * .004 + yank * .03) * D);
+    if ((S.tugT = (S.tugT || 0) - dt) <= 0) { S.tugT = .55; const h = S.bone?.('hand_r'); if (h) { const v = new THREE.Vector3().setFromMatrixPosition(h.matrixWorld); soBurst(v, { tex: 'spark_04', col: '#ffd08a', n: 3, size: .35, life: .45, speed: 3, grav: 4 }); soDust(v.x, v.z, .35); } }
+    if (S.stuckT <= 0) A.timeScale = mv.after;
+  }
   else if (st === 'recover' && mv && S.cur === mv.c && !S.done()) { /* the blow plays out */ }
   else if (st === 'cast') S.play(o.cast || 'Spell_Simple_Idle_Loop', { fade: .15, speed: 1.1 });
   else if (st === 'tired') S.play('Crouch_Idle_Loop', { fade: .25, speed: 1.2 });
@@ -368,6 +414,8 @@ function sbRigAnim(S, ANIM, dt, t, o = {}) {
   if (S.flinch > 0) S.flinch = Math.max(0, S.flinch - dt * 3);
   S.update(dt);
   if (S.flinch > 0) S.bone('spine_02').rotation.x -= Math.sin(S.flinch * Math.PI) * .2;
+  // stuck: it hunches over the buried weapon, heaving
+  if (S.stuckT > 0 && st === 'recover') { const sp2 = S.bone('spine_02'); if (sp2) sp2.rotation.x += .18 + Math.sin(t * 5.5) * .05; }
 }
 
 // ---------- the intro camera: a slow walk in from the far side, up to its face, low as it roars, then back behind you ----------
