@@ -36,9 +36,9 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
     // 3. Morrow's hall
     await ev(() => { ui.biView = 'The Procrastinator'; IS3.sig = null; render(); });
     ok(await until(() => biPreview()?.n === 'The Procrastinator' && IS3.sig && IS3.sig.includes('The Procrastinator'), null, 40), '3. Morrow\'s hall shows'); await sleep(1500); await shot('bt-morrow');
-    // 4. a boss with no hall yet: the basic arena
+    // 4. (2.106) every boss has its own hall now: Grothmar's shows, with the troll in it
     await ev(() => { ui.biView = 'Couch Troll'; IS3.sig = null; render(); }); await sleep(1500);
-    ok(await ev(() => IS3.sig.includes('Couch Troll') && !BI_IDLE.gs), '4. a boss without its own hall shows the basic arena'); await shot('bt-troll');
+    ok(await until(() => IS3.sig.includes('Couch Troll') && !!BI_IDLE.gs, null, 40), '4. Grothmar has its own hall'); await shot('bt-troll');
     // 5. test fight from the list opens that boss
     await ev(() => { ui.isPanel = 'btest'; render(); }); await sleep(400);
     await p.click('[data-so="test"][data-b="The Procrastinator"]'); await sleep(400);

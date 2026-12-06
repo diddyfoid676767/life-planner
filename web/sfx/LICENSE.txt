@@ -8,3 +8,10 @@ mirror github.com/novincode/atomcut-library (licence recorded in each pack's pac
 (rubberduck), 20 sword sound effects (starninjas), Male grunt/yelling sounds and Footsteps
 leather/cloth/armor (haeldb), 37 hits/punches (qubodup), and AtomCut's CC0 impacts-risers pack.
 Pitched, layered and mixed by tools/fight-sfx-pack.sh.
+
+New bosses set (2.106, web/sfx/l_* t_* w_* h_* v_* x_*.ogg), all CC0 1.0 (public domain), from opengameart.org via
+the same mirror (licence recorded in each pack's pack.json): 80 CC0 creature SFX, Monster sound effects 2, Monster
+sound pack volume 1, Zombies sound pack, Swamp environment audio, 40 CC0 water/splash/slime SFX, 8 wet squish
+impacts, 25 CC0 mud SFX, 35 wooden cracks/hits, Book flip sounds, Dialog vocal samples, Magic spell SFX, 100 CC0
+SFX, 20 sword sound effects, 50 CC0 sci-fi SFX, Random SFX, Kenney Impact Sounds, and AtomCut's CC0 impacts-risers
+pack. Pitched, layered and mixed by tools/fight-sfx-pack-2106.sh.

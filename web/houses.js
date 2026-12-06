@@ -20,11 +20,11 @@ const HS_BOSSES = [
   { n: 'The Procrastinator', t: 'Morrow, the Ever-Waiting', e: '🦥', s: 'It promises tomorrow, and tomorrow never comes.' },
   { n: 'Doomscroll Kraken', t: 'The Drowned Leviathan', e: '🦑', s: 'It pulls the unwary down into an endless deep.' },
   { n: 'Snooze Golem', t: 'Somnus, the Sleeping Colossus', e: '🗿', s: 'An ancient stone giant that drags the world into endless sleep.' },
-  { n: 'Couch Troll', t: 'Grothmar, the Rooted Troll', e: '🛋️', s: 'It has not moved in a hundred years, and neither will you.' },
+  { n: 'Couch Troll', t: 'Grothmar, the Rooted Troll', e: '🌳', s: 'It has not moved in a hundred years, and neither will you.' },
   { n: 'Cram Wraith', t: 'The Midnight Wraith', e: '👻', s: 'It comes in the last hours before the trial.' },
   { n: 'Excuse Hydra', t: 'The Hydra of a Thousand Lies', e: '🐲', s: 'Cut one head and two more grow back.' },
   { n: 'Fog of Distraction', t: 'The Grey Veil', e: '🌫️', s: 'A mist that steals your purpose.' },
-  { n: 'The Energy Drain', t: 'The Withering', e: '🔋', s: 'It feeds on sleep, strength and breath.' },
+  { n: 'The Energy Drain', t: 'The Withering', e: '🥀', s: 'It feeds on sleep, strength and breath.' },
 ];
 const hsBossName = b => b ? b.t || b.n : '';
 const HS_INT = { Easy: .8, Moderate: 1, Hard: 1.3, 'Race / test': 1.3 };

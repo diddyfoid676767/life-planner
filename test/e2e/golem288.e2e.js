@@ -21,7 +21,8 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   try {
     await ev(() => { document.getElementById('boot')?.remove(); document.getElementById('wizfx')?.remove(); try { wiz = null; } catch { } if (modal.open) modal.close(); document.querySelectorAll('dialog[open]').forEach(d => d.close());
       const st = document.createElement('style'); st.textContent = '.boxfx{display:none!important}'; document.head.appendChild(st); D.settings.seenVersion = '9.9.9'; D.settings.guidesSeen = ['hexmove', 'hexhouse', 'launch', 'game']; save();
-      soGolemWeek = () => true; ftState().att = {}; ftState().bonus = {}; delete ftState().soIntroSeen; const s = hsState(); if (!s.id) s.id = HS_HOUSES[0].id; save(); });
+      soGolemWeek = () => true; soWeekDef = () => SO_DEFS[SO_BOSS]; // 2.106: every week has its own boss now; this test is Somnus's
+      ftState().att = {}; ftState().bonus = {}; delete ftState().soIntroSeen; const s = hsState(); if (!s.id) s.id = HS_HOUSES[0].id; save(); });
     // 1. serious names on the boss island
     await ev(() => { localStorage.setItem('solisDev', '1'); ui.isTab = 'boss'; ui.isPanel = null; view = 'islands'; render(); }); await sleep(900);
     ok(await ev(() => hsBossName(HS_BOSSES[2]) === 'Somnus, the Sleeping Colossus' && HS_BOSSES[2].n === 'Snooze Golem'), '1. Snooze Golem shows as Somnus, the Sleeping Colossus (saved key unchanged)');
