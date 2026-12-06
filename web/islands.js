@@ -42,7 +42,7 @@ function isSpot(L, id, sz) {
 // ---------- page ----------
 const isTimeLeft = d => { const ms = new Date(d + 'T00:00').getTime() - Date.now(); if (ms <= 0) return 'soon'; const h = Math.floor(ms / 36e5), dd = Math.floor(h / 24); return dd ? `${dd}d ${h % 24}h` : `${h}h ${Math.floor(ms / 6e4) % 60}m`; };
 const IS_LABEL = { build: '🏗️ Building', ok: '✅ Working', worn: '🟠 Worn: half perk', broken: '🔴 Broken: no perk' };
-const isSwitch = tab => `<div class="ishud is-tc"><div class="isswitch">${[['personal', '🏝️', 'Your island'], ['house', '🏰', 'House island'], ['boss', typeof hsBoss === 'function' ? hsBoss(mondayOf(today())).e : '💀', 'Boss island'], ['rank', '🏆', 'Rankings']].filter(([id]) => id !== 'house' || !plannerOnly()).map(([id, e, n]) => `<button class="${tab === id ? 'on' : ''}" data-is="tab" data-v="${id}">${e} ${n}</button>`).join('')}</div></div>`;
+const isSwitch = tab => `<div class="ishud is-tc"><div class="isswitch">${[['personal', '🏝️', 'Your island'], ['house', '🏰', 'House island'], ['boss', typeof hsBoss === 'function' ? hsBoss(mondayOf(today())).e : '💀', 'Boss island'], ['plaza', '🏛️', 'Plaza'], ['rank', '🏆', 'Rankings']].filter(([id]) => id !== 'house' || !plannerOnly()).map(([id, e, n]) => `<button class="${tab === id ? 'on' : ''}" data-is="tab" data-v="${id}">${e} ${n}</button>`).join('')}</div></div>`;
 // 2.69: lock view (snaps to a tidy angle and holds it; dragging then moves the island) and save your own angle
 const isCtl = () => { const lk = typeof hxLocked === 'function' && hxLocked();
   return `<div class="g3ctl isctl ${lk ? 'locked' : ''}">${lk ? '' : '<button data-is="view" data-v="left" title="Turn left (or drag)">⟲</button><button data-is="view" data-v="right" title="Turn right">⟳</button>'}<button data-is="view" data-v="in" title="Zoom in (or scroll)">＋</button><button data-is="view" data-v="out" title="Zoom out">−</button><button data-is="view" data-v="reset" title="Back to the middle">⌂</button><button data-is="view" data-v="lock" class="${lk ? 'on' : ''}" title="${lk ? 'Unlock: drag turns the island again' : 'Lock view: snap to a tidy angle and keep it (drag moves the island)'}">${lk ? '🔒' : '🔓'}</button>${lk ? '' : '<button data-is="view" data-v="saveview" title="Save this angle for Lock view">📌</button>'}</div>`; };
@@ -65,6 +65,7 @@ function viewIslands() {
   if (tab === 'house' && plannerOnly()) tab = ui.isTab = 'personal'; // 2.67: houses are for Westbourne students
   if (tab === 'house') return viewHouseIsland();
   if (tab === 'boss') return viewBossIsland();
+  if (tab === 'plaza' && typeof viewPlaza === 'function') return viewPlaza(); // 2.107: the Plaza (plaza.js)
   if (tab === 'rank') return `<div class="rankpage"><div class="rank-sw">${isSwitch(tab).replace(/^<div class="ishud is-tc">|<\/div>$/g, '')}</div>${viewLeaderboard()}</div>`;
   return viewHexHome();
 }
@@ -93,7 +94,7 @@ function isPlaceStart(P) {
 
 // ---------- 3D (three.js, rotate and zoom only, drawn on demand) ----------
 const IS3 = { yaw: Math.PI / 4, pitch: .62, dist: 34, sig: '' };
-const is3home = house => house === 'hexh' ? { yaw: Math.PI / 5, pitch: .8, dist: 62 } : house === 'hex' ? { yaw: Math.PI / 5, pitch: .78, dist: 47 } : ({ yaw: Math.PI / 4, pitch: house === 'boss' ? .42 : .62, dist: house === 'boss' ? 30 : house ? 50 : 34 });
+const is3home = house => house === 'hexh' ? { yaw: Math.PI / 5, pitch: .8, dist: 62 } : house === 'hex' ? { yaw: Math.PI / 5, pitch: .78, dist: 47 } : house === 'plaza' ? { yaw: Math.PI / 4, pitch: .66, dist: 46 } : ({ yaw: Math.PI / 4, pitch: house === 'boss' ? .42 : .62, dist: house === 'boss' ? 30 : house ? 50 : 34 });
 // 2.56: the Low graphics switch in Settings drops the 3D shadows (works live)
 function applyQuality() {
   if (typeof IS3 !== 'object' || !IS3.R) return;
@@ -163,7 +164,7 @@ function is3draw() {
 }
 function is3render() {
   if (!IS3.R || !IS3.canvas.isConnected) return;
-  { if (IS3.queued) { cancelAnimationFrame(IS3.queued); IS3.queued = 0; } const { cam, yaw, pitch } = IS3, dist = IS3.dist * (IS3.distK || 1) * (IS3.fly || 1), [tx, tz] = IS3.hexMode && IS3.house !== 'boss' && IS3.tgt || [0, 0];
+  { if (IS3.queued) { cancelAnimationFrame(IS3.queued); IS3.queued = 0; } const { cam, yaw, pitch } = IS3, dist = IS3.dist * (IS3.distK || 1) * (IS3.fly || 1), [tx, tz] = (IS3.hexMode && IS3.house !== 'boss' || IS3.house === 'plaza') && IS3.tgt || [0, 0];
     // 2.78: while a window is open on the right, the view shifts so the island sits in the space left of it
     const host0 = IS3.canvas.parentNode, W0 = host0.clientWidth, H0 = host0.clientHeight, offT = IS3.offT || 0;
     IS3.off = IS3.off == null ? offT : IS3.off + (offT - IS3.off) * .22; if (Math.abs(offT - IS3.off) < .6) IS3.off = offT; else setTimeout(is3draw, 16);
@@ -217,6 +218,7 @@ function is3tap(e) {
     const b = document.getElementById('isPlaceOk'); if (b) b.disabled = !P.ok; return;
   }
   if (IS3.house === 'boss') { ui.isPanel = ui.isPanel ? null : 'binfo'; render(); return; }
+  if (IS3.house === 'plaza') { if (typeof pzTap === 'function') pzTap(e); return; }
   const L = IS3.layout; if (!L || !t) { if (ui.isSel) { ui.isSel = null; render(); } return; }
   const o = L.items.find(o => o.at && t[0] >= o.at[0] && t[0] < o.at[0] + o.sz && t[1] >= o.at[1] && t[1] < o.at[1] + o.sz);
   const [cx, cz, cs] = L.centre, centre = t[0] >= cx && t[0] < cx + cs && t[1] >= cz && t[1] < cz + cs;
@@ -246,6 +248,7 @@ function mountIsland3D() {
   is3init();
   if (IS3.canvas.parentNode !== host) { host.prepend(IS3.canvas); IS3.sz = ''; }
   is3resize();
+  if (ui.isTab === 'plaza' && typeof mountPlaza3D === 'function') { mountPlaza3D(); return; }
   if (ui.isTab === 'boss') {
     if (HX3.ghost) { IS3.scene.remove(HX3.ghost); HX3.ghost = null; HX3.ghostModel = null; }
     if (IS3.house === 'hex' || IS3.house === 'hexh') { IS3.sig = ''; IS3.sun.position.set(16, 30, 10); IS3.distK = 1; if (typeof hxSkyReset === 'function') hxSkyReset(); }

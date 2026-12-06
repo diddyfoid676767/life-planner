@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.107.0', notes: [
+    { t: 'The Plaza is open: fly there from the Map, click it in the distance, or walk off the new dock on your island', k: 'new' },
+    { t: 'This week\'s top three players in Solis stand on the podium as gold, silver and bronze statues, and the rankings board shows everyone\'s study and training', k: 'new' },
+    { t: 'Duels: your character fights a friend\'s on the duel ring. 15 Lumen + 15 Ember to enter, win it back with 20 + 20 more, a chance of gear and a rating', k: 'new' },
+    { t: 'Portals: an arch for each friend. Step through to look round their island, then come back to the Plaza', k: 'new' },
+  ] },
   { v: '2.106.0', notes: [
     { t: 'Six new Souls bosses, each with its own arena, attacks and three phases that change how it fights: the Drowned Leviathan, Grothmar, the Midnight Wraith, the Hydra, the Grey Veil and the Withering', k: 'new' },
     { t: 'Each one is beaten its own way: cut the Leviathan\'s tentacles, keep moving against Grothmar, reveal the Wraith with light, chop the Hydra\'s heads, find the real Grey Veil, and break the Withering\'s heart after it drains you', k: 'new' },

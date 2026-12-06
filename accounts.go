@@ -839,7 +839,7 @@ func handleAccountPeople(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("board") != "" { // just the comparison numbers: no friends list, status or forest
 			st, _ := d.Fields["stats"].(map[string]any)
 			slim := map[string]any{}
-			for _, k := range []string{"week", "study", "work", "fit", "gr"} {
+			for _, k := range []string{"week", "study", "work", "fit", "gr", "pvp"} { // 2.107: pvp for the Plaza's duels and statues
 				if v, ok := st[k]; ok {
 					slim[k] = v
 				}
@@ -891,6 +891,40 @@ func handleAccountHouse(w http.ResponseWriter, r *http.Request) {
 	a, err := session()
 	if err != nil {
 		writeErr(w, http.StatusUnauthorized, err.Error())
+		return
+	}
+	if r.Method == http.MethodGet && r.URL.Query().Get("u") != "" {
+		// 2.107: friends' islands for the Plaza's portals, by username (anyone signed in may read isles)
+		var names []any
+		for _, u := range strings.Split(r.URL.Query().Get("u"), ",") {
+			if u = strings.ToLower(strings.TrimSpace(u)); usernameRe.MatchString(u) && len(names) < 30 {
+				names = append(names, u)
+			}
+		}
+		out := []map[string]any{}
+		if len(names) == 0 {
+			json.NewEncoder(w).Encode(out)
+			return
+		}
+		profs, err := fsQuery("", "", map[string]any{"from": []map[string]string{{"collectionId": "profiles"}}, "where": fsWhere("username", "IN", names)})
+		if err != nil {
+			writeErr(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		user, paths := map[string]string{}, []string{}
+		for _, d := range profs {
+			user[d.ID] = str(d.Fields["username"])
+			paths = append(paths, "isles/"+d.ID)
+		}
+		isles, err := fsGetMany(a.Access, paths)
+		if err != nil {
+			writeErr(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		for _, d := range isles {
+			out = append(out, map[string]any{"uid": d.ID, "u": user[d.ID], "me": d.ID == a.UserID, "n": str(d.Fields["n"]), "d": str(d.Fields["d"]), "ut": d.Updated})
+		}
+		json.NewEncoder(w).Encode(out)
 		return
 	}
 	if r.Method == http.MethodGet {

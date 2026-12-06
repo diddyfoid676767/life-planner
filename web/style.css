@@ -4433,3 +4433,44 @@ body.trk-on .ishud.is-bl { left: calc(var(--trk-w, 0px) + 12px); }
 .so-pick { flex-wrap: wrap; justify-content: center; max-width: 100%; }
 /* 2.106: a pale arena (the Grey Veil's fog): darker edges on the fight's text so it reads */
 #soov.bright, #soov.bright * { text-shadow: 0 1px 3px rgba(0,0,0,.75), 0 0 8px rgba(0,0,0,.35); }
+
+/* 2.107: the Plaza (plaza.js) */
+.islvl.plaza > b { background: radial-gradient(circle at 35% 30%, #fff, #ffd43b 60%, #c9a227); }
+.pztabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+.pztabs button { border: 1px solid var(--border); background: var(--panel2); color: inherit; border-radius: 999px; padding: 4px 11px; font: inherit; font-size: .8rem; cursor: pointer; }
+.pztabs button.on { background: var(--accent, #ffb347); color: #1b1200; border-color: transparent; font-weight: 700; }
+.pzlist li { grid-template-columns: 34px 30px 1fr auto; }
+.pzlist li.gap { display: block; text-align: center; color: var(--muted); border: 0; padding: 0; }
+.pzav { display: inline-grid; place-items: center; line-height: 0; }
+.pzme { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.pzme > div { background: var(--panel2); border-radius: 10px; padding: 7px 6px; text-align: center; }
+.pzme b { display: block; font-size: 1.1rem; }
+.pzme small { color: var(--muted); font-size: .7rem; }
+.pzfoes { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; }
+.pzfoe { display: grid; grid-template-columns: 38px 1fr auto auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 10px; background: var(--panel2); }
+.pzfoe small { display: block; color: var(--muted); font-size: .74rem; }
+.pzch { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(134, 142, 150, .2); }
+.pzch.good { background: rgba(64, 192, 87, .2); color: #2b8a3e; }
+.pzch.warn { background: rgba(250, 176, 5, .22); color: #b35c00; }
+.pzch.bad { background: rgba(250, 82, 82, .18); color: #c92a2a; }
+.pzvs { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 4px 0 10px; }
+.pzvs > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pzvs small { color: var(--muted); }
+.pzvs > span { font-weight: 800; font-size: 1.2rem; color: var(--muted); }
+.pzres.win .pzvs > div:first-child b, .pzres.lose .pzvs > div:last-child b { color: #e8a200; }
+.pzhp { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 14px; background: rgba(12, 14, 34, .7); color: #fff; backdrop-filter: blur(8px); }
+.pzhpc { display: flex; flex-direction: column; gap: 3px; min-width: 190px; }
+.pzhpc.r { align-items: flex-end; }
+.pzhpc i { display: block; width: 100%; height: 9px; border-radius: 5px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.pzhpc u { display: block; height: 100%; background: linear-gradient(90deg, #ff6b6b, #ffd43b); transition: width .25s; }
+.pzhpc.r u { margin-left: auto; background: linear-gradient(90deg, #4dabf7, #b197fc); }
+.pznum { position: absolute; left: 0; top: 0; font-size: 1.3rem; font-weight: 900; color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .7); pointer-events: none; white-space: nowrap; }
+.pznum.crit { color: #ffd43b; font-size: 1.6rem; }
+.pznum.miss { color: #ced4da; font-style: italic; font-size: 1rem; }
+.pznum.heal { color: #8ce99a; }
+.isbub.pzst.s0 { background: linear-gradient(135deg, #fff3bf, #fcc419); color: #3b2300; }
+.isbub.pzst.s1 { background: linear-gradient(135deg, #f8f9fa, #adb5bd); color: #212529; }
+.isbub.pzst.s2 { background: linear-gradient(135deg, #ffe8cc, #e8a063); color: #3b1f00; }
+.isbub.pzpt { font-size: .68rem; }
+.isbub.pzpt.off { opacity: .6; }
+.ishud.is-tc.pzhp, body.world-on #world .isfull .ishud.is-tc.pzhp { top: 66px; }
