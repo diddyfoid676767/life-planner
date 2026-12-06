@@ -401,7 +401,7 @@ SO_DEFS[GV_KEY] = {
     M.swap = 0; gvCloud(M.x, M.z); sbHaz(.3); sbHaz(.3); r.cloudsSwap = M.swap > 0; M.swap = 0; sbEnd();
     r.ringIsJumpable = !!GV_MV.ring.low;
     SO.gvWhite = { on: 1, t: 0, r: SO_ARENA, tk: 0, sum: 99 }; for (let i = 0; i < 60; i++) gvAlways(.2, 3, 1); r.whiteoutCloses = SO.gvWhite.r <= 7.6;
-    M.x = 11; M.z = 0; let hp = P.hp; SO.gvWhite.tk = 0; gvAlways(1 / 60, 3, 1); r.whiteoutHurtsOutside = P.hp < hp; M.x = 2; hp = P.hp; SO.gvWhite.tk = 0; gvAlways(1 / 60, 3, 1); r.insideIsSafe = P.hp === hp;
+    M.x = 11; M.z = 0; M.iTo = -1; M.act = null; P.shield = 0; P.hp = P.max; let hp = P.hp; SO.gvWhite.tk = 0; gvAlways(1 / 60, 3, 1); r.whiteoutHurtsOutside = P.hp < hp; M.x = 2; hp = P.hp; SO.gvWhite.tk = 0; gvAlways(1 / 60, 3, 1); r.insideIsSafe = P.hp === hp;
     soD().testPrep(); sbEnd(); SO.dealt = 0; SO.lastPh = 0; B.state = 'idle'; P.hp = P.max; return r;
   },
 };

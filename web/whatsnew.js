@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.108.0', notes: [
+    { t: 'Bosses use real recorded sounds and fight slower: their big attacks wind up longer and hit harder, and they get stuck after them, glowing gold while you can punish them', k: 'tweak' },
+    { t: 'Melee matters now: your hits build focus that skills spend, hit extra hard in openings, can knock a boss down and are the only way to break its shell', k: 'new' },
+    { t: 'Every boss has its own island and its own arena, with high ground to stand on and patches of ground that burn, slow or drain you', k: 'new' },
+    { t: 'The Grey Veil and the Withering are tougher, with new attacks and better effects', k: 'tweak' },
+  ] },
   { v: '2.107.0', notes: [
     { t: 'The Plaza is open: fly there from the Map, click it in the distance, or walk off the new dock on your island', k: 'new' },
     { t: 'This week\'s top three players in Solis stand on the podium as gold, silver and bronze statues, and the rankings board shows everyone\'s study and training', k: 'new' },
