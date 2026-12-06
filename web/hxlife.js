@@ -91,7 +91,7 @@ function hxVisitState(row) {
 function hxVisitView() {
   const V = ui.hxVisit;
   const hud = `<div class="ishud is-tl"><div class="hxvisit"><span>🏘️ Visiting <b>${esc(V.n || 'a housemate')}</b>'s island</span><small>Look around: nothing here can be changed.</small></div></div>
-    <div class="ishud is-bl"><button class="isbtn big" data-hx="vhome" title="Back to your island (Esc)">🏝️<span>Back home</span></button><button class="isbtn" data-hx="panel" data-v="visit">🏘️<span>Visit</span></button></div>`;
+    <div class="ishud is-bl">${V.from === 'plaza' ? '<button class="isbtn big" data-pz="back" title="Back to the Plaza (Esc)">🏛️<span>Back to the Plaza</span></button><button class="isbtn" data-hx="vhome" title="Home to your own island">🏝️<span>Home</span></button>' : '<button class="isbtn big" data-hx="vhome" title="Back to your island (Esc)">🏝️<span>Back home</span></button><button class="isbtn" data-hx="panel" data-v="visit">🏘️<span>Visit</span></button>'}</div>`;
   return isFrame('personal', hud, ui.isPanel === 'visit' ? isPanel('🏘️ Visit a housemate', hxVisitHtml()) : '');
 }
 function hxVisitHtml() {
@@ -111,4 +111,4 @@ document.addEventListener('click', e => {
   Object.assign(ui, { hxVisit: { uid: row.uid, n: row.n, st }, isPanel: null, hxSel: null, hxP: null }); HX3.sig = '';
   if (typeof sfx === 'function') sfx('select'); render();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.hxVisit && view === 'islands' && !ui.isPanel) { ui.hxVisit = null; HX3.sig = ''; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.hxVisit && view === 'islands' && !ui.isPanel) { const pz = ui.hxVisit.from === 'plaza'; ui.hxVisit = null; HX3.sig = ''; if (pz && typeof shellTravel === 'function') shellTravel('plaza'); else render(); } });

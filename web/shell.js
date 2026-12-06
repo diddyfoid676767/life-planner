@@ -144,11 +144,11 @@ function viewTodayCard() {
 function shellMapHtml() {
   const tab = SHELL.tab?.replace(/\+v|2d/g, '') || ui.isTab || 'personal', po = typeof plannerOnly === 'function' && plannerOnly();
   let be = '💀'; try { be = hsBoss(mondayOf(today())).e; } catch (e) { }
-  const isl = [['personal', '🏝️', 'Your island', 'Your buildings, farms and collectors'], ['house', '🏰', 'House island', 'Shared builds, the pool, votes and roles'], ['boss', be, 'Boss island', "This week's boss"], ['plaza', '🏛️', 'Plaza', 'Everyone: statues, duels and portals. Coming in a later update']]
+  const isl = [['personal', '🏝️', 'Your island', 'Your buildings, farms and collectors'], ['house', '🏰', 'House island', 'Shared builds, the pool, votes and roles'], ['boss', be, 'Boss island', "This week's boss"], ['plaza', '🏛️', 'Plaza', 'Everyone: statues of the week\'s top three, rankings, duels and portals to friends\' islands']]
     .filter(([id]) => id !== 'house' || !po);
   const blds = HX_FREE.filter(f => f.at).map(f => `<button type="button" class="shm-bl" data-shell="pick" data-k="${f.at}" style="--ac:${f.ac || '#ffc94d'}"><i>${f.e}</i>${esc(f.n)}</button>`).join('');
   return `<div class="shm-in" role="dialog" aria-label="Map"><div class="shm-h"><h3>🧭 Map</h3><span class="muted small-text">Pick an island to fly there</span><span class="shp-sp"></span><button type="button" class="isx" data-shell="mapx" title="Close (Esc)">✕</button></div>
-    <div class="shm-isl">${isl.map(([id, e, n, d]) => `<button type="button" class="shm-i ${id === tab && view === 'islands' ? 'on' : ''}" ${id === 'plaza' ? 'disabled' : `data-shell="travel" data-v="${id}"`}><i>${e}</i><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+    <div class="shm-isl">${isl.map(([id, e, n, d]) => `<button type="button" class="shm-i ${id === tab && view === 'islands' ? 'on' : ''}" data-shell="travel" data-v="${id}"><i>${e}</i><b>${n}</b><small>${d}</small></button>`).join('')}</div>
     <div class="shm-sub"><div><div class="shm-lbl">Your island from above</div><div class="shm-mini">${shell2DSvg('personal', true)}</div></div>
       <div><div class="shm-lbl">Buildings</div><div class="shm-bls">${blds}</div></div></div></div>`;
 }
@@ -206,6 +206,7 @@ function shell2DSvg(tab, mini) {
 }
 function shell2DHtml(tab) {
   if (tab === 'boss') return '<div class="isno3d">The boss island is in 3D only.</div>';
+  if (tab === 'plaza') return '<div class="isno3d">The Plaza\'s statues and portals are in 3D only. Rankings, duels and portals still work from the buttons.</div>';
   return `<div class="sh2d">${shell2DSvg(tab)}</div>${shell2D() && !D.settings?.map2d ? '' : '<div class="sh2note">2D map · switch back to 3D in the Steward</div>'}`;
 }
 // a tap on a hex of the 2D map does what a tap on the 3D island does

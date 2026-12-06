@@ -37,7 +37,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
     await ev(() => { IS3.yaw = .6; IS3.pitch = .25; IS3.dist = 60; is3draw(); }); await sleep(600); await shot('us-home');
     // 2. far islands: each type looks different, each on its own underside
     const far = await ev(() => FA.pick.map(o => { const f = o.userData.fa; let u = 0, kit = 0; o.traverse(x => { if (x.name === 'underside') u++; if (x.isMesh && x.material === HX3.kit.mat) kit++; }); return { id: f.id, kind: f.kind, th: f.th || '', u, kit }; }));
-    ok(far.length === 4 && far.every(f => f.u === 1), '6. every far island has an underside ' + JSON.stringify(far.map(f => f.id)));
+    ok(far.length === 5 && far.every(f => f.u === 1), '6. every far island has an underside (2.107: the Plaza too) ' + JSON.stringify(far.map(f => f.id)));
     ok(far.find(f => f.id === 'mate:u1')?.th === 'snow', '7. a housemate\'s island carries their island look');
     ok(await ev(() => { const o = FA.pick.find(o => o.userData.fa.id === 'house'); let walls = 0; o.traverse(x => { if (x.isMesh && x.material === US.mats.rock && x.geometry.attributes.position.count > 400) walls++; }); return walls >= 2; }), '8. the fortress has walls round it');
     // 3. the house fortress: stone, spikes and a chain with a lantern; the rocky look makes it darker

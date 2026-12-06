@@ -64,10 +64,10 @@ document.addEventListener('keydown', e => {
 
 // ---------- far islands ----------
 // where each island sits, as an angle round the one you're on (behind the island from the starting view)
-const FA_ANG = { personal: -2.24, house: -2.8, boss: -1.62 };
+const FA_ANG = { personal: -2.24, house: -2.8, boss: -1.62, plaza: -1.02 }; // 2.107: the Plaza
 const FA = { g: null, sig: '', pick: [], hov: null, down: null, docks: [], fx: null };
 const faLow = () => !!(D.settings && D.settings.lowQuality);
-const faHere = () => IS3.house === 'boss' ? 'boss' : IS3.house === 'hexh' ? 'house' : ui.hxVisit ? 'visit' : 'personal';
+const faHere = () => IS3.house === 'boss' ? 'boss' : IS3.house === 'plaza' ? 'plaza' : IS3.house === 'hexh' ? 'house' : ui.hxVisit ? 'visit' : 'personal';
 // what floats round you: { id, kind, n, hint, e, ac }
 function faList() {
   const here = faHere(), out = [], po = typeof plannerOnly === 'function' && plannerOnly(), hs = typeof hsState === 'function' ? hsState() : {};
@@ -82,6 +82,7 @@ function faList() {
     try { const wk = mondayOf(today()); b = hsBoss(wk); left = 7 - diffDays(wk, today()); rest = typeof bossWeek === 'function' && bossWeek(wk) === 'rest'; dead = !!(hs.id && hsFight(hs.id)?.dead); } catch (e) { }
     out.push({ id: 'boss', kind: 'boss', e: b ? b.e : '💀', n: b ? `Boss island: ${b.n}` : 'Boss island', boss: b?.n, dead, hint: rest ? 'Resting for the holidays' : dead ? 'Beaten this week 🎉 · click to fly there' : `Fight ends in ${left} day${left === 1 ? '' : 's'} · click to fly there`, ac: '#ff6b3d' });
   }
+  if (here !== 'plaza') out.push({ id: 'plaza', kind: 'plaza', e: '🏛️', n: 'The Plaza', hint: 'Everyone in Solis: statues, rankings, duels, portals · click to fly there', ac: '#ffd43b' });
   // housemates' islands, further out (only what's already been fetched; the Tavern's House tab fetches the list)
   if (typeof hxIsleOn === 'function' && hxIsleOn()) {
     hxIsleList();
@@ -98,6 +99,7 @@ function faMateTheme(r) { const k = r.uid + '|' + r.ut; if (!(k in FA_TH)) { let
 // cheaper: a cottage and trees in their island look. Low graphics keeps the plain shapes.
 function faIsle(f, low) {
   const g = new THREE.Group(), big = f.kind !== 'mate', r = big ? 4.6 : 2, rnd = seeded('fa-' + f.id), gfx = hxGfx();
+  if (f.kind === 'plaza') { if (typeof pzFarIsle === 'function') pzFarIsle(g, r, low); g.userData.fa = f; return g; }
   const boss = f.kind === 'boss', house = f.kind === 'house', fort = house && usFort();
   const kit = !low && typeof HX3 === 'object' && HX3.kit;
   // the top: grass inside a ring of sea on a sand slab, like the real hex islands (stone on the fortress look, dark rock on the boss island)
@@ -193,7 +195,7 @@ function faBuild() {
   if (FA.g) { IS3.scene.remove(FA.g); FA.g.traverse(o => { if (o.geometry && !Object.values(HX3?.geos || {}).includes(o.geometry)) o.geometry.dispose(); }); }
   const g = FA.g = new THREE.Group(); g.name = 'farIsles'; FA.pick = [];
   const low = faLow(), here = faHere(), list = faList();
-  const R = IS3.house === 'hexh' ? 58 : IS3.house === 'boss' ? 36 : 44, y = IS3.house === 'boss' ? -6 : -9;
+  const R = IS3.house === 'hexh' ? 58 : IS3.house === 'boss' ? 36 : IS3.house === 'plaza' ? 48 : 44, y = IS3.house === 'boss' ? -6 : -9;
   const mates = list.filter(f => f.kind === 'mate');
   for (const f of list) {
     let a, r = R, yy = y, s = 1;
@@ -203,7 +205,7 @@ function faBuild() {
   }
   // docks on your own island's shore, facing the house fortress and the boss island
   FA.docks = [];
-  if (here === 'personal' && IS3.house === 'hex') for (const f of list.filter(f => f.kind === 'house' || f.kind === 'boss')) { const d = faDock(f); if (d) { FA.docks.push(d); if (d.g) g.add(d.g); } }
+  if (here === 'personal' && IS3.house === 'hex') for (const f of list.filter(f => f.kind === 'house' || f.kind === 'boss' || f.kind === 'plaza')) { const d = faDock(f); if (d) { FA.docks.push(d); if (d.g) g.add(d.g); } }
   if (typeof WK === 'object') WK.cells = null; // walk mode looks the docks up again
   IS3.scene.add(g);
 }
@@ -222,7 +224,7 @@ function faDock(f) {
     const sc = d + (open ? 0 : .5); if (sc < bd) { bd = sc; best = k; }
   }
   if (!best) return null;
-  const [x, z] = hxPos(...hxQR(best)), a = Math.atan2(z, x), d = { k: best, to: f.id, n: `Dock to ${f.n.replace(/^Boss island: /, 'the boss island (') + (f.kind === 'boss' && f.boss ? ')' : '')}`, ac: f.ac, x, z, r: Math.hypot(x, z), a };
+  const [x, z] = hxPos(...hxQR(best)), a = Math.atan2(z, x), d = { k: best, to: f.id, n: `Dock to ${f.kind === 'plaza' ? 'the Plaza' : f.n.replace(/^Boss island: /, 'the boss island (') + (f.kind === 'boss' && f.boss ? ')' : '')}`, ac: f.ac, x, z, r: Math.hypot(x, z), a };
   // the dock: planks running out from the shore, posts, two lanterns and a soft arch of light at the end
   const g = d.g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = -a;
   const wood = '#a8763f', dark = '#5c3d24';
@@ -236,7 +238,7 @@ function faDock(f) {
 }
 function faMount() {
   if (!IS3.scene || !window.THREE) return;
-  const show = !(typeof shell2D === 'function' && shell2D()) && (IS3.house === 'hex' || IS3.house === 'hexh' || IS3.house === 'boss');
+  const show = !(typeof shell2D === 'function' && shell2D()) && (IS3.house === 'hex' || IS3.house === 'hexh' || IS3.house === 'boss' || IS3.house === 'plaza');
   const L = show ? faList() : [];
   const sig = [show, IS3.house, faHere(), hxGfx(), !!HX3?.kit, usFort(), hxSeason(), L.map(f => f.id + (f.boss || '') + (f.dead ? 'd' : '') + (f.th || '')).join(','), IS3.house === 'hex' ? hxState().road.length + JSON.stringify(hxState().clr) : Object.keys(hxState().b).join() + hxState().theme, HI.doc && IS3.house !== 'hexh' ? HI.ut || '' : ''].join('|');
   if (sig !== FA.sig) { FA.sig = sig; if (show) faBuild(); else if (FA.g) { IS3.scene.remove(FA.g); FA.g = null; FA.docks = []; } }
