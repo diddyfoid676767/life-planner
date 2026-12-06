@@ -15,11 +15,12 @@
 
 const GV_KEY = 'Fog of Distraction';
 const GV_MV = {
-  hands: { n: 'Phantom Hands', w: .75, d: .18, r: 1.5, open: .8, cd: 2 },
+  hands: { n: 'Phantom Hands', w: .75, d: .26, r: 1.5, open: .8, cd: 2 },
   drift: { n: 'Drift', w: .5, d: 0, open: .9, cd: 4.5 },
-  ring: { n: 'Veil Ring', w: .8, d: .2, open: .9, cd: 4, low: 1 },
+  ring: { n: 'Veil Ring', w: .8, d: .28, open: .9, cd: 4, low: 1 },
   mist: { n: 'Grasping Mist', w: .9, d: 0, open: .3, cd: 6 },
-  sleeve: { n: 'Sleeve Lash', w: .55, d: .2, r: 4.2, arc: 1.25, open: 1, cd: 2.2 },
+  sleeve: { n: 'Sleeve Lash', w: .55, d: .32, r: 4.6, arc: 1.4, open: 1, cd: 2.2 },
+  wail: { n: 'Wail of the Lost', w: 1.15, d: .34, r: 11, arc: .42, open: 1.6, ph: 1, cd: 7 },
   lost: { n: 'Lost Ones', w: .8, d: 0, open: .8, ph: 1, cd: 14 },
   mirror: { n: 'Mirror Veil', w: .8, d: 0, open: .6, ph: 2, cd: 16 },
   whiteout: { n: 'Whiteout', w: 1, d: 0, open: .4, ph: 3, cd: 999 },
@@ -88,6 +89,10 @@ function gvScene(S, low) {
     if (i % 2) { g.children[1].scale.y = .55; g.children[1].position.y = 1.65; top.visible = false; }
     SO.gvArches.push({ g, mt, ph: rnd() * 9 });
   }
+  // 2.107: three flat-topped standing stones to climb: up there you're above the fog and your hits never miss.
+  // And sinking mire: it drags and slows you
+  for (const [x, z] of [[-8.8, 2.5], [8.4, 4.4], [1.2, 9.6]]) sbLedge(W, { x, z, r: 1.35, h: 1.15 }, '#6c7076', '#7a7e84', rnd);
+  SO.gvMire = [[-4.2, 4.8], [5.2, -1.4], [-1.5, -8.6]];
   // grey lanterns on posts (lit in the intro)
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .5, r = 13.6, x = Math.cos(a) * r, z = Math.sin(a) * r; m(new THREE.CylinderGeometry(.1, .14, 2.2, 6), '#3a3e44', x, 1.1, z); sbFire(W, x, 2.35, z, { k: .45, col: '#e9ecef', core: '#ffffff', lcol: '#dee2e6' }); }
   sbMist(low ? 10 : 22, '#ced4da', { size: 10, op: .16, r: 13, y: .4 });
@@ -100,14 +105,20 @@ function gvScene(S, low) {
 }
 
 // ---------- the fight ----------
+function gvMireOn() {
+  for (const [x, z] of SO.gvMire || []) sbPool(x, z, 1.8, { col: '#2e3236', op: .6, puffs: 3, tex: 'smoke_03', pcol: '#ced4da', pop: .25, py: .3, chip: .012,
+    onIn: () => { SO.me.slow = Math.max(SO.me.slow || 0, .35); if (!SO.gvMireSeen) { SO.gvMireSeen = 1; soPop('🌫️ Sinking mire: it drags at you. Climb a standing stone to see clearly', 'bad'); } } });
+}
 function gvStart() {
   Object.assign(SO.B, { x: 0, z: -6, face: 0, state: 'sleep' });
   SO.gvClear = 0; SO.gvRev = 0; SO.gvPerf = 0; SO.gvPh = []; SO.gvCopies = []; SO.gvPrints = []; SO.gvWhite = null; SO.gvHandL = []; SO.gvPid = 0; SO.gvStepT = 0; SO.gvStepS = 1; SO.gvLast = null;
 }
 const gvSees = () => { const c = SO.P?.cls; return c === 'monk' || c === 'ranger'; };
 // Foggy: 45% of hits miss unless it can be seen
+const gvHigh = () => SO.me.y > .8 && SO.me.ground;
 function gvMiss(o) {
   if (o.dot) return false;
+  if (gvHigh()) { if (!SO.gvHighSeen) { SO.gvHighSeen = 1; soPop('⛰️ Above the fog: your hits can\'t miss up here', 'good'); } return false; }
   if (o.sk?.st === 'foc') { const was = SO.gvClear > 0; SO.gvClear = 8; if (!was) soPop('🧘 Focus: you see through the fog for 8 s', 'good'); return false; }
   if (gvSees() || SO.gvClear > 0 || SO.gvRev > 0) return false;
   const miss = Math.random() < .45; if (miss && !SO.gvMissSeen) { SO.gvMissSeen = 1; soPop('🌫️ Foggy: your hits can miss. A Focus skill or a perfect dodge clears it', 'bad'); }
@@ -214,6 +225,7 @@ function gvMove(dt, dist, toP, ph, sp) {
 function gvWeights(dist, ph) {
   const w = { hands: 3, ring: dist < 9 ? 1.8 : .8, mist: 1.4, drift: dist < 4.5 ? 2.6 : 1 };
   if (dist < 4.2) w.sleeve = 2.6;
+  if (ph >= 1) w.wail = dist > 3 ? 2.2 : 1;
   if (ph >= 1 && !SO.gvPh.length) w.lost = 3;
   if (ph >= 2 && !SO.gvCopies.length) w.mirror = 3;
   if (ph >= 3 && !SO.gvWhite) w.whiteout = 50;
@@ -228,13 +240,14 @@ function gvTele(a) {
   const B = SO.B, mv = GV_MV[a.k];
   if (a.k === 'sleeve') a.tm = sbTele(a, new THREE.CircleGeometry(mv.r, 24, Math.PI / 2 - mv.arc, mv.arc * 2), '#dee2e6', B.x, B.z, B.face + Math.PI);
   else if (a.k === 'ring') a.tm = sbTele(a, new THREE.RingGeometry(1.4, 2, 40), '#f1f3f5', B.x, B.z);
+  else if (a.k === 'wail') a.tm = sbTele(a, new THREE.CircleGeometry(mv.r, 24, Math.PI / 2 - mv.arc, mv.arc * 2), '#ced4da', B.x, B.z, B.face + Math.PI);
 }
-function gvTeleStep(a, p) { const B = SO.B; if (!a.tm) return; a.tm.material.opacity = .2 + p * .5; a.tm.position.set(B.x, .06, B.z); if (a.k === 'sleeve') a.tm.rotation.z = B.face + Math.PI; }
+function gvTeleStep(a, p) { const B = SO.B; if (!a.tm) return; a.tm.material.opacity = .2 + p * .5; a.tm.position.set(B.x, .06, B.z); if (a.k === 'sleeve' || a.k === 'wail') a.tm.rotation.z = B.face + Math.PI; }
 function gvStrike(a, ph) {
   const B = SO.B, M = SO.me, mv = GV_MV[a.k], sp = soSpeed();
   if (a.k === 'hands') {
     // waves of hands on marked circles; two waves from 70%
-    const waves = ph >= 1 ? 2 : 1, n = ph >= 2 ? 4 : 3;
+    const waves = ph >= 1 ? 2 : 1, n = ph >= 2 ? 5 : 4;
     for (let w = 0; w < waves; w++) for (let i = 0; i < n; i++) {
       const lead = .4 + w * .6, ang = Math.random() * 6.28, rr = i ? 1.6 + Math.random() * 2.2 : 0;
       sbMark(M.x + M.vx * lead + Math.sin(ang) * rr, M.z + M.vz * lead + Math.cos(ang) * rr, mv.r, (.9 + w * .75 + i * .08) / Math.sqrt(sp), { col: '#dee2e6', mv: { ...mv }, k: 'hands', onFire: m => { gvHandUp(m.x, m.z); soSnd('v_hand', m, { gap: 50 }); soBurst(new THREE.Vector3(m.x, .3, m.z), { tex: 'smoke_03', col: '#dee2e6', n: 3, size: 1, life: .5, speed: 2, add: false, op: .6 }); } });
@@ -245,6 +258,7 @@ function gvStrike(a, ph) {
   else if (a.k === 'drift') { B.state = 'drift'; B.t = 2; B.drift = { tx: a.tx, tz: a.tz, n: 0, d: 0, lx: B.x, lz: B.z }; soSnd('v_whoosh', B, { gap: 100 }); }
   else if (a.k === 'ring') {
     SO.rings.push({ x: B.x, z: B.z, r: 1.5, v: 5 * Math.sqrt(sp), mv: { ...mv, k: 'ring' }, m: soRing('#f1f3f5'), max: 15 });
+    if (ph >= 1) sbL().seq.push({ t: .75 / Math.sqrt(sp), fn: () => { SO.rings.push({ x: SO.B.x, z: SO.B.z, r: 1.5, v: 6 * Math.sqrt(sp), mv: { ...mv, k: 'ring' }, m: soRing('#dee2e6'), max: 15 }); soSnd('v_ring', SO.B, { gap: 100 }); } });
     soSnd('v_ring', B, { gap: 100 }); soBurst(new THREE.Vector3(B.x, .5, B.z), { tex: 'smoke_03', col: '#f1f3f5', n: 8, size: 2, life: .9, speed: 4, add: false, op: .6 });
     if (!SO.gvRingSeen) { SO.gvRingSeen = 1; soPop('🌫️ Veil Ring: jump the ring of mist', 'bad'); }
     sbOpen(B.queue.length ? .15 : mv.open);
@@ -252,13 +266,22 @@ function gvStrike(a, ph) {
   else if (a.k === 'mist') {
     const dir = Math.random() < .5 ? 1 : -1, warm = .6 / Math.sqrt(sp), dur = 1.8;
     sbBeam({ from: () => ({ x: SO.B.x, y: 1.4, z: SO.B.z }), ang: a.ang - dir * 1.1, sweep: dir * 2.2 / dur * Math.sqrt(sp), warm, dur, len: 14, wid: .85, col: '#dee2e6', core: '#f8f9fa',
-      touch: (b, dt) => { const M2 = SO.me; M2.slow = Math.max(M2.slow || 0, .4); const p = Math.atan2(M2.x - SO.B.x, M2.z - SO.B.z); M2.x -= Math.sin(p) * dt * 2.5; M2.z -= Math.cos(p) * dt * 2.5; if ((b.tk = (b.tk || 0) - dt) <= 0) { b.tk = .4; sbChip(.03); } } });
+      touch: (b, dt) => { const M2 = SO.me; M2.slow = Math.max(M2.slow || 0, .4); const p = Math.atan2(M2.x - SO.B.x, M2.z - SO.B.z); M2.x -= Math.sin(p) * dt * 2.5; M2.z -= Math.cos(p) * dt * 2.5; if ((b.tk = (b.tk || 0) - dt) <= 0) { b.tk = .35; sbChip(.05); } } });
     soSnd('v_mist', B, { gap: 100 }); B.state = 'cast'; B.guard = false; B.t = warm + dur;
   }
   else if (a.k === 'sleeve') {
     if (sbInCone(M.x, M.z, B.x, B.z, B.face, mv.r + .3, mv.arc) && M.y < 1.6) soHurtBy({ ...mv, k: 'sleeve' });
     sbArcFx(B.x, B.z, B.face, mv.r, mv.arc, 1.2, '#f1f3f5'); soSnd('v_whoosh', B, { gap: 60, rate: 1.3 }); soSnd('g_swish', B, { gap: 60, rate: .6 });
     SO.gs.lash = 1; sbOpen(B.queue.length ? .2 : mv.open);
+  }
+  else if (a.k === 'wail') {
+    // a scream down a long cone: it hurts and throws you back. Then it sags, spent
+    if (sbInCone(M.x, M.z, B.x, B.z, B.face, mv.r, mv.arc + .08) && M.y < 3) { if (soHurtBy({ ...mv, k: 'wail' })) { const p = Math.atan2(M.x - B.x, M.z - B.z); M.vx += Math.sin(p) * 9; M.vz += Math.cos(p) * 9; } }
+    soSnd('v_roar', B, { gap: 100 }); SO.shake = .6;
+    for (let i = 1; i <= 6; i++) { const d = i * 1.7; soBurst(new THREE.Vector3(B.x + Math.sin(B.face) * d, 1.4, B.z + Math.cos(B.face) * d), { tex: 'smoke_03', col: '#f1f3f5', n: 2, size: 1.2 + i * .35, life: .6, speed: 2, add: false, op: .55 }); }
+    SO.rings.push({ x: B.x, z: B.z, r: 1, v: 16, mv: { d: 0 }, m: soRing('#f8f9fa'), max: 6, hit: 1 });
+    if (!SO.gvWailSeen) { SO.gvWailSeen = 1; soPop('😱 Wail: get out of the cone. After it, it sags: hit it', 'bad'); }
+    sbOpen(mv.open);
   }
   else if (a.k === 'lost') { gvSummon(3); soPop('👥 The Lost Ones: kill one to reveal the Veil', 'bad'); sbCast(1); }
   else if (a.k === 'mirror') { gvMirror(); sbOpen(mv.open); }
@@ -304,10 +327,12 @@ function gvAnim(dt, t) {
   const S = SO.gs, B = SO.B, M = SO.me, ph = SO.cine ? 0 : soPhase(), sleep = B.state === 'sleep';
   S.lash = Math.max(0, (S.lash || 0) - dt * 2.5);
   const wind = (B.state === 'wind' || B.state === 'hold') && B.atk;
-  const raise = wind && (B.atk.k === 'hands' || B.atk.k === 'ring' || B.atk.k === 'lost' || B.atk.k === 'mirror' || B.atk.k === 'whiteout') ? 1 - B.t / B.atk.w : B.state === 'cast' ? 1 : 0;
+  const raise = wind && (B.atk.k === 'hands' || B.atk.k === 'ring' || B.atk.k === 'lost' || B.atk.k === 'mirror' || B.atk.k === 'whiteout' || B.atk.k === 'wail') ? 1 - B.t / B.atk.w : B.state === 'cast' ? 1 : 0;
   const k = sleep && SO.cine && SO.cine.t < GV_CINE.eyes ? .35 : SO.gvRev > 0 || SO.gvClear > 0 || gvSees() ? 1 : .8;
   gvBody(S, t, k, S.lash ? Math.sin(S.lash * Math.PI) : wind && B.atk.k === 'sleeve' ? -.4 * (1 - B.t / B.atk.w) : 0);
   if (raise) S.arms.forEach(A => { A.a.rotation.x = -.25 - raise * 2.2; });
+  // 2.107: open, it sags: the mist slumps low and its sleeves hang
+  const sag = SO.openK || 0; if (sag > .01) { S.body.position.y -= sag * .7; S.body.rotation.x = sag * .28; S.arms.forEach(A => { A.a.rotation.x = -.25 + sag * .9; }); }
   S.eyeM.opacity = sleep && SO.cine && SO.cine.t < GV_CINE.eyes ? 0 : .9; S.eyeGl.forEach(e => { e.material.opacity = (sleep && SO.cine && SO.cine.t < GV_CINE.eyes ? 0 : .4 + ph * .1) * (SO.gvRev > 0 ? 2 : 1); });
   if (B.state === 'drift') S.root.rotation.y = B.face;
   for (const c of SO.gvCopies) { c.S.root.position.set(c.x, 0, c.z); c.S.root.rotation.y = c.face; gvBody(c.S, t + c.id, k, 0); c.S.eyeM.opacity = S.eyeM.opacity; c.S.eyeGl.forEach((e, i) => e.material.opacity = S.eyeGl[i].material.opacity); }
@@ -344,19 +369,20 @@ SO_DEFS[GV_KEY] = {
   tips: 'It barely fights you itself: its hands, clouds and phantoms do. Foggy: 45% of your hits miss, unless you landed a Focus skill in the last 8 s or just perfect-dodged (Monks and Rangers always see through it). Step off the pale circles before the hands come up, jump the ring of mist, and keep out of the clouds that swap left and right. Later, kill a Lost One to reveal it, and follow the footprints to find the real Veil. Esc shows the controls.',
   armTxt: '🌫️ Only mist: hits barely touch it. Strike while it casts, or after it drifts',
   scene: gvScene, start: gvStart, step: sbStep, anim: gvAnim, cine: gvCine, cineT: GV_CINE, cineCam: sbCineCam, end: gvEnd,
-  cineEnd: () => { soPop(gvSees() ? '👁️ You see through its fog: your hits won\'t miss' : '🧘 Land a Focus skill or a perfect dodge to see through the fog', 'good'); },
+  hpK: 1.25, fly: 1, shellN: 'Its veil of mist', shellCol: '#f1f3f5',
+  cineEnd: () => { gvMireOn(); soPop(gvSees() ? '👁️ You see through its fog: your hits won\'t miss' : '🧘 Land a Focus skill or a perfect dodge to see through the fog', 'good'); },
   miss: gvMiss,
   open: () => { const B = SO.B; return SO.gvRev > 0 || B.state === 'down' || B.stag > 0 || B.state === 'tired' || B.state === 'cast' || (B.state === 'recover' && !B.guard); },
   swing: gvSwing, partHit: gvPartHit,
   tag: open => { const B = SO.B; return (SO.gvRev > 0 ? ' · revealed: hit it now' : B.state === 'cast' ? ' · casting: hit it now' : B.state === 'drift' ? ' · drifting' : open ? ' · exposed' : ' · mist') + (SO.gvCopies?.length ? ' · follow the footprints' : ''); },
   chips: () => [gvSees() ? '👁️ You see through the fog' : SO.gvClear > 0 ? `🧘 Clear sight ${Math.ceil(SO.gvClear)} s` : '🌫️ Foggy: 45% miss', SO.gvRev > 0 && `👁️ Revealed ${Math.ceil(SO.gvRev)} s`],
   x: {
-    MV: GV_MV, weights: gvWeights, fol: { hands: ['ring', 'drift', 'hands'], ring: ['hands', 'mist'], mist: ['hands'], sleeve: ['drift', 'hands'], drift: ['hands', 'ring'] }, feints: {},
+    MV: GV_MV, weights: gvWeights, fol: { hands: ['ring', 'drift', 'hands'], ring: ['hands', 'mist'], mist: ['hands'], sleeve: ['sleeve', 'drift', 'hands'], drift: ['hands', 'ring'], wail: ['hands'] }, feints: {},
     begin: gvBegin, tele: gvTele, teleStep: gvTeleStep, strike: gvStrike, move: gvMove, always: gvAlways, states: GV_STATES, busy: ['drift'],
-    turn: { sleeve: 2.4, hands: 2, ring: 0 }, ringCol: '#f1f3f5', tiredSnd: 'v_whisper',
+    turn: { sleeve: 2.4, hands: 2, ring: 0, wail: 1.6 }, ringCol: '#f1f3f5', tiredSnd: 'v_whisper',
     roar: () => { soSnd('v_roar', SO.B); },
     phTxt: ['', '👥 The Lost Ones come: kill one to reveal it', '🪞 Mirror Veil: follow the footprints to the real one', '🌫️ Whiteout: the fog closes in from the edge'],
-    windSnd: k => ({ hands: ['v_whisper', { vol: .5 }], ring: ['v_mist', { vol: .5, rate: 1.2 }], mist: ['v_mist', { vol: .5 }], sleeve: ['v_whoosh', { vol: .5, rate: .8 }], lost: ['v_whisper', { vol: .7, rate: .8 }], mirror: ['v_laugh', { vol: .6 }], whiteout: ['v_roar', { vol: .4, rate: 1.3 }] })[k],
+    windSnd: k => ({ wail: ['v_whisper', { vol: .8 }], hands: ['v_whisper', { vol: .5 }], ring: ['v_mist', { vol: .5, rate: 1.2 }], mist: ['v_mist', { vol: .5 }], sleeve: ['v_whoosh', { vol: .5, rate: .8 }], lost: ['v_whisper', { vol: .7, rate: .8 }], mirror: ['v_laugh', { vol: .6 }], whiteout: ['v_roar', { vol: .4, rate: 1.3 }] })[k],
     cam: { h: 5, r0: 15, r1: 8.5, a0: .8, sw: 1, y0: 1.6, rf: 6, rb: 10, yb: 1.3 },
   },
   island: gvIsland,
@@ -375,7 +401,7 @@ SO_DEFS[GV_KEY] = {
     M.swap = 0; gvCloud(M.x, M.z); sbHaz(.3); sbHaz(.3); r.cloudsSwap = M.swap > 0; M.swap = 0; sbEnd();
     r.ringIsJumpable = !!GV_MV.ring.low;
     SO.gvWhite = { on: 1, t: 0, r: SO_ARENA, tk: 0, sum: 99 }; for (let i = 0; i < 60; i++) gvAlways(.2, 3, 1); r.whiteoutCloses = SO.gvWhite.r <= 7.6;
-    M.x = 11; M.z = 0; let hp = P.hp; SO.gvWhite.tk = 0; gvAlways(1 / 60, 3, 1); r.whiteoutHurtsOutside = P.hp < hp; M.x = 2; hp = P.hp; SO.gvWhite.tk = 0; gvAlways(1 / 60, 3, 1); r.insideIsSafe = P.hp === hp;
+    M.x = 11; M.z = 0; M.iTo = -1; M.act = null; P.shield = 0; P.hp = P.max; let hp = P.hp; SO.gvWhite.tk = 0; gvAlways(1 / 60, 3, 1); r.whiteoutHurtsOutside = P.hp < hp; M.x = 2; hp = P.hp; SO.gvWhite.tk = 0; gvAlways(1 / 60, 3, 1); r.insideIsSafe = P.hp === hp;
     soD().testPrep(); sbEnd(); SO.dealt = 0; SO.lastPh = 0; B.state = 'idle'; P.hp = P.max; return r;
   },
 };

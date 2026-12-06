@@ -257,6 +257,7 @@ function mountIsland3D() {
     if (sig !== IS3.sig) { IS3.sig = sig; is3bossBuild(); }
     is3ghost(null); if (typeof faMount === 'function') faMount(); is3draw(); return;
   }
+  if (typeof biSkyReset === 'function') biSkyReset(); // 2.107: the boss island's own sky and light stay there
   // 2.66: the house island is on hexes too (hxhouse.js), drawn by the same code as your own island
   const house = ui.isTab === 'house' && typeof hhSt === 'function' && HI.doc;
   const ok = mountHex3D(house ? 'hexh' : 'hex');

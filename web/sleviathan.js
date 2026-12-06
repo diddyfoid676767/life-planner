@@ -126,6 +126,10 @@ function lvScene(S, low) {
     for (let j = 0; j < 9; j++) { const a = rnd() * 6.28, w = is3mesh(new THREE.ConeGeometry(.08, .6 + rnd() * .7, 4), '#2f5a44', Math.cos(a) * p.r * 1.02, -.3, Math.sin(a) * p.r * 1.02, g); w.rotation.z = Math.PI + (rnd() - .5) * .3; }
     return { ...p, g, sunk: 0, warn: 0, y: 0 };
   });
+  // 2.107: two wrecked decks on the stones, high ground over the ink (they go down with their platform)
+  for (const i of [2, 4]) { const P = SO.lvPlat[i], rot = Math.atan2(P.x, P.z) + .4; sbLedge(P.g, { x: 0, z: 0, w: 2.6, d: 3.2, rot, h: 1.05 }, '#3b2e24', '#5a4632', rnd);
+    const t = SO.terr[SO.terr.length - 1]; t.x = P.x; t.z = P.z; t.step = tt => { tt.gone = P.sunk && P.g.position.y < -.3; tt.h = 1.05 + P.g.position.y; };
+    for (let j = 0; j < 3; j++) is3mesh(new THREE.BoxGeometry(2.7, .06, .12), '#2b2219', 0, 1.09, (j - 1) * .9, t.g).castShadow = false; }
   // ruined ship masts, broken spars and torn sails on three of the platforms
   LV_MASTS.forEach((p, i) => {
     const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.set((rnd() - .5) * .12, rnd() * 6, (rnd() - .5) * .12); W.add(g);
@@ -450,6 +454,7 @@ SO_DEFS[LV_KEY] = {
   tips: 'It never leaves the water: you fight its reach. Its tentacles slam down the green lanes and then lie on the stones: hit them there, heavy hits cut them. Every tentacle still up shields its head; cut all three and it\'s stunned and its eyes are a weak point. Ink blinds you, whirlpools drag you, and the water between the stones is slow and pulls at you: stay on the platforms. Esc shows the controls.',
   armTxt: '🦑 Shielded: its tentacles guard the head. Hit a tentacle while it lies on the stones',
   scene: lvScene, start: lvStart, step: sbStep, anim: lvAnim, cine: lvCine, cineT: LV_CINE, cineCam: sbCineCam, end: lvEnd,
+  shellN: 'Its slick hide', shellCol: '#96f2d7',
   cineEnd: () => { SO.lvT.forEach(T => { if (T.st === 'sunk') T.st = 'up'; }); SO.B.y = 0; soPop('🦑 Hit its tentacles while they lie on the stones', 'good'); },
   open: (o = {}) => { const B = SO.B, T = lvTent(o.part); if (T) return T.alive && (T.st === 'lie' || T.st === 'slam'); if (B.state === 'gaze' && o.weakHit) return true; return B.state === 'down' || B.stun > 0 || B.stag > 0 || B.state === 'tired' || B.state === 'cast' || (B.state === 'recover' && !B.guard); },
   mult: (o) => { if (lvTent(o.part)) return 1; return SO.B.stun > 0 ? 1.5 : 1 - .25 * lvAlive(); },
@@ -472,7 +477,7 @@ SO_DEFS[LV_KEY] = {
   testPrep: () => { SO.B.stun = 0; SO.lvT.forEach(T => { T.alive = true; T.hp = 4; T.grow = 1; T.st = 'up'; T.k = 0; T.regrow = 0; }); SO.lvPools = []; },
   testSeen: s => { (SO.lvT || []).forEach(T => s.add(T.st)); },
   test: () => {
-    const r = {}, B = SO.B, M = SO.me; SO.time = 40; soD().testPrep();
+    const r = {}, B = SO.B, M = SO.me; SO.time = 40; soD().testPrep(); if (SO.shell) SO.shell.hp = 0; // 2.107: these check skill damage, so the melee-only shell is off
     const T = SO.lvT[0]; T.st = 'lie'; T.lane = 0; T.L = 18; B.state = 'idle';
     const d0 = SO.dealt; soHit(50, { part: 't0', cut: 2 }); r.tentacleTakesFull = SO.dealt - d0 > 50;
     const d1 = SO.dealt; Object.assign(B, { state: 'recover', guard: false, t: 1 }); soHit(50, { part: 'head' }); r.headShielded = SO.dealt - d1 < (SO.dealt - d0) * .5;

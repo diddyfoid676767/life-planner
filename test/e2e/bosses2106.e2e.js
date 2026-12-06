@@ -16,9 +16,9 @@ const BOSSES = {
   'Excuse Hydra': { tag: 'hy', name: 'Hydra',
     moves: { bite: [.1, 5, 'bite'], spit: [.1, 8, 'arcs'], hiss: [.1, 5, 'hiss'], tail: [.1, 4, 'tail'], spread: [.65, 8, 'arcs'], lunge: [.9, 6, 'lunge'] } },
   'Fog of Distraction': { tag: 'gv', name: 'Grey Veil',
-    moves: { hands: [.1, 7, 'marks'], drift: [.1, 6, 'zones'], ring: [.1, 6, 'rings'], sleeve: [.1, 3, 'sleeve'], lost: [.35, 8, 'gvPh'], mirror: [.65, 8, 'gvCopies'], whiteout: [.9, 7, 'gvWhite'] } },
+    moves: { hands: [.1, 7, 'marks'], drift: [.1, 6, 'zones'], ring: [.1, 6, 'rings'], sleeve: [.1, 3, 'sleeve'], lost: [.35, 8, 'gvPh'], mirror: [.65, 8, 'gvCopies'], whiteout: [.9, 7, 'gvWhite'], wail: [.35, 6, 'wail'] } },
   'The Energy Drain': { tag: 'wi', name: 'Withering',
-    moves: { cleave: [.1, 3, 'cleave'], drain: [.1, 7, 'beams'], leap: [.1, 8, 'marks'], pulse: [.35, 6, 'rings'], rot: [.35, 7, 'zones'], curse: [.65, 7, 'curse'], charge: [.9, 9, 'charge'] } },
+    moves: { cleave: [.1, 3, 'cleave'], drain: [.1, 7, 'beams'], leap: [.1, 8, 'marks'], pulse: [.35, 6, 'rings'], rot: [.35, 7, 'zones'], curse: [.65, 7, 'curse'], charge: [.9, 9, 'charge'], thorns: [.35, 6, 'thorns'] } },
 };
 (async () => {
   try { fs.unlinkSync(S + '/data/window.key'); } catch { }

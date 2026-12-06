@@ -266,6 +266,9 @@ function mrScene(S, low) {
     const sh = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 3.3, len, 14, 1, true), new THREE.MeshBasicMaterial({ color: '#ff9a50', transparent: true, opacity: .045, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }));
     sh.position.copy(from).lerp(to, .5); sh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), from.clone().sub(to).normalize()); S.add(sh);
   }
+  // 2.107: three fallen clock gears lying flat, high ground to fight from (jump up), and drifts of spilled time-sand that slow you
+  for (const [x, z] of [[-8.6, 3.6], [8.8, 2.6], [.4, 9.6]]) { sbLedge(W, { x, z, r: 1.6, h: .95 }, '#7a6036', '#9a7a44', rnd); const g = SO.terr[SO.terr.length - 1].g; for (let k = 0; k < 10; k++) { const t = is3mesh(new THREE.BoxGeometry(.35, .5, .3), '#7a6036', Math.sin(k * .628) * 1.75, .55, Math.cos(k * .628) * 1.75, g); t.rotation.y = k * .628; } }
+  SO.mrSandAt = [[-4.4, -2.4], [4.6, -4.2], [-3, 6.4], [5.4, 6.8]];
   // the altar at the back: steps, a huge cracked hourglass spilling its sand, and the rose clock window above
   const alt = new THREE.Group(); alt.position.set(0, 0, -15.3); W.add(alt);
   is3mesh(new THREE.BoxGeometry(9, .5, 4), '#41383d', 0, .25, 0, alt); is3mesh(new THREE.BoxGeometry(7, .5, 3), '#4a4046', 0, .75, -.3, alt);
@@ -468,9 +471,9 @@ function mrPick(dist, ph, o = {}) {
     if (!tot) { B.t = .08; B.state = 'idle'; return; }
     let r = rnd() * tot; for (const m in w) { r -= w[m]; if (r <= 0) { k = m; break; } } k = k || Object.keys(w)[0];
     B.chainN = 0;
-    if (MR_FOL[k] && rnd() < [.32, .45, .58, .74][ph]) {
+    if (MR_FOL[k] && rnd() < [.32, .45, .58, .74][ph] * SO_PACE.chain) {
       const n = 1 + Math.floor(rnd() * (ph + 1.2)) + (ph >= 3 ? 1 : 0); let prev = k;
-      for (let i = 0; i < Math.min(n, 4); i++) { const opts = MR_FOL[prev] || MR_FOL.hands; prev = opts[Math.floor(rnd() * opts.length)]; if (prev === 'away' && ph < 1) prev = 'still'; B.queue.push(prev); if (prev === 'away') break; }
+      for (let i = 0; i < Math.min(n, 2); i++) { const opts = MR_FOL[prev] || MR_FOL.hands; prev = opts[Math.floor(rnd() * opts.length)]; if (prev === 'away' && ph < 1) prev = 'still'; B.queue.push(prev); if (prev === 'away') break; }
     }
   }
   if (k === 'deadline') B.doomed = 1;
@@ -479,7 +482,7 @@ function mrPick(dist, ph, o = {}) {
   c[k] = now + ({ hand: .8, hands: 1.6, still: 4, promise: 6, rewind: 8, away: 6, echo: 9, pendulum: 10, midnight: 16, deadline: 22 }[k] || 2) * (.7 + rnd() * .6) / sp;
   // slow, then sudden: a wind-up can drag on, or snap out of a dash or a chain almost at once
   const prev = B.atk?.k, tempo = o.fast ? .5 + rnd() * .25 : chain ? [.5, .65, .85, 1.1, 1.4][Math.floor(rnd() * 5)] : .7 + rnd() * .9;
-  let w = Math.max(.2, MR_MV[k].w * tempo / sp);
+  let w = Math.max(.2, MR_MV[k].w * tempo / sp) * SO_PACE.wind;
   if (chain && prev === 'still') w = Math.max(w, 1.05); // after a Stillness you get just long enough to break free first
   mrBegin(k, w, chain);
 }
@@ -499,7 +502,7 @@ function mrBegin(k, w, chain) {
 // a fake-out: the Hour Hand stops short and a throw or a freeze comes instead
 function mrFeint(a) {
   const B = SO.B; soClearTele();
-  const k = Math.random() < .5 ? 'hands' : 'still', w = MR_MV[k].w * (.45 + Math.random() * .25) / soSpeed();
+  const k = Math.random() < .5 ? 'hands' : 'still', w = MR_MV[k].w * (.55 + Math.random() * .25) / soSpeed() * SO_PACE.wind;
   B.atk = { k, w, n: MR_MV[k].n, faked: 1 }; B.t = w; mrTele(B.atk); SO.atkId++;
   soSnd('m_scrape', B, { gap: 80, rate: 1.3 });
 }
@@ -564,7 +567,7 @@ function mrAim(x, z, lead) {
 }
 function mrStrike(a, ph) {
   const B = SO.B, M = SO.me, mv = MR_MV[a.k], sp = soSpeed(), d = soDist(B, M), toP = Math.atan2(M.x - B.x, M.z - B.z), front = Math.abs(soAng(toP - B.face));
-  const open = t => { B.state = 'recover'; B.guard = B.queue.length > 0; B.t = t * (B.guard ? 1 : .85 + Math.random() * .4) / sp; if (!B.guard && (B.chainN || 0) >= 2) B.tiredNext = 1; };
+  const open = t => { B.state = 'recover'; B.guard = B.queue.length > 0; B.t = t * (B.guard ? 1 : (.85 + Math.random() * .4) * SO_PACE.open) / sp; if (!B.guard && (B.chainN || 0) >= 2) B.tiredNext = 1; };
   const cast = t => { B.state = 'cast'; B.guard = false; B.t = t / Math.sqrt(sp); if (!SO.mrCastSeen) { SO.mrCastSeen = 1; soPop('✨ Casting: it\'s exposed, hit it now', 'good'); } };
   if (a.k !== 'rewind') soClearTele();
   if (a.k === 'hand') { // its one big swing, for when you crowd it
@@ -620,7 +623,7 @@ function mrAppear(a, ph) {
   if (a.then === 'chan') { mrMidnight(ph); return; }
   if (a.then === 'doom') { mrDeadline(ph); return; }
   if (a.then === 'pick') { B.state = 'idle'; B.t = .05 + Math.random() * .3; return; }
-  const k = a.then, w = Math.max(.22, MR_MV[k].w * (.6 + Math.random() * .35) / soSpeed());
+  const k = a.then, w = Math.max(.22, MR_MV[k].w * (.6 + Math.random() * .35) / soSpeed()) * SO_PACE.wind;
   mrBegin(k, w, true);
 }
 // Empty Promises: hourglasses planted round you, each bursting when its sand runs out, on its own timer
@@ -797,7 +800,7 @@ function mrAfter(ph) {
   if (B.tiredNext) { B.tiredNext = 0; B.state = 'tired'; B.t = (1.1 + Math.random() * .7) / Math.sqrt(soSpeed()); soSnd('m_whisper', B, { gap: 100, vol: .5, rate: .8 }); return; }
   // in the third phase it barely rests at all
   const r = Math.random();
-  B.state = 'idle'; B.t = (r < .3 ? .02 : r < .8 ? .15 + Math.random() * .4 : .7 + Math.random() * .7) / soSpeed() * (ph >= 2 ? .5 : 1);
+  B.state = 'idle'; B.t = (r < .2 ? .12 : r < .75 ? .3 + Math.random() * .45 : .8 + Math.random() * .7) * SO_PACE.idle / soSpeed() * (ph >= 2 ? .65 : 1);
 }
 
 // ---------- its body follows the fight ----------
@@ -897,12 +900,16 @@ function mrEnd() {
   if (SO.mrDoom) { SO.mrDoom.safes.forEach(s => SO.S.remove(s.fl, s.edge, s.col)); if (SO.S.fog) SO.S.fog.density = SO.mrDoom.fog; SO.mrDoom = null; }
 }
 
+function mrSandOn() {
+  for (const [x, z] of SO.mrSandAt || []) sbPool(x, z, 1.7, { col: '#a8844a', op: .55, alpha: 'scorch_01', puffs: 2, tex: 'smoke_03', pcol: '#d9b77a', pop: .2, py: .3, chip: 0,
+    onIn: () => { SO.me.slow = Math.max(SO.me.slow || 0, .3); if (!SO.mrSandSeen) { SO.mrSandSeen = 1; soPop('⏳ Spilled sand: it slows you. The fallen gears are high ground', 'bad'); } } });
+}
 SO_DEFS[MR_KEY] = {
   key: MR_KEY, name: 'Morrow', title: 'Morrow, the Ever-Waiting', lore: 'It promises tomorrow, and tomorrow never comes', felled: 'MORROW FELLED',
   ph: MR_PH, br: 2.3, numY: 5.6, hitb: MR_HITB, snd: { die: 'm_roar' },
   tips: 'It keeps its distance and fights with time: it throws clock hands down the orange lanes (step out or roll), plants hourglasses that burst when their sand runs out, and a blue cone freezes you in time. Crowd it and it swings its blade or vanishes. It\'s exposed while it casts and in the openings after its attacks. Act now: everything you land in the first 20 seconds does double damage, and every 10 seconds you go without a real hit it gets faster. Esc shows the controls.',
   armTxt: '⌛ Guarded: hits barely touch it. Strike when the clock on its back burns, after its attacks',
-  scene: mrScene, start: mrStart, step: mrStep, anim: mrAnim, cine: mrCine, cineT: MR_CINE, cineCam: mrCineCam, cineEnd: mrCineEnd, end: mrEnd,
+  scene: mrScene, start: mrStart, step: mrStep, anim: mrAnim, cine: mrCine, cineT: MR_CINE, cineCam: mrCineCam, cineEnd: mrCineEnd, end: mrEnd, hazards: mrSandOn, shellN: 'Its hourglass ward', shellCol: '#ffe066',
   weakBone: n => n === 'Head',
   // 2.102: exposed while it casts (Promises, Echoes, the Deadline) as well as in the openings after its attacks
   open: () => { const B = SO.B; return B.state === 'down' || B.stag > 0 || B.state === 'tired' || B.state === 'cast' || B.state === 'doom' || (B.state === 'recover' && !B.guard); },

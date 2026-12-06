@@ -117,6 +117,10 @@ function grScene(S, low) {
     for (let j = 0; j < 5; j++) { const a = j / 5 * 6.28, rt = is3mesh(new THREE.ConeGeometry(.18, 1.6, 4), '#3a2c1f', Math.cos(a) * .7, .2, Math.sin(a) * .7, g); rt.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2); }
     return { i, x, z, g, up: 1, fall: 0, ang: 0 };
   });
+  // 2.107: two great fallen logs to fight from (jump up), and thorn brambles that cut and slow you
+  for (const [x, z, rot] of [[-8.6, -1.5, .5], [7.8, 3.4, -.9]]) { sbLedge(W, { x, z, w: 1.5, d: 5.2, rot, h: .95 }, '#3a2c1f', '#4a3826', rnd); for (let j = 0; j < 3; j++) { const ms = m(new THREE.SphereGeometry(.2, 8, 5, 0, 6.28, 0, 1.6), '#8ce99a', x + Math.sin(rot) * (j - 1) * 1.6 + .5, 1.02, z + Math.cos(rot) * (j - 1) * 1.6, true); void ms; } }
+  SO.grBrambles = [[3.5, 6.5], [-4, 7.8], [.5, -9.5]];
+  for (const [x, z] of SO.grBrambles) for (let j = 0; j < 14; j++) { const a = rnd() * 6.28, r = rnd() * 1.6, t = m(new THREE.ConeGeometry(.06, .5 + rnd() * .4, 3), '#4a3a22', x + Math.cos(a) * r, .25, z + Math.sin(a) * r); t.rotation.set((rnd() - .5) * 1.4, 0, (rnd() - .5) * 1.4); t.castShadow = false; }
   // foxfire: pale green flames in old stone bowls round the clearing (lit one by one in the intro)
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .3, r = 13.6, x = Math.cos(a) * r, z = Math.sin(a) * r; m(new THREE.CylinderGeometry(.4, .25, .7, 8), '#4a4a3e', x, .35, z); sbFire(W, x, .8, z, { k: .6, col: '#8ce99a', core: '#e6ffe8', lcol: '#69db7c' }); }
   sbMist(low ? 6 : 12, '#2a3a28', { size: 9, op: .1, r: 13, y: .2 });
@@ -125,6 +129,10 @@ function grScene(S, low) {
 }
 
 // ---------- the fight ----------
+function grBramblesOn() {
+  for (const [x, z] of SO.grBrambles || []) sbPool(x, z, 1.7, { col: '#2a2010', op: .4, puffs: 0, chip: .015,
+    onIn: () => { SO.me.slow = Math.max(SO.me.slow || 0, .3); if (!SO.grBrSeen) { SO.grBrSeen = 1; soPop('🌿 Brambles: they cut and slow you. The fallen logs are high ground', 'bad'); } } });
+}
 function grStart() {
   Object.assign(SO.B, { x: 0, z: -5, face: 0, state: 'sleep', planted: 0, still: 0 });
   SO.grKeep = { stack: 0, last: -9 }; SO.grSpikes = []; SO.grLogs = []; SO.grForest = null; SO.grTrail = []; SO.grStill = 0; SO.grCloudT = 0; SO.grTrailT = 0;
@@ -221,7 +229,8 @@ function grStrike(a, ph) {
   if (SO.gs?.held) SO.gs.held.visible = false;
   if (a.k === 'smash') {
     if (sbInLane(M.x, M.z, B.x, B.z, B.face, mv.wid, mv.len + .5) && M.y < 1.5) soHurtBy({ ...mv, k: 'smash' });
-    const hx = B.x + Math.sin(B.face) * 5, hz = B.z + Math.cos(B.face) * 5; soDust(hx, hz, 1.6); soBoom(hx, hz, '#8a6a4a', 2.4); soSnd('t_smash', { x: hx, z: hz }, { gap: 60 }); SO.shake = .7;
+    const hx = B.x + Math.sin(B.face) * 5, hz = B.z + Math.cos(B.face) * 5; soDust(hx, hz, 2); soBoom(hx, hz, '#8a6a4a', 2.8); soSnd('t_smash', { x: hx, z: hz }, { gap: 60 }); SO.shake = .8; sbScar(hx, hz, 4, '#14100a', 7, .85);
+    for (let i = 0; i < 5; i++) soBurst(new THREE.Vector3(hx + (Math.random() - .5) * 2, .3, hz + (Math.random() - .5) * 2), { tex: 'dirt_02', col: '#4a3826', n: 2, size: .7, life: .9, speed: 6, grav: 16, up: 1.8, add: false, op: .95 });
     // the crack runs on down the line
     for (let i = 0; i < 6; i++) { const d = mv.len + 1 + i * 1.5, x = B.x + Math.sin(B.face) * d, z = B.z + Math.cos(B.face) * d; if (Math.hypot(x, z) > SO_ARENA) break; sbMark(x, z, 1.1, (.3 + i * .09) / Math.sqrt(sp), { col: '#ff8f3b', mv: { ...mv, d: .22 }, k: 'crack', onFire: m => { soBurst(new THREE.Vector3(m.x, .2, m.z), { tex: 'flame_03', col: '#ff8a3d', n: 1, size: 1.2, life: .35, speed: 0, grow: .6 }); soBurst(new THREE.Vector3(m.x, .2, m.z), { tex: 'dirt_02', col: '#5a4530', n: 3, size: .5, life: .7, speed: 5, grav: 16, up: 1.4, add: false, op: .95 }); soSnd('g_rocks', m, { gap: 80, vol: .6 }); } }); }
     B.stuck = 1.1 / Math.sqrt(sp); sbOpen(B.queue.length ? .2 : mv.open);
@@ -241,6 +250,7 @@ function grStrike(a, ph) {
   else if (a.k === 'burst') {
     const d = soDist(B, M); if (d > 1.4 && d < mv.r && M.y < 1) { if (soHurtBy({ ...mv, k: 'burst' })) { M.frozen = Math.max(M.frozen || 0, .8); M.frozenTxt = '🌿 Rooted'; } }
     for (let i = 0; i < 14; i++) { const ang = i / 14 * 6.28, r = 2 + Math.random() * 2.6; grSpike(B.x + Math.sin(ang) * r, B.z + Math.cos(ang) * r, 1.3); }
+    for (let i = 0; i < 8; i++) { const ang = i / 8 * 6.28 + .2; sbSpike(B.x + Math.sin(ang) * 4.4, B.z + Math.cos(ang) * 4.4, '#3a2c1f', 2.6, .4, { T: 1.2 }); } sbScar(B.x, B.z, 7, '#14100a', 6, .7);
     soSnd('t_root', B, { gap: 50, vol: 1.2, rate: .7 }); soSnd('g_quake', B, { gap: 200, vol: .6 }); SO.shake = .5; soDust(B.x, B.z, 1.5);
     sbOpen(B.queue.length ? .15 : mv.open);
   }
@@ -344,7 +354,8 @@ SO_DEFS[GR_KEY] = {
   tips: 'Slow and heavy, but the floor is its weapon: roots burst under you and hold you, boulders land where you\'re going, and its trunk smashes down the orange line and leaves a crack. Keep moving: hits close together stack up to +60%, and standing still brings the roots. After a smash its club is stuck: hit it then. The glowing mushrooms on its back are a weak point. Esc shows the controls.',
   armTxt: '🌳 Bark-armoured: hits barely bite. Strike after its attacks, or while its club is stuck',
   scene: grScene, start: grStart, step: sbStep, anim: grAnim, cine: grCine, cineT: GR_CINE, cineCam: sbCineCam, end: grEnd,
-  cineEnd: () => { soPop('🏃 Keep moving: hits close together stack up', 'good'); },
+  cineEnd: () => { grBramblesOn(); soPop('🏃 Keep moving: hits close together stack up', 'good'); },
+  shellN: 'Its bark hide', shellCol: '#b2f2bb',
   open: () => { const B = SO.B; return B.state === 'down' || B.stag > 0 || B.stuck > 0 || B.state === 'tired' || B.state === 'cast' || B.state === 'stumble' || (B.state === 'recover' && !B.guard); },
   mult: grMult,
   tag: open => { const B = SO.B; return (B.stuck > 0 ? ' · club stuck: hit it now' : B.state === 'stumble' ? ' · stumbling: hit it now' : B.state === 'charge' ? ' · charging!' : B.state === 'plant' ? ' · planting itself…' : B.planted && B.state === 'cast' ? ' · reaching for rocks: hit it now' : B.state === 'tired' ? ' · winded: hit it now' : open ? ' · exposed' : ' · bark-armoured') + (B.planted ? ' · planted: get behind it' : ''); },

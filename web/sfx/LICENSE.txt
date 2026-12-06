@@ -2,16 +2,27 @@ Sound effects: RPG Audio, Impact Sounds and Interface Sounds by Kenney (www.kenn
 CC0 1.0 Universal (public domain). Packed by tools/sfx-pack.sh.
 https://creativecommons.org/publicdomain/zero/1.0/
 
-Boss-fight set (2.87, web/sfx/g_*.ogg), all CC0 1.0 (public domain), from opengameart.org via the
-mirror github.com/novincode/atomcut-library (licence recorded in each pack's pack.json):
-80 CC0 creature SFX (rubberduck), Monster sound effects 2 (ogrebane), 75 CC0 breaking/falling/hit SFX
-(rubberduck), 20 sword sound effects (starninjas), Male grunt/yelling sounds and Footsteps
-leather/cloth/armor (haeldb), 37 hits/punches (qubodup), and AtomCut's CC0 impacts-risers pack.
-Pitched, layered and mixed by tools/fight-sfx-pack.sh.
+Boss-fight sounds (2.107, web/sfx/b_* g_* m_* l_* t_* w_* h_* v_* x_*.ogg). Each one is a single recorded sound from
+the libraries below, used as it is: converted to mono ogg, trimmed to length and set to one loudness by
+tools/fight-sfx-pack-2107.sh. Nothing is pitched, layered or mixed. The exact source file of every sound is listed in
+that script.
 
-New bosses set (2.106, web/sfx/l_* t_* w_* h_* v_* x_*.ogg), all CC0 1.0 (public domain), from opengameart.org via
-the same mirror (licence recorded in each pack's pack.json): 80 CC0 creature SFX, Monster sound effects 2, Monster
-sound pack volume 1, Zombies sound pack, Swamp environment audio, 40 CC0 water/splash/slime SFX, 8 wet squish
-impacts, 25 CC0 mud SFX, 35 wooden cracks/hits, Book flip sounds, Dialog vocal samples, Magic spell SFX, 100 CC0
-SFX, 20 sword sound effects, 50 CC0 sci-fi SFX, Random SFX, Kenney Impact Sounds, and AtomCut's CC0 impacts-risers
-pack. Pitched, layered and mixed by tools/fight-sfx-pack-2106.sh.
+* 0 A.D. sound effects, copyright (C) Wildfire Games, http://www.wildfiregames.com/
+  Licensed under Creative Commons Attribution-ShareAlike 3.0: http://creativecommons.org/licenses/by-sa/3.0/
+  (lion roars, sword swings and hits, flesh impacts, siege impacts, fire, wind, building collapse).
+  Source: https://github.com/0ad/0ad (binaries/data/mods/public/audio).
+  These files, as converted here, are shared under the same CC BY-SA 3.0 licence.
+
+* Flare (fantasycore) sound effects by the Flare project contributors, https://flarerpg.org/
+  Licensed under Creative Commons Attribution-ShareAlike 3.0: http://creativecommons.org/licenses/by-sa/3.0/
+  (minotaur, wyvern, zombie and grave creature voices, quake, freeze, shock, fireball, teleport, heartbeat,
+  cave wind, hurt voices). Source: https://github.com/flareteam/flare-game (mods/fantasycore/soundfx).
+  These files, as converted here, are shared under the same CC BY-SA 3.0 licence.
+
+* CC0 1.0 (public domain), from opengameart.org and kenney.nl via the mirror
+  github.com/novincode/atomcut-library (licence recorded in each pack's pack.json):
+  80 CC0 creature SFX and 80 creature SFX #2 (rubberduck), 75 CC0 breaking/falling/hit SFX (rubberduck),
+  100 CC0 SFX (rubberduck), 100 CC0 metal and wood SFX (rubberduck), 40 CC0 water/splash/slime SFX (rubberduck),
+  25 CC0 mud SFX (rubberduck), Magic spell SFX (jaggedstone), Dialog vocal samples (mirceakitsune),
+  Fantasy sound effects tinysized (vehicle), 8 wet squish impacts and 35 wooden cracks (qubodup),
+  Book flip sounds (voltiment555), Random SFX, Impact Sounds and RPG Audio (Kenney), and AtomCut's impacts-risers pack.
