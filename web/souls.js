@@ -371,7 +371,7 @@ function soStep(dt) {
   const M = SO.me, B = SO.B, K = SO.keys, P = SO.P, C = SO_C;
   SO.time += dt; if (SO.time >= SO_TIME) { soEnd('time'); return; }
   const sec = Math.floor(SO.time) !== Math.floor(SO.time - dt);
-  for (const k of ['drowsy', 'emp', 'rally', 'frozen', 'slow']) if (M[k] > 0) M[k] -= dt;
+  for (const k of ['drowsy', 'emp', 'rally', 'frozen', 'slow', 'swap', 'ink']) if (M[k] > 0) M[k] -= dt;
   if (M.comboT > 0) { M.comboT -= dt; if (M.comboT <= 0) M.combo = 0; }
   if (M.chainT > 0) { M.chainT -= dt; if (M.chainT <= 0) M.chain = 0; }
   if (sec && Math.floor(SO.time) % 4 === 0) { if (P.g?.rg) soHeal(P.g.rg, ''); if (P.cls === 'bard') soHeal(P.max * .02, ''); }
@@ -383,12 +383,12 @@ function soStep(dt) {
   if (wantBlock && !M.block) M.blockAt = SO.time;
   M.block = wantBlock;
   // movement, relative to the camera
-  const fw = (K.w ? 1 : 0) - (K.s ? 1 : 0), stf = (K.d ? 1 : 0) - (K.a ? 1 : 0), cy = SO.cam.cy;
+  const fw = (K.w ? 1 : 0) - (K.s ? 1 : 0), stf = ((K.d ? 1 : 0) - (K.a ? 1 : 0)) * (M.swap > 0 ? -1 : 1), cy = SO.cam.cy; // 2.106: fog can swap left and right
   let mx = 0, mz = 0;
   if (fw || stf) { const c = Math.cos(cy), s = Math.sin(cy); mx = -s * fw + c * stf; mz = -c * fw - s * stf; const l = Math.hypot(mx, mz); mx /= l; mz /= l; }
   const moving = !!(fw || stf), busy = M.act && M.act.k !== 'roll';
   const sprint = moving && sprintHeld(K.shift) && !M.block && !busy && !SO.aim && M.st > 1 && M.ground;
-  const top = (M.block ? 1.8 : sprint ? C.sprint : SO.aim ? C.jog * .55 : C.jog) * (M.drowsy > 0 ? .65 : 1) * (M.slow > 0 ? .55 : 1) * (M.frozen > 0 ? 0 : 1) * (busy ? (M.act.k === 'potion' ? .2 : .15) : 1);
+  const top = (M.block ? 1.8 : sprint ? C.sprint : SO.aim ? C.jog * .55 : C.jog) * (M.drowsy > 0 ? .65 : 1) * (M.slow > 0 ? .55 : 1) * (M.frozen > 0 ? 0 : 1) * (soD().speedK?.() ?? 1) * (busy ? (M.act.k === 'potion' ? .2 : .15) : 1);
   if (sprint) { M.st -= C.st.sprint * dt; M.rest = C.st.wait; }
   M.rest = Math.max(0, M.rest - dt);
   if (M.rest <= 0 && !M.block && !M.act) M.st = Math.min(C.st.max, M.st + C.st.regen * (M.drowsy > 0 ? .5 : 1) * dt);
@@ -487,6 +487,7 @@ function soSwing(a, A) {
   const s = SO.P.s, base = (3 + (s.str || 5) * .04 + (s.agi || 5) * .02) * (A.m || 1);
   if (A.bolt) { soBolt({ n: base * SO.pow, size: A.bolt, school: 'staff' }); return; }
   soSnd('g_swish', M, { gap: 40 }); if (a.k === 'heavy') soSnd('g_grunt', M, { gap: 300 });
+  if (soD().swing?.(a, A, base)) return; // 2.106: the boss decides what this swing hits
   if (d > A.reach || ang > A.arc || B.state === 'air' || M.y > 1.6) return;
   if (a.sk) { soSkillHit(a.sk); soImpact(a.k === 'heavy' ? 1.4 : 1); return; }
   soHit(base * SO.pow, { label: a.k, base: true });
@@ -501,6 +502,8 @@ function soWeakSpot() {
 // one hit on the Golem, with every multiplier
 function soHit(n, o = {}) {
   const B = SO.B, M = SO.me, P = SO.P, g = P.g || {};
+  // 2.106: some bosses make hits miss (the Grey Veil's fog)
+  if (!o.dot && soD().miss?.(o)) { soNum('miss', 'miss'); soSnd('g_swish', B, { gap: 40, rate: 1.3, vol: .6 }); return 0; }
   let mult = 1;
   const sk = o.sk; if (sk) mult *= 1 + (sk.k === 'spell' ? (g.sp || 0) + (P.cls === 'sage' ? .15 : 0) : (g.mv || 0) + (P.cls === 'striker' ? .15 : 0));
   let weak = !o.dot && (o.weakHit ?? soWeakSpot());
@@ -508,7 +511,7 @@ function soHit(n, o = {}) {
   if (weak) mult *= 1.6 + (g.wk || 0);
   const crit = !o.dot && Math.random() < (g.cr || 0) + .05; if (crit) mult *= 1.5;
   // 2.88: outside its openings the stone barely notices you (a twentieth of the damage); in them, you hit harder
-  const armour = !o.dot && !soOpenNow(); mult *= armour ? .05 : 1.25; SO.lastArm = armour;
+  const armour = !o.dot && !soOpenNow(o); mult *= armour ? .05 : 1.25; SO.lastArm = armour;
   if (B.mark > 0) mult *= 1.25;
   if (soD().mult) mult *= soD().mult(o, armour);
   if (M.emp > 0) mult *= 1.3;
@@ -527,7 +530,7 @@ function soHit(n, o = {}) {
   if (!o.dot) soSnd(armour ? 'g_clang' : crit || weak ? 'g_crack' : 'g_clang', B, { gap: 30, vol: armour ? .55 : 1, rate: armour ? 1.3 : 1 });
   return n;
 }
-function soHeal(n, label) { const P = SO.P, got = Math.min(Math.round(n), P.max - P.hp); P.hp += got; if (label && got) soPop(`${label} +${got}`, 'good'); }
+function soHeal(n, label) { const P = SO.P, got = Math.min(Math.round(n), P.max - P.hp); P.hp += got; if (label && got) soPop(`${label} +${got}`, 'good'); if (got > 0) soD().onHeal?.(got); }
 
 // ---------- the hotbar: every equipped skill ----------
 const soSkCd = s => 4 + (s.cd || 0) * 3; // seconds
@@ -553,9 +556,10 @@ function soSkill(i) {
   }
   if (typeof sfx === 'function') sfx('cast', { gap: 50 });
 }
-function soSkillHit(s, weak) {
+function soSkillHit(s, weak, part) {
   const P = SO.P, B = SO.B, stat = P.s[s.st] || 5, n = s.pw * (.5 + stat / 80) * .22 * SO.pow;
-  soHit(n, { sk: s, weakHit: s.k === 'spell' ? !!weak : undefined });
+  if (part && soD().partHit?.(part, n, { sk: s })) return; // 2.106: a boss's own target (a tentacle, a head)
+  soHit(n, { sk: s, weakHit: s.k === 'spell' ? !!weak : undefined, part });
   if (s.fx === 'mark') { B.mark = 8; soPop('🏹 Marked: +25% damage taken', 'good'); }
   if (s.dot) B.dot.push({ n: s.dot * .2 * SO.pow, left: 3, t: 1 });
   if (s.heal) soHeal(P.max * s.heal / 100, '');
@@ -570,9 +574,12 @@ function soBody() {
   const B = SO.B, G = SO.gs, v = new THREE.Vector3();
   if (!G) return { parts: [{ x: B.x, y: 2.6 + B.y, z: B.z, r: 1.9, n: 'body' }], crystal: null };
   G.root.updateMatrixWorld(true);
-  const parts = (soD().hitb || SO_HITB).map(([n, r]) => { v.setFromMatrixPosition(G.bone(n).matrixWorld); return { x: v.x, y: v.y, z: v.z, r, n }; });
+  // 2.106: a boss's body list can change as it fights (heads growing, tentacles cut): a function, and [name, radius, object]
+  const hb = soD().hitb, list = typeof hb === 'function' ? hb() : hb || SO_HITB;
+  const parts = list.map(([n, r, o]) => { v.setFromMatrixPosition((o || G.bone(n)).matrixWorld); return { x: v.x, y: v.y, z: v.z, r, n }; });
+  if (!G.crystal || soD().crystalOn?.() === false) return { parts, crystal: null };
   v.setFromMatrixPosition(G.crystal.matrixWorld);
-  return { parts, crystal: { x: v.x, y: v.y, z: v.z, r: .9 } };
+  return { parts, crystal: { x: v.x, y: v.y, z: v.z, r: soD().crystalR || .9 } };
 }
 // where the crosshair points: the first bit of the Golem on the line, else the floor, else far away
 function soAimPoint() {
@@ -610,7 +617,7 @@ function soProjStep(dt) {
       SO.S.remove(p.m, p.m2); p.m.material.dispose(); p.m2.material.dispose();
       const at = new THREE.Vector3(p.x, Math.max(.1, p.y), p.z);
       if (hitPart) {
-        if (p.s) soSkillHit(p.s, weak); else soHit(p.n, { base: true, weakHit: weak });
+        if (p.s) soSkillHit(p.s, weak, hitPart.n); else if (!soD().partHit?.(hitPart.n, p.n, { base: true })) soHit(p.n, { base: true, weakHit: weak, part: hitPart.n });
         soBurst(at, { tex: 'star_04', col: S.col, n: 1, size: 1.6 * p.size, life: .25, speed: 0, grow: 1.6 });
         soBurst(at, { tex: S.tex, col: S.col, n: 3 + 3 * p.size, size: .45, life: .45, speed: 4.5 }); soBurst(at, { tex: 'circle_05', col: S.col, n: 1, size: .5, life: .35, speed: 0, grow: 5 });
         soImpact(p.size > 2 ? 1.4 : .8, at, true);
@@ -627,7 +634,7 @@ function soProjStep(dt) {
 // 2.88: it can only really be hurt in its openings: straight after an attack (not between the hits of a combo),
 // while it pants after a long combo, when it's staggered, or while its fists are stuck in the floor.
 // Anywhere else your hits barely scratch the stone.
-const soOpenNow = () => { const B = SO.B; if (soD().open) return soD().open(); return B.state === 'down' || B.stag > 0 || B.stuck > 0 || B.state === 'tired' || (B.state === 'recover' && !B.guard); };
+const soOpenNow = (o = {}) => { const B = SO.B; if (soD().open) return soD().open(o); return B.state === 'down' || B.stag > 0 || B.stuck > 0 || B.state === 'tired' || (B.state === 'recover' && !B.guard); };
 // what each move can lead into when it chains (picked at random, each with its own tempo)
 const SO_FOL = { punch: ['punch', 'sweep', 'slam', 'stomp', 'spin'], sweep: ['slam', 'punch', 'stomp', 'spin', 'sweep'], slam: ['punch', 'sweep', 'slam', 'stomp'], stomp: ['punch', 'slam', 'sweep', 'charge'],
   spin: ['slam', 'punch', 'stomp'], charge: ['slam', 'sweep', 'stomp', 'spin'], throw: ['charge', 'throw', 'leap'], march: ['sweep', 'spin'], leap: ['sweep', 'stomp', 'spin'], shrug: ['punch', 'slam'] };
@@ -1253,7 +1260,7 @@ function soDraw(t, dt) {
 }
 // floating damage numbers and pop-ups
 function soNum(n, cls) {
-  const el = document.createElement('div'); el.className = 'sonum ' + cls; el.textContent = (cls === 'me' ? '-' : '') + n + (cls === 'weak' ? ' 💥' : cls === 'crit' ? '!' : '');
+  const el = document.createElement('div'); el.className = 'sonum ' + cls; el.textContent = cls === 'miss' ? 'miss' : (cls === 'me' ? '-' : cls === 'heal' ? '+' : '') + n + (cls === 'weak' ? ' 💥' : cls === 'crit' ? '!' : '');
   document.getElementById('soov')?.appendChild(el);
   const B = SO.B, M = SO.me, w = cls === 'me' ? { x: M.x, y: 2.2 + M.y, z: M.z } : { x: B.x + (Math.random() - .5) * 1.4, y: (soD().numY || 4) + B.y + Math.random(), z: B.z };
   SO.nums.push({ el, w, t: 0 });
@@ -1337,10 +1344,11 @@ function soHudTick() {
   if (q('.so-st i')) { q('.so-st i').style.width = Math.max(0, M.st) + '%'; q('.so-st').classList.toggle('low', M.st < SO_C.st.light); }
   if (q('.so-potn')) q('.so-potn').textContent = `${M.pots} left`;
   q('.so-pot')?.classList.toggle('cd', M.pots <= 0);
-  const chips = [M.drowsy > 0 && '😴 Drowsy', M.emp > 0 && '✨ +30%', M.rally > 0 && '🎻 Rally', M.buff > 1 && '♟️ ×2 ready', M.reveal > 0 && `📖 ×${M.reveal}`, M.block && '🛡️ Blocking', M.frozen > 0 && '⏳ Frozen in time', M.slow > 0 && '🐢 Slowed', ...(soD().chips?.() || [])].filter(Boolean).join(' · ');
+  const chips = [M.drowsy > 0 && '😴 Drowsy', M.emp > 0 && '✨ +30%', M.rally > 0 && '🎻 Rally', M.buff > 1 && '♟️ ×2 ready', M.reveal > 0 && `📖 ×${M.reveal}`, M.block && '🛡️ Blocking', M.frozen > 0 && (M.frozenTxt || '⏳ Frozen in time'), M.slow > 0 && '🐢 Slowed', M.swap > 0 && '🔀 Left and right swapped', M.ink > 0 && '🦑 Inked', ...(soD().chips?.() || [])].filter(Boolean).join(' · ');
   if (q('.so-chips') && q('.so-chips').textContent !== chips) q('.so-chips').textContent = chips;
   ov.querySelectorAll('.so-sk[data-i]').forEach(el => { const s = P.sk[+el.dataset.i], c = Math.max(0, (SO.hotCd[s.id] || 0) - SO.time); el.classList.toggle('cd', c > 0); el.querySelector('i').style.height = (c / soSkCd(s) * 100) + '%'; });
   ov.classList.toggle('frozen', M.frozen > 0 || M.slow > 0);
+  ov.classList.toggle('inked', M.ink > 0); ov.classList.toggle('bright', !!soD().bright);
   ov.classList.toggle('hurt', (SO.hurtT = (SO.hurtT || 0) - .016) > 0);
   const W = SO.canvas.clientWidth, H = SO.canvas.clientHeight, v = new THREE.Vector3();
   SO.nums = SO.nums.filter(n => { n.t += .016; if (n.t > 1) { n.el.remove(); return false; } v.set(n.w.x, n.w.y + n.t * 1.2, n.w.z).project(SO.cam3); n.el.style.transform = `translate(${(v.x + 1) / 2 * W}px, ${(1 - v.y) / 2 * H}px) translate(-50%, -50%)`; n.el.style.opacity = 1 - n.t * n.t; return true; });

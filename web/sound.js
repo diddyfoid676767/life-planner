@@ -63,10 +63,17 @@ const SFX_REC = {
   m_toll: [['m_toll'], 1], m_bell: [['m_bell0', 'm_bell1'], .7], m_tick: [['m_tick0', 'm_tick1'], .45], m_whisper: [['m_whisper0', 'm_whisper1'], .7],
   m_roar: [['m_roar'], .95], m_blade: [['m_blade0', 'm_blade1', 'm_blade2'], .7], m_scrape: [['m_scrape'], .6], m_freeze: [['m_freeze'], .75],
   m_sand: [['m_sand'], .55], m_blink: [['m_blink'], .7], m_crash: [['m_crash0', 'm_crash1'], .8],
+  // 2.106: the six new bosses (tools/fight-sfx-pack-2106.sh): l_ the Drowned Leviathan, t_ Grothmar, w_ the Midnight Wraith, h_ the Hydra, v_ the Grey Veil, x_ the Withering
+  l_beam: [['l_beam'], 0.8], l_bite: [['l_bite'], 0.8], l_bubble: [['l_bubble'], 0.6], l_cut: [['l_cut'], 0.8], l_eye: [['l_eye'], 0.8], l_roar: [['l_roar'], 1], l_slam: [['l_slam'], 0.8], l_spit: [['l_spit'], 0.8], l_splash: [['l_splash0', 'l_splash1'], 0.8],
+  t_crack: [['t_crack'], 0.8], t_roar: [['t_roar'], 1], t_root: [['t_root0', 't_root1'], 0.8], t_smash: [['t_smash'], 0.8], t_spore: [['t_spore'], 0.8], t_throw: [['t_throw'], 0.8],
+  w_bolt: [['w_bolt'], 0.8], w_book: [['w_book0', 'w_book1'], 0.8], w_drain: [['w_drain'], 0.8], w_fire: [['w_fire0', 'w_fire1'], 0.8], w_ink: [['w_ink'], 0.8], w_laugh: [['w_laugh'], 0.8], w_reveal: [['w_reveal'], 0.8], w_roar: [['w_roar'], 1], w_slash: [['w_slash'], 0.8], w_vanish: [['w_vanish'], 0.8], w_whisper: [['w_whisper0', 'w_whisper1'], 0.65],
+  h_bite: [['h_bite0', 'h_bite1'], 0.8], h_cut: [['h_cut'], 0.8], h_grow: [['h_grow'], 0.8], h_hiss: [['h_hiss0', 'h_hiss1'], 0.7], h_roar: [['h_roar'], 1], h_spit: [['h_spit'], 0.8], h_splash: [['h_splash0', 'h_splash1'], 0.8], h_tail: [['h_tail'], 0.8],
+  v_hand: [['v_hand'], 0.8], v_laugh: [['v_laugh'], 0.8], v_mist: [['v_mist'], 0.6], v_pop: [['v_pop'], 0.8], v_ring: [['v_ring'], 0.7], v_roar: [['v_roar'], 1], v_whisper: [['v_whisper0', 'v_whisper1'], 0.65], v_whoosh: [['v_whoosh'], 0.8],
+  x_breath: [['x_breath'], 0.6], x_cleave: [['x_cleave0', 'x_cleave1'], 0.8], x_curse: [['x_curse'], 0.8], x_drain: [['x_drain'], 0.8], x_heart: [['x_heart'], 0.8], x_pulse: [['x_pulse'], 0.8], x_roar: [['x_roar'], 1], x_rot: [['x_rot'], 0.8], x_slam: [['x_slam'], 0.8], x_step: [['x_step0', 'x_step1'], 0.5],
 };
 const SFX_SURF = { grass: ['grass0', 'grass1', 'grass2', 'grass3', 'grass4'], stone: ['stone0', 'stone1', 'stone2', 'stone3', 'stone4'], wood: ['wood0', 'wood1', 'wood2', 'wood3', 'wood4'] };
 const SND_BUF = {}; let sndBufLoad = null;
-// loads every recording once (about 480 KB), the first time a sound can play
+// loads every recording once (about 1.8 MB), the first time a sound can play
 function sndLoad(c) {
   if (sndBufLoad) return;
   const names = new Set(); for (const [f] of Object.values(SFX_REC)) f.forEach(n => names.add(n)); for (const f of Object.values(SFX_SURF)) f.forEach(n => names.add(n));

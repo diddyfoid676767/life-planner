@@ -129,7 +129,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
     await p.click('[data-so="close"]'); await sleep(400);
     // 11. the owner's test fight can pick either boss; Somnus still works
     await ev(() => soOpen('test')); await sleep(300);
-    ok(await ev(() => document.querySelectorAll('.so-pick button').length === 2), '11. the test fight lets you pick the boss');
+    ok(await ev(() => document.querySelectorAll('.so-pick button').length === Object.keys(SO_DEFS).length), '11. the test fight lets you pick the boss');
     await p.click('.so-pick [data-b="Snooze Golem"]'); await sleep(200);
     ok(await ev(() => SO.def.key === 'Snooze Golem' && /Somnus/.test(document.querySelector('.so-intro h2').textContent)), '11b. picking Somnus');
     await p.click('[data-so="go"]'); await until(() => SO && SO.cine && SO.gs);

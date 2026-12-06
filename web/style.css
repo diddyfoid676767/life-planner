@@ -4420,3 +4420,10 @@ body.trk-on.world-on:not(.win-bw) .content { width: min(900px, calc(100% - var(-
 /* 2.105: the island's bottom-left buttons (Walk, Undo, Back home, Boss...) sit clear of Track: above its button when it's closed, beside the panel when it's open */
 body.world-on:has(#trackBtn:not([hidden])) .ishud.is-bl { bottom: 62px; }
 body.trk-on .ishud.is-bl { left: calc(var(--trk-w, 0px) + 12px); }
+/* 2.106: bosses 3-8. Ink darkens the screen (the Drowned Leviathan), misses (the Grey Veil), a boss healing, the test-fight boss list wraps */
+#soov.inked::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(ellipse at center, rgba(4, 8, 14, .25) 18%, rgba(2, 4, 8, .93) 62%); transition: opacity .3s; }
+.sonum.miss { color: #ced4da; font-style: italic; font-size: 1rem; }
+.sonum.heal { color: #b197fc; }
+.so-pick { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+/* 2.106: a pale arena (the Grey Veil's fog): darker edges on the fight's text so it reads */
+#soov.bright, #soov.bright * { text-shadow: 0 1px 3px rgba(0,0,0,.75), 0 0 8px rgba(0,0,0,.35); }

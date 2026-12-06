@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.106.0', notes: [
+    { t: 'Six new Souls bosses, each with its own arena, attacks and three phases that change how it fights: the Drowned Leviathan, Grothmar, the Midnight Wraith, the Hydra, the Grey Veil and the Withering', k: 'new' },
+    { t: 'Each one is beaten its own way: cut the Leviathan\'s tentacles, keep moving against Grothmar, reveal the Wraith with light, chop the Hydra\'s heads, find the real Grey Veil, and break the Withering\'s heart after it drains you', k: 'new' },
+    { t: 'The Test fight lets you pick any of the eight bosses, and every new boss has its own sounds', k: 'new' },
+  ] },
   { v: '2.105.0', notes: [
     { t: 'Your character is now a Sun Knight: a bolder, more stylised look with an ink outline, a slightly bigger head and hands, and a cape with the Solis sun on the back in your kit colour', k: 'new' },
     { t: 'Your house shows at a glance: your tabard is in your house\'s colour with its animal on a shield, and your cape has a hem in the same colour. Hall guards wear their house too', k: 'new' },
