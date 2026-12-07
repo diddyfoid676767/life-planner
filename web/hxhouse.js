@@ -130,7 +130,9 @@ function hhWorld() {
   return (HH_W = {
     key, R: HH_R, seed: h, col: hxCol(), ac: H.col || '#ffd43b', noClear: true, house: true,
     land: () => hhLand(h), item: hhItem, look: hhLook, dress: hhDress, sig: hhSig, base: () => typeof sgFortBase === 'function' ? sgFortBase() : null,
-    free: [{ id: 'ghall', n: `${H.name} great hall`, e: H.e, m: 'building_castle', make: () => hhHallModel(H.col || '#ffd43b'), at: '0,0', rot: 0, s: 1.15 + Math.min(11, hl - 1) * .035 }],
+    free: [{ id: 'ghall', n: `${H.name} great hall`, e: H.e, m: 'building_castle', make: () => hhHallModel(H.col || '#ffd43b'), at: '0,0', rot: 0, s: 1.15 + Math.min(11, hl - 1) * .035 },
+      // 2.113: the trophy hall (fortress.js), on the nearest open grass to the great hall, facing it
+      ...(typeof hhTrophyModel === 'function' ? [{ id: 'trophy', n: 'Trophy hall', e: '🏆', m: 'building_church', make: () => hhTrophyModel(H.col || '#ffd43b'), at: null, rot: 0, s: 1 }] : [])],
   });
 }
 // ops = roads and walls being laid right now, before they're saved
@@ -150,6 +152,8 @@ function hhStOf(d, ops = []) {
   // 2.88: the shape of the land (siege.js), and strokes being painted right now
   const st = { b, road, clr: [], tf: JSON.parse(JSON.stringify(d.b?._sg?.tf || {})), __occ: occ, __w: hhWorld(), __d: d };
   for (const [t, k, id] of ops) if (t === 'tf' && typeof sgTfPlan === 'function') { const pl = sgTfPlan(k, id, st); if (pl.nx) { if (Object.keys(pl.nx).length) st.tf[k] = pl.nx; else delete st.tf[k]; } }
+  // 2.113: the trophy hall takes the nearest open grass to the great hall (it faces south, the way the camera looks)
+  const th = st.__w.free[1]; if (th) th.at = hhTrophySpot(st);
   return st;
 }
 let HH_C = {};
@@ -241,17 +245,11 @@ function hhHallModel(hc = '#ffd43b') {
 }
 // flags round the great hall and the boss trophies floating by the coast
 function hhDress(W, add, rnd, col) {
-  if (typeof sgFortDress === 'function') sgFortDress(W, add, rnd, col); // 2.88: the Stone fortress look
+  const T = typeof hhTierOf === 'function' ? hhTierOf() : 0;
+  if (typeof sgFortDress === 'function') sgFortDress(W, add, rnd, col, undefined, undefined, undefined, typeof hhFortDress !== 'function', T >= 2 ? 1.9 : 0); // 2.88: the Stone fortress look (2.113: the keep is the tiers' now)
+  if (typeof hhFortDress === 'function') { hhFortDress(W, add, rnd, col, hhSt()); hhTierCheck(); } // 2.113: the fortress grows in tiers; the boss trophies moved into the trophy hall
   const fr = 1.08 * (hhWorld().free[0].s || 1) + .08; // 2.101: just outside the great hall's plinth
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6, g = hxModel('flag_' + col, col); g.position.set(Math.cos(a) * fr, 0, Math.sin(a) * fr); g.rotation.y = -a; g.scale.setScalar(2.2); W.add(g); }
-  const tro = typeof biTrophies === 'function' ? biTrophies().slice(0, 12) : [], R = (HH_R + 1) * 2 + 3.4;
-  tro.forEach((t, i) => {
-    const a = Math.PI / 2 - Math.PI / 5 + (i - (tro.length - 1) / 2) * .2, g = new THREE.Group(); g.position.set(Math.cos(a) * R, -.6, Math.sin(a) * R);
-    is3mesh(is3rock(new THREE.ConeGeometry(.9, 1.6, 5, 2), rnd, .3, .3), '#6d5f73', 0, -.9, 0, g).rotation.z = Math.PI;
-    is3mesh(new THREE.CylinderGeometry(.95, .9, .25, 5), '#5fae43', 0, 0, 0, g); is3mesh(new THREE.BoxGeometry(.8, .35, .8), '#c9c2b5', 0, .3, 0, g); is3mesh(new THREE.BoxGeometry(.9, .07, .9), '#ffd43b', 0, .5, 0, g, true);
-    const m = new THREE.Group(); m.position.y = .53; m.scale.setScalar(.24); m.rotation.y = -a + Math.PI / 2; is3bossModel(m, t.n, 'gold'); g.add(m);
-    W.add(g); HX3.anim.push({ o: g, bob: i, y: -.6 });
-  });
+  if (T >= 1) for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6, g = hxModel('flag_' + col, col); g.position.set(Math.cos(a) * fr, 0, Math.sin(a) * fr); g.rotation.y = -a; g.scale.setScalar(2.2); W.add(g); }
 }
 
 // ---------- moving the old square island onto hexes (once, by whoever opens it first) ----------
@@ -405,7 +403,7 @@ async function hhRemoveHex(k) {
 function hhTap(k) {
   const st = hhSt(), a = k ? hxAt(k, st) : { kind: 'off' };
   let sel = null, pn = null;
-  if (a.kind === 'free') pn = 'hall';
+  if (a.kind === 'free') pn = a.it?.id === 'trophy' ? 'trophy' : 'hall';
   else if (a.kind === 'b') sel = a.s.key || 'hex:' + a.main;
   else if (a.kind === 'road' && hhCanEdit()) sel = 'hex:' + k;
   if (sel !== ui.isSel || pn !== ui.isPanel) { ui.isSel = sel; ui.isPanel = pn; if ((sel || pn) && typeof sfx === 'function') sfx('select'); render(); }

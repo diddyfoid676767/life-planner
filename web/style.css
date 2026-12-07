@@ -4535,3 +4535,9 @@ body.trk-on .ishud.is-bl { left: calc(var(--trk-w, 0px) + 12px); }
 .ftgear.forged { box-shadow: 0 0 0 1px #f59f00, 0 0 10px rgba(245,159,0,.45); }
 .kn-trbar { display: inline-block; vertical-align: middle; width: 70px; height: 5px; border-radius: 3px; background: rgba(0,0,0,.1); overflow: hidden; margin-left: 6px; }
 .kn-trbar u { display: block; height: 100%; text-decoration: none; }
+/* 2.113: the trophy hall's list (fortress.js) */
+.hhtros { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.hhtro { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(0, 0, 0, .06); opacity: .6; }
+.hhtro.won { opacity: 1; background: color-mix(in srgb, var(--hc, #ffd43b) 14%, transparent); }
+.hhtro > b { font-size: 1.4rem; width: 1.8rem; text-align: center; } .hhtro > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hhtro small { opacity: .75; } .hhtro > i { font-style: normal; font-size: 1.1rem; }
