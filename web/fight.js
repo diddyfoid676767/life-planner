@@ -235,7 +235,7 @@ function ftHouseKill(wk) {
   if (bossWeek(wk) === 'term') { // 2.63: a Term Boss kill is the main way to get the term's legendary
     const p = ftRollGear(3); ftAddCurrency(100, 100); toast('👑 Term Boss reward', `You fought, so you get ${p.e} ${p.n}, plus 100 Lumen and 100 Ember.`);
   } else { const p = ftRollGear(1); toast('🎁 Boss reward', `You fought, so you get ${p.e} ${p.n}.`); }
-  if (Math.random() < CD_RESPEC_DROP) { const c = cdState(); c.respec = (c.respec || 0) + 1; setTimeout(() => toast('📜 Respec Scroll!', 'A very rare drop. Use it in the Hall's Class section to change your class once.'), 1500); }
+  if (Math.random() < CD_RESPEC_DROP) { const c = cdState(); c.respec = (c.respec || 0) + 1; setTimeout(() => toast('📜 Respec Scroll!', 'A very rare drop. Use it in the Class section of the Hall to change your class once.'), 1500); }
 }
 
 document.addEventListener('click', e => {
