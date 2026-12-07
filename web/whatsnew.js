@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.112.0', notes: [
+    { t: 'The Forge: a new tab in the Hall. Spend Lumen and Ember to make any gear piece stronger, +1 at a time up to +10', k: 'new' },
+    { t: 'Training: studying and working out this term raise your card stats, up to +5 each. See your progress on the Hall\'s Character tab', k: 'new' },
+    { t: 'Your cape gets grander every 10 levels: gold trim, a gilded sun, stars, and a shining crest at level 50', k: 'new' },
+    { t: 'Fixed the Build card breaking once you had certain talents', k: 'fix' },
+  ] },
   { v: '2.111.0', notes: [
     { t: 'Talents: you get a talent point every level. Spend them in the Hall on three branches, Might, Arcana and Guard, to make your knight stronger in every fight', k: 'new' },
     { t: 'Levelling up now has its own moment, showing everything the new level unlocked', k: 'new' },

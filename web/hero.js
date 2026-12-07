@@ -223,7 +223,8 @@ function heroMake(o = {}) {
   for (const [b, k] of Object.entries(HERO_STYLE.bones)) bone(b)?.scale.setScalar(k);
   const lowQ = typeof D === 'object' && D?.settings?.lowQuality;
   const outline = lowQ ? null : heroOutline(rig);
-  const knight = o.knight === false ? null : heroKnight(root, rig, bone, { kit: K.kit, house: o.house !== undefined ? o.house : (typeof hsState === 'function' && D ? hsState().id : ''), cape: !/^x_(cape|wings)/.test(spec.extra || '') });
+  const knight = o.knight === false ? null : heroKnight(root, rig, bone, { kit: K.kit, house: o.house !== undefined ? o.house : (typeof hsState === 'function' && D ? hsState().id : ''), cape: !/^x_(cape|wings)/.test(spec.extra || ''),
+    tier: o.tier !== undefined ? o.tier : o.house === undefined && typeof knTier === 'function' ? knTier() : 0 }); // 2.112: your own knight's cape grows with your level
 
   // animations
   const mixer = new THREE.AnimationMixer(rig), acts = {};
@@ -314,8 +315,8 @@ function heroOutline(rig) {
 }
 // the house shield (in the house's colour, with its animal) or, with no house, the Solis sun; drawn once per look
 const HERO_CREST = {};
-function heroCrestTex(kind, col, emoji) {
-  const key = kind + col + (emoji || ''); if (HERO_CREST[key]) return HERO_CREST[key];
+function heroCrestTex(kind, col, emoji, tier = 0) {
+  const key = kind + col + (emoji || '') + (tier ? '|' + tier : ''); if (HERO_CREST[key]) return HERO_CREST[key];
   const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
   const sun = (cx, cy, r) => { // the Solis sun: a warm and a cool half, a white core and gold rays
     x.save(); x.translate(cx, cy);
@@ -329,7 +330,13 @@ function heroCrestTex(kind, col, emoji) {
     x.fillStyle = col; x.fillRect(0, 0, 256, 512);
     const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); x.fillStyle = g; x.fillRect(0, 0, 256, 512);
     x.fillStyle = emoji || '#e8c27a'; x.fillRect(0, 452, 256, 44); x.fillStyle = '#e8c27a'; x.fillRect(0, 446, 256, 6); x.fillRect(0, 496, 256, 6);
-    x.save(); x.translate(256, 0); x.scale(-1, 1); sun(128, 190, 44); x.restore(); // seen from behind
+    // 2.112: grander every 10 levels (knight.js knTier): trim, double trim, gilded sun, stars, a shining crest
+    if (tier >= 1) { x.fillStyle = '#e8c27a'; x.fillRect(0, 0, 12, 446); x.fillRect(244, 0, 12, 446); }
+    if (tier >= 2) { x.fillStyle = '#fff1c4'; x.fillRect(18, 0, 5, 440); x.fillRect(233, 0, 5, 440); x.fillRect(18, 436, 220, 5); }
+    if (tier >= 5) { const gl = x.createRadialGradient(128, 190, 20, 128, 190, 120); gl.addColorStop(0, 'rgba(255,240,170,.95)'); gl.addColorStop(1, 'rgba(255,220,120,0)'); x.fillStyle = gl; x.fillRect(0, 60, 256, 260); }
+    if (tier >= 3) { x.strokeStyle = '#e8c27a'; x.lineWidth = 8; x.beginPath(); x.arc(128, 190, 78, 0, Math.PI * 2); x.stroke(); x.strokeStyle = '#fff1c4'; x.lineWidth = 3; x.beginPath(); x.arc(128, 190, 88, 0, Math.PI * 2); x.stroke(); }
+    if (tier >= 4) { x.fillStyle = '#fff1c4'; x.font = 'bold 26px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; for (const [sx, sy] of [[52, 330], [204, 330], [86, 392], [170, 392], [128, 350], [56, 70], [200, 70]]) x.fillText('✦', sx, sy); }
+    x.save(); x.translate(256, 0); x.scale(-1, 1); sun(128, 190, tier >= 3 ? 52 : 44); x.restore(); // seen from behind
   } else { // the tabard: the house's colour with its animal on a shield, or the kit colour with the sun
     x.fillStyle = col; x.fillRect(0, 0, 256, 512);
     x.fillStyle = '#e8c27a'; x.fillRect(0, 0, 14, 512); x.fillRect(242, 0, 14, 512); x.fillRect(0, 470, 256, 14);
@@ -340,7 +347,7 @@ function heroCrestTex(kind, col, emoji) {
   return (HERO_CREST[key] = t);
 }
 // the cape (hangs from your upper back and swings out as you move) and the tabard (hangs from your belt, in your house's colour)
-function heroKnight(root, rig, bone, { kit = '#3b5bdb', house = '', cape = true } = {}) {
+function heroKnight(root, rig, bone, { kit = '#3b5bdb', house = '', cape = true, tier = 0 } = {}) {
   const hs = house && typeof hsHouse === 'function' ? hsHouse(house) : null;
   root.updateMatrixWorld(true);
   const rq = new THREE.Quaternion(), rs = new THREE.Vector3(), rp = new THREE.Vector3(); root.matrixWorld.decompose(rp, rq, rs);
@@ -360,7 +367,7 @@ function heroKnight(root, rig, bone, { kit = '#3b5bdb', house = '', cape = true 
     g.computeVertexNormals();
     const holder = pin('spine_03', [0, .12, -.1]);
     if (holder) {
-      capeM = new THREE.Mesh(g, mat(heroCrestTex('cape', kitHex, hs ? hs.col : ''))); capeM.castShadow = true; holder.add(capeM); made.push(holder);
+      capeM = new THREE.Mesh(g, mat(heroCrestTex('cape', kitHex, hs ? hs.col : '', tier))); capeM.castShadow = true; holder.add(capeM); made.push(holder);
       for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 8), new THREE.MeshToonMaterial({ color: '#e8c27a', gradientMap: heroGrad() })); mats.push(c.material); c.position.set(sx * .15, -.005, .02); holder.add(c); } // the clasps
     }
   }
