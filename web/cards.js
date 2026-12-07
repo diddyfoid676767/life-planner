@@ -260,7 +260,7 @@ function cdParts() {
     cls: `    <div class="card"><h3>Class</h3><p class="muted small-text">Pick the class you want to play. ⭐ marks your best matches from your top stats. Your class gives you a passive and its own skill in battles.</p>
       <div class="cdclasses">${CD_CLASSES.map(c => `<button type="button" class="cdclass ${st.cls === c.id ? 'on' : ''}" data-cd="cls" data-id="${c.id}"><span class="cdce">${c.e}</span><b>${c.n}${sug.includes(c.id) ? ' ⭐' : ''}</b><small>${c.s.map(k => CD_STAT[k][1]).join(' · ')}</small><small class="muted">${c.d}</small></button>`).join('')}</div></div>
 `,
-    build: `    ${typeof ftBuildHtml === 'function' ? `<div class="friends-main"><div class="stack">${ftBuildHtml()}</div><div class="stack">${ftBattlesHtml()}</div></div>` : ''}
+    build: `    ${typeof ftBuildHtml === 'function' ? `<div class="friends-main"><div class="stack">${ftBuildHtml()}</div><div class="stack">${typeof ftBattlesHtml === 'function' ? ftBattlesHtml() : ''}</div></div>` : ''}
 `,
     scores: `<div class="card cdscores"><div class="card-head"><h2>🎓 SAC scores, ${cdTermName(term)}</h2></div>
         <p class="muted small-text">Add each result as you get it back (SACs, tests, exams) as a percentage, with its weighting (1 = normal, 2 = counts double). Each subject shows the weighted average of this term's results, which also builds your Mind card. A subject with nothing this term uses last term's score.</p>

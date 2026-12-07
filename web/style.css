@@ -4535,3 +4535,125 @@ body.trk-on .ishud.is-bl { left: calc(var(--trk-w, 0px) + 12px); }
 .ftgear.forged { box-shadow: 0 0 0 1px #f59f00, 0 0 10px rgba(245,159,0,.45); }
 .kn-trbar { display: inline-block; vertical-align: middle; width: 70px; height: 5px; border-radius: 3px; background: rgba(0,0,0,.1); overflow: hidden; margin-left: 6px; }
 .kn-trbar u { display: block; height: 100%; text-decoration: none; }
+/* 2.113 the Hall: one full-screen page for your character (profile.js) */
+body.hall-on.world-on .content { position: fixed; inset: 10px; width: auto !important; margin: 0 !important; z-index: 39; padding: 0; overflow: hidden; border-radius: 20px; background: #12142c; }
+body.hall-on #shph, body.hall-on #hudc, body.hall-on #gearBtn { display: none; }
+body.hall-on main#view, main#view:has(> .hall) { max-width: none; padding: 0; height: 100%; }
+.hall { --panel: #1c1f3d; --panel2: rgba(255, 255, 255, .06); --border: rgba(255, 255, 255, .13); --text: #eef0f8; --muted: #a7adc6; --accent: #ff9d3d;
+  height: 100%; display: flex; flex-direction: column; background: #12142c; color: var(--text); }
+.hall .card { background: var(--panel); border-color: var(--border); color: var(--text); box-shadow: none; }
+.hall .muted, .hall .small-text.muted { color: var(--muted); }
+.hall input, .hall select, .hall textarea { background: rgba(255, 255, 255, .07); color: var(--text); border: 1px solid rgba(255, 255, 255, .16); }
+.hall .btn:not(.primary) { background: rgba(255, 255, 255, .08); color: var(--text); border-color: rgba(255, 255, 255, .16); }
+.hall .btn.primary { background: linear-gradient(135deg, #ffb347, #ff7a3d); color: #2b1300; border-color: transparent; }
+.hall .tag { background: rgba(255, 255, 255, .1); color: var(--text); }
+.hall .tag.green { background: rgba(64, 192, 87, .22); color: #8ce99a; }
+.hall .up { color: #69db7c; } .hall .down { color: #ff8787; }
+.hall .cdtrack { background: rgba(255, 255, 255, .12); }
+.hall h2, .hall h3 { color: var(--text); }
+.hsp { flex: 1; }
+/* the header: who you are, what's waiting, your Lumen and Ember */
+.hall-top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: linear-gradient(180deg, #1e2146, #171a37); flex-wrap: wrap; }
+.hall-me { display: flex; align-items: center; gap: 12px; min-width: 290px; }
+.hall-lv { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; font-weight: 900; color: #2b1300; background: radial-gradient(circle at 35% 30%, #ffe08a, #ff9d3d); box-shadow: 0 0 0 3px rgba(255, 196, 70, .35); flex: none; }
+.hall-nm { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 1.25rem; font-weight: 800; }
+.hall-nm small { font-size: .8rem; color: var(--muted); font-weight: 600; }
+.hall-nm em { font-style: normal; font-size: .9rem; font-weight: 800; }
+.hall-xp { height: 8px; width: 240px; border-radius: 6px; background: rgba(255, 255, 255, .12); overflow: hidden; margin: 5px 0 3px; }
+.hall-xp i { display: block; height: 100%; background: linear-gradient(90deg, #ffd43b, #ff922b); border-radius: 6px; }
+.hall-me > div > small { color: var(--muted); font-size: .8rem; }
+.hall-todo { display: flex; gap: 6px; flex-wrap: wrap; }
+.hall-chip { border: 0; cursor: pointer; padding: 8px 13px; border-radius: 999px; font: inherit; font-weight: 800; font-size: .86rem; color: #2b1300; background: linear-gradient(135deg, #ffd43b, #ff9d3d); box-shadow: 0 0 14px rgba(255, 170, 60, .35); animation: hallPulse 2.4s ease-in-out infinite; }
+.hall-chip:hover { filter: brightness(1.08); }
+@keyframes hallPulse { 50% { box-shadow: 0 0 22px rgba(255, 170, 60, .6); } }
+.hall-top .ychip { background: rgba(255, 255, 255, .07); color: var(--text); }
+.hall-top button.ychip { cursor: pointer; }
+.hall-x { font-weight: 900; }
+/* your knight on the left, the sections on the right */
+.hall-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(340px, 36%) minmax(0, 1fr); }
+.hall-l { position: relative; background: var(--ysky); overflow: hidden; }
+.hall-l .ystage { position: absolute; inset: 0; height: auto; border-radius: 0; background: none; }
+.hall-lb { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; padding: 0 12px; }
+.hall-lb > * { pointer-events: auto; }
+.hall-lbtn { display: flex; gap: 8px; }
+.hall-lbtn .btn { background: rgba(12, 14, 34, .72) !important; backdrop-filter: blur(8px); font-weight: 800; }
+.hall-lb .pfhint { position: static; color: rgba(255, 255, 255, .6); background: rgba(10, 12, 30, .5); pointer-events: none; }
+.hall-r { overflow-y: auto; padding: 0 20px 100px; scrollbar-width: thin; }
+.hall-nav { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 12px 0 10px; background: linear-gradient(180deg, #12142c 80%, rgba(18, 20, 44, 0)); }
+.hall-nav button { flex: none; border: 1px solid var(--border); background: rgba(255, 255, 255, .06); color: var(--text); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; }
+.hall-nav button:hover { background: rgba(255, 157, 61, .2); border-color: rgba(255, 157, 61, .5); }
+.hall-secs { display: flex; flex-direction: column; gap: 12px; }
+/* one section: a big header you can click to fold, and its contents */
+.hsec { border-radius: 18px; background: #191c3a; border: 1px solid var(--border); scroll-margin-top: 60px; }
+.hsec-h { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; border-radius: 18px; }
+.hsec-h:hover { background: rgba(255, 255, 255, .04); }
+.hsec-e { font-size: 1.5rem; width: 34px; text-align: center; }
+.hsec-h b { font-size: 1.2rem; font-weight: 800; }
+.hsec-h small { flex: 1; color: var(--muted); font-size: .9rem; }
+.hsec-chev { font-style: normal; color: var(--muted); font-size: 1rem; }
+.hhot { color: #ffd43b; font-weight: 800; }
+.hsec-b { padding: 0 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+.hnote { color: var(--muted); font-size: .88rem; margin: 0; }
+.htoggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.hmore > summary { cursor: pointer; font-weight: 800; color: #91a7ff; padding: 4px 0; }
+.hmore[open] > summary { margin-bottom: 10px; }
+/* gear */
+.hslots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 1250px) { .hslots { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.hall .ygslot { min-height: 64px; background: rgba(255, 255, 255, .04); }
+.hall .ygslot.on { background: color-mix(in srgb, var(--rc) 18%, rgba(255, 255, 255, .04)); }
+.hglist { border-radius: 14px; background: rgba(0, 0, 0, .2); padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
+.hglist-h { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.hgrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 4px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.hgrow.on { background: rgba(64, 192, 87, .07); border-radius: 8px; }
+.hgrow.trying { background: rgba(245, 159, 0, .1); border-radius: 8px; }
+.hgi { min-width: 0; }
+.hforge { border-color: rgba(255, 157, 61, .7) !important; }
+.hall .ysets { flex-direction: row; flex-wrap: wrap; }
+.hall .ysets > div { background: rgba(255, 255, 255, .06); }
+.hall .ysets > div.live { background: rgba(64, 192, 87, .2); }
+/* stats */
+.hstats { display: flex; flex-direction: column; gap: 12px; }
+.hovr { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.hovr > div { background: rgba(255, 255, 255, .06); border-radius: 12px; padding: 8px 12px; }
+.hovr small { display: block; color: var(--muted); font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.hovr b { font-size: 1.6rem; }
+.hovr b span { font-size: .9rem; }
+.hbars { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 28px; }
+.hbar { display: grid; grid-template-columns: 96px 1fr 30px 26px; align-items: center; gap: 8px; font-size: .9rem; margin: 3px 0; }
+.hbar b { text-align: right; }
+.hbar em { font-style: normal; font-size: .78rem; font-weight: 800; color: #ffd43b; }
+.hdiff span { margin-right: 8px; font-weight: 700; }
+/* spells and moves */
+.hskills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.hall .ybslot { padding: 10px 4px; }
+.hall .ybslot span { font-size: 1.4rem; }
+.hall .ybslot b { font-size: .8rem; }
+.hall .ylbl small { text-transform: none; font-weight: 600; letter-spacing: 0; }
+.hall .ylbl { margin-bottom: 6px; }
+.hspare { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.hall .ftshop { margin-top: 8px; }
+.hall .ftitem { background: rgba(255, 255, 255, .05); border-color: var(--border); }
+.hall .seg button { background: rgba(255, 255, 255, .06); color: var(--text); border-color: var(--border); }
+.hall .seg button.on { background: var(--accent); color: #2b1300; }
+/* talents */
+.hall .kn-br { background: rgba(255, 255, 255, .05); }
+.hall .kn-node { background: rgba(255, 255, 255, .06); }
+/* looks */
+.hcats { margin-bottom: 0; }
+.hall .pfcats button { background: rgba(255, 255, 255, .06); color: var(--text); border-color: rgba(255, 255, 255, .14); }
+.hall .pfcats button.on { background: linear-gradient(135deg, #ffb347, #ff7a3d); color: #221; border-color: transparent; }
+.hall .pfgrid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.hall .pfitem { background: rgba(255, 255, 255, .06); color: var(--text); }
+.hall .pfitem[data-rar].locked { border-color: color-mix(in srgb, var(--rc) 55%, transparent); }
+.hall .pfitem.on { border-color: #ffb347; background: rgba(255, 179, 71, .12); }
+.hall .wmini { height: 84px; }
+/* records, grades, account */
+.hall .yclass { margin-bottom: 0; }
+.hall .yrec { margin-bottom: 0; }
+.hduo, .hacct { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 900px) {
+  .hall-body { grid-template-columns: 1fr; grid-template-rows: 46vh 1fr; }
+  .hbars, .hduo, .hacct, .hskills { grid-template-columns: 1fr; }
+  .hovr { grid-template-columns: repeat(2, 1fr); }
+}
