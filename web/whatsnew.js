@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.109.0', notes: [
+    { t: 'Boss fights have proper impact sounds: your hits land with a sword hit, weak points and crits crack, and blows glance off armour with a metal ping', k: 'new' },
+    { t: 'You can hear when you swing and miss, when a boss attack misses you, and when you get hit: a body blow under your grunt that gets heavier with the damage', k: 'new' },
+    { t: 'Guarding sounds like a shield taking the blow, with a sharper clash on a perfect guard', k: 'tweak' },
+  ] },
   { v: '2.108.0', notes: [
     { t: 'Bosses use real recorded sounds and fight slower: their big attacks wind up longer and hit harder, and they get stuck after them, glowing gold while you can punish them', k: 'tweak' },
     { t: 'Melee matters now: your hits build focus that skills spend, hit extra hard in openings, can knock a boss down and are the only way to break its shell', k: 'new' },

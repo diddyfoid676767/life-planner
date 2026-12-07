@@ -506,7 +506,7 @@ function soSwing(a, A) {
   if (A.bolt) { soBolt({ n: base * SO.pow, size: A.bolt, school: 'staff' }); return; }
   soSnd('g_swish', M, { gap: 40 }); if (a.k === 'heavy') soSnd('g_grunt', M, { gap: 300 });
   if (soD().swing?.(a, A, base)) return; // 2.106: the boss decides what this swing hits
-  if (d > A.reach || ang > A.arc || B.state === 'air' || M.y > 1.6) return;
+  if (d > A.reach || ang > A.arc || B.state === 'air' || M.y > 1.6) { soSnd('g_whiff', M, { gap: 40 }); return; } // 2.109: a swing that hits nothing
   if (a.sk) { soSkillHit(a.sk); soImpact(a.k === 'heavy' ? 1.4 : 1); return; }
   soHit(base * SO.pow, { label: a.k, base: true });
   soImpact(a.k === 'heavy' ? 1.6 : (A.m || 1) > 1.4 ? 1.25 : 1);
@@ -521,7 +521,7 @@ function soWeakSpot() {
 function soHit(n, o = {}) {
   const B = SO.B, M = SO.me, P = SO.P, g = P.g || {};
   // 2.106: some bosses make hits miss (the Grey Veil's fog)
-  if (!o.dot && soD().miss?.(o)) { soNum('miss', 'miss'); soSnd('g_swish', B, { gap: 40, rate: 1.3, vol: .6 }); return 0; }
+  if (!o.dot && soD().miss?.(o)) { soNum('miss', 'miss'); soSnd('g_whiff', B, { gap: 40, vol: .9 }); return 0; }
   let mult = 1;
   const sk = o.sk; if (sk) mult *= 1 + (sk.k === 'spell' ? (g.sp || 0) + (P.cls === 'sage' ? .15 : 0) : (g.mv || 0) + (P.cls === 'striker' ? .15 : 0));
   let weak = !o.dot && (o.weakHit ?? soWeakSpot());
@@ -549,7 +549,8 @@ function soHit(n, o = {}) {
   SO.gol.flash = armour ? 0 : .12; if (weak && !armour) SO.gol.flinch = 1;
   soNum(n, armour ? 'arm' : weak ? 'weak' : crit ? 'crit' : '');
   if (weak && !armour && !SO.weakSeen) { SO.weakSeen = 1; soPop('💥 Weak point!', 'good'); }
-  if (!o.dot) soSnd(armour ? 'g_clang' : crit || weak ? 'g_crack' : 'g_clang', B, { gap: 30, vol: armour ? .55 : 1, rate: armour ? 1.3 : 1 });
+  // 2.109: a clean hit, a weak point or crit, and a glancing blow off armour each sound different
+  if (!o.dot) { if (armour) soSnd('g_deflect', B, { gap: 30 }); else { soSnd('g_hit', B, { gap: 30 }); if (crit || weak) soSnd('g_weak', B, { gap: 30 }); } }
   return n;
 }
 // 2.107: a melee hit landed: it fills your focus, chips its shell, and a heavy in an opening knocks it down
@@ -1023,7 +1024,7 @@ function soHurtBy(mv) {
   let n = P.max * mv.d * soHitK(mv) * (1 + soPhase() * .06) * (1 - Math.min(.5, (g.dr || 0) + (P.cls === 'guardian' ? .2 : 0)));
   const facing = Math.abs(soAng(Math.atan2(B.x - M.x, B.z - M.z) - M.face)) < 1.8;
   if (M.block && facing) {
-    if (SO.time - M.blockAt < SO_C.guard && M.perfGuard !== M.blockAt) { M.perfGuard = M.blockAt; M.emp = Math.max(M.emp, 2.5); SO.stats.guards++; soPop('🛡️ Perfect guard! +30% damage', 'good'); if (typeof sfx === 'function') sfx('clank', { gap: 40 }); M.act = { k: 'blockhit', done: {}, def: { dur: .3 } }; M.actT = 0; return false; }
+    if (SO.time - M.blockAt < SO_C.guard && M.perfGuard !== M.blockAt) { M.perfGuard = M.blockAt; M.emp = Math.max(M.emp, 2.5); SO.stats.guards++; soPop('🛡️ Perfect guard! +30% damage', 'good'); soSnd('g_pguard', M, { gap: 40 }); soSnd('g_crack', M, { gap: 40, vol: .5 }); M.act = { k: 'blockhit', done: {}, def: { dur: .3 } }; M.actT = 0; return false; }
     const heavy = mv.d >= .3; M.st -= n * (heavy ? 1.6 : 1.1); M.rest = SO_C.st.wait; n *= heavy ? .5 : .25;
     if (M.st <= 0) { M.st = 0; M.block = false; M.act = { k: 'stagger', done: {}, def: { dur: .9 } }; M.actT = 0; soPop('🛡️ Guard broken!', 'bad'); }
     else { M.act = { k: 'blockhit', done: {}, def: { dur: .3 } }; M.actT = 0; }
@@ -1032,8 +1033,8 @@ function soHurtBy(mv) {
   const sh = Math.min(P.shield || 0, n); P.shield = (P.shield || 0) - sh; n -= sh;
   P.hp = Math.max(0, P.hp - n); SO.hurtT = .35; soNum(n, 'me'); SO.stats.hurt++;
   M.combo = 0; M.comboT = 0;
-  if (M.block) { if (typeof sfx === 'function') sfx('clank', { gap: 60 }); }
-  else if (P.hp > 0) soGrunt(n / P.max); // 2.88: no more yell; a grunt that gets heavier with the damage (the fall has its own)
+  if (M.block) soSnd('g_block', M, { gap: 60 });
+  else if (P.hp > 0) { soSnd(n / P.max < .2 ? 'g_phit' : n / P.max < .42 ? 'g_phitm' : 'g_phith', M, { gap: 60 }); soGrunt(n / P.max); } // 2.109: a body blow under the grunt // 2.88: no more yell; a grunt that gets heavier with the damage (the fall has its own)
   soD().onHurt?.(mv, n);
   return true;
 }
