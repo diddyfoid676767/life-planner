@@ -36,6 +36,7 @@ const bwHd = l => ({ hd: l });
 const bwGo = (label, at) => ({ label, at });
 const bwPage = (v, set) => `data-bw="page" data-v="${v}"${set ? ` data-set='${esc(JSON.stringify(set))}'` : ''}`;
 function bwWhen(d) { const n = diffDays(today(), d); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 0 ? fmtDate(d) : n < 7 ? new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' }) : fmtDate(d); }
+const bwDaily = (h, t) => { const s = dyStreak(h, t); return bwRow(`<input type="checkbox" data-dy="tick" data-id="${h.id}" ${dyDone(h, t) ? 'checked' : ''} aria-label="Done today"> ${esc(h.text)}`, `${h.time ? fmtTime(h.time) + ' · ' : ''}🔥 ${s}`, dyDone(h, t) ? 'done' : ''); };
 const bwTodo = (x, t) => bwRow(`<input type="checkbox" data-toggle="todo" data-id="${x.id}" ${x.done ? 'checked' : ''} aria-label="Done"> ${esc(x.text)}`, x.done ? 'done' : x.due ? (x.due < t ? 'overdue' : bwWhen(x.due)) : '', x.done ? 'done' : x.due && x.due < t ? 'warn' : '');
 const bwDayName = d => { const n = diffDays(today(), d); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }); };
 const bwPlain = id => HX_PLAIN[id] || '';
@@ -52,13 +53,15 @@ const BW_DEF = {
         const due = D.todos.filter(x => (!x.done && x.due && x.due <= t) || (x.done && x.doneAt && String(x.doneAt).slice(0, 10) === t));
         const list = [];
         if (items.length) list.push(bwHd('On today'), ...items.sort((a, b) => (a.time || '99').localeCompare(b.time || '99')).map(e => bwRow(esc(e.title), e.time ? fmtTime(e.time) : e.tag || '', e.done || (e.time && e.time < nowT) ? 'done' : e === next ? 'gold' : '')));
+        const dys = typeof dyToday === 'function' ? dyToday(t) : [];
+        if (dys.length) list.push(bwHd(`🔁 Daily · ${dys.filter(h => dyDone(h, t)).length}/${dys.length}`), ...dys.map(h => bwDaily(h, t)));
         list.push(bwHd('To-dos for today'), ...due.map(x => bwTodo(x, t)));
         return {
           k: next ? (next.time ? 'Next up · ' + fmtTime(next.time) : 'Next up') : 'Today', v: next ? next.title : 'Nothing else booked today',
           go: D.focus ? bwGo('■ Stop and log', 'data-act="focusStop"') : bwGo('▶ Start studying', 'data-act="focusNew"'), hint: `${fmtMins(mins) || '0m'} of ${fmtMins(goal)} studied today`,
           acts: [['＋ Event', 'data-act="new" data-kind="event"'], ['＋ SAC or exam', 'data-act="new" data-kind="assessment"']],
           add: { kind: 'todoToday', ph: 'Add a to-do for today…' },
-          list: due.length || items.length ? list : [], empty: 'A clear day. Add a to-do below, or press Q anywhere.',
+          list: due.length || items.length || dys.length ? list : [], empty: 'A clear day. Add a to-do below, or press Q anywhere.',
         };
       }],
       ['cal', 'Calendar', () => {
@@ -67,6 +70,15 @@ const BW_DEF = {
         for (const e of wk.slice(0, 40)) { if (e.date !== last) { last = e.date; list.push(bwHd(bwDayName(e.date))); } list.push(bwRow(esc(e.title), e.time ? fmtTime(e.time) : e.tag || '', e.kind === 'assessment' ? 'warn' : '')); }
         return { k: 'The next two weeks', v: `${wk.length} event${wk.length === 1 ? '' : 's'}${sacs ? ` · ${sacs} SAC${sacs === 1 ? '' : 's'} this week` : ''}`, go: bwGo('＋ Add event', 'data-act="new" data-kind="event"'), hint: 'Lessons, SACs, training and your own events',
           acts: [['📅 Month view', bwPage('calendar')]], list, empty: 'Nothing booked in the next 14 days.' };
+      }],
+      ['daily', 'Daily', () => {
+        const t = today(), all = dyList(), on = dyToday(t), n = on.filter(h => dyDone(h, t)).length, off = all.filter(h => !dyOn(h, t));
+        const best = all.reduce((m, h) => Math.max(m, dyStreak(h, t)), 0);
+        return { k: 'Daily habits', v: !all.length ? 'Nothing repeating yet' : on.length ? (n === on.length ? 'All done today 🎉' : `${n} of ${on.length} done today`) : 'Nothing set for today',
+          hint: all.length ? `They start fresh each morning${best ? ` · best streak going: 🔥 ${best}` : ''}` : 'Habits that repeat every day, on weekdays or on days you pick',
+          acts: [['✎ Days, times and reminders', bwPage('today', { todoOpen: true, todoFilter: 'daily' })]],
+          add: { kind: 'daily', ph: 'Add a habit for every day…' },
+          list: [...on.map(h => bwDaily(h, t)), ...(off.length ? [bwHd('Not today'), ...off.map(h => bwRow(esc(h.text), esc(dyRepeatLabel(h)), 'done'))] : [])], empty: 'Add something you want to do every day, like stretching or reading.' };
       }],
       ['todo', 'To-dos', () => {
         const t = today(), open = D.todos.filter(x => !x.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || (+b.pri || 0) - (+a.pri || 0)), left = open.filter(x => x.due && x.due <= t).length;
@@ -210,6 +222,7 @@ document.addEventListener('submit', e => {
   const f = e.target.closest('[data-bwadd]'); if (!f) return;
   e.preventDefault();
   const text = f.text.value.trim(); if (!text) return;
+  if (f.dataset.bwadd === 'daily') { dyAdd(text); if (typeof sfx === 'function') try { sfx('pop'); } catch (x) { } setTimeout(() => document.querySelector('.bw-add input')?.focus(), 0); return; }
   const due = f.dataset.bwadd === 'todoToday' ? today() : '';
   D.todos.push({ id: uid(), text, due, done: false, notes: '', remind: due ? D.settings.remind.todo : [] });
   save(); render(); if (typeof sfx === 'function') try { sfx('pop'); } catch (x) { }

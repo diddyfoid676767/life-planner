@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.110.0', notes: [
+    { t: 'A Daily list for habits that repeat: every day, on weekdays or on days you pick. Tick them off and they start fresh the next morning', k: 'new' },
+    { t: 'Give a habit a time to get a reminder, and watch its 🔥 streak grow for every day in a row you do it', k: 'new' },
+    { t: 'Find it on the Notice Board (its own Daily tab and at the top of Today) and in the To-do card under 🔁 Daily', k: 'tweak' },
+  ] },
   { v: '2.109.0', notes: [
     { t: 'Boss fights have proper impact sounds: your hits land with a sword hit, weak points and crits crack, and blows glance off armour with a metal ping', k: 'new' },
     { t: 'You can hear when you swing and miss, when a boss attack misses you, and when you get hit: a body blow under your grunt that gets heavier with the damage', k: 'new' },

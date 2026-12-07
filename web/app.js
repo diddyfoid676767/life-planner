@@ -210,6 +210,7 @@ async function pullData(quiet) {
 function migrate(d) {
   const base = defaultData();
   for (const k of ['subjects', 'assessments', 'sessions', 'trainingEvents', 'workouts', 'events', 'todos', 'links', 'feeds']) if (!Array.isArray(d[k])) d[k] = [];
+  if (!Array.isArray(d.dailies)) d.dailies = []; // 2.110 the Daily list (daily.js)
   d.settings = Object.assign({}, base.settings, d.settings || {});
   d.settings.remind = Object.assign({}, base.settings.remind, d.settings.remind || {});
   d.fired = d.fired || {};
@@ -1330,6 +1331,7 @@ function checkReminders() {
     const label = e.kind === 'assessment' ? `${e.sub} ${e.tag}: ${e.title}` : e.title;
     pending.push([label, `${lead} · ${fmtDate(e.date)}`, `${e.kind}|${e.id}|${e.date}`]);
   }
+  if (typeof dyReminders === 'function') try { if (dyReminders(pending, now)) changed = true; } catch (e) { }
   if (pending.length > 3) notify(`${pending.length} reminders`, pending.map(p => `• ${p[0]} (${p[1]})`).join('\n'), 'batch');
   else for (const p of pending) notify(...p);
   // forget fired reminders older than 60 days
