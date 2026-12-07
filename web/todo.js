@@ -50,7 +50,7 @@ function todoRow(x) {
 }
 
 // The to-do card on Today. It opens in place: add box, filters and in-row edit.
-const TODO_FILTERS = [['all', 'All'], ['today', 'Today'], ['week', '7 days'], ['nodate', 'No date'], ['high', 'High'], ['done', 'Done'], ['ev', 'Events']];
+const TODO_FILTERS = [['all', 'All'], ['daily', '🔁 Daily'], ['today', 'Today'], ['week', '7 days'], ['nodate', 'No date'], ['high', 'High'], ['done', 'Done'], ['ev', 'Events']];
 function todoTodayCard(overdueHtml) {
   const t = today(), open = D.todos.filter(x => !x.done), isOpen = !!ui.todoOpen;
   const due = open.filter(x => x.due && x.due <= t).sort((a, b) => a.due.localeCompare(b.due) || (+b.pri || 0) - (+a.pri || 0));
@@ -58,7 +58,7 @@ function todoTodayCard(overdueHtml) {
   if (!isOpen) {
     return `<div class="card ttasks">${head}
     <form class="row" data-form="quickTodo" style="margin-bottom:8px"><input type="text" name="text" placeholder="＋ Add a task and press Enter" style="flex:1" maxlength="300"><input type="date" name="due" style="width:auto" title="Due date (optional)"></form>
-    <div class="tscroll">${due.length ? `<div class="tg-head">Due today or overdue <span>${due.length}</span></div><ul class="todo-list compact">${due.slice(0, 8).map(todoRow).join('')}</ul>${due.length > 8 ? `<button class="btn small" data-todo="open">+${due.length - 8} more</button>` : ''}`
+    <div class="tscroll">${typeof dyTodayBlock === 'function' ? dyTodayBlock() : ''}${due.length ? `<div class="tg-head">Due today or overdue <span>${due.length}</span></div><ul class="todo-list compact">${due.slice(0, 8).map(todoRow).join('')}</ul>${due.length > 8 ? `<button class="btn small" data-todo="open">+${due.length - 8} more</button>` : ''}`
       : `<div class="empty">Nothing due today.${open.length ? ` <a href="#" data-todo="open">See all ${open.length} tasks</a>` : ' 🎉'}</div>`}
     ${overdueHtml || ''}</div></div>`;
   }
@@ -68,13 +68,13 @@ function todoTodayCard(overdueHtml) {
   const opts = (arr, v) => arr.map(o => { const [val, lab] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(lab)}</option>`; }).join('');
   return `<div class="card ttasks tall">${head}
     <div class="catchips">${TODO_FILTERS.map(([k, l]) => `<button class="cchip ${f === k ? 'on' : ''}" data-todo="filter" data-v="${k}">${l}</button>`).join('')}<input type="text" id="todoQ" placeholder="Search" value="${esc(ui.todoQ || '')}" data-todo-search style="max-width:130px;margin-left:auto"></div>
-    ${f === 'ev' ? `<div class="tscroll">${eventsListHtml('up')}</div>` : `<form class="todo-add" data-form="todoAdd">
+    ${f === 'ev' ? `<div class="tscroll">${eventsListHtml('up')}</div>` : f === 'daily' ? dyManageHtml() : `<form class="todo-add" data-form="todoAdd">
       <input type="text" name="text" placeholder="＋ Add a task and press Enter" maxlength="300" autocomplete="off">
       <input type="date" name="due" title="Due date (optional)" value="${f === 'today' ? t : ''}">
       <select name="list" title="List"><option value="">No list</option>${opts(todoLists(), ui.todoLastList || '')}</select>
       <select name="pri" title="Priority">${opts(TODO_PRI.map(([v, l]) => [v, l === 'None' ? 'Priority' : l]), f === 'high' ? '3' : '0')}</select>
       <button class="btn primary">Add</button></form>
-    <div class="tscroll">${list.length ? `<ul class="todo-list">${list.map(todoRow).join('')}</ul>` : `<div class="empty">${q ? 'No tasks match that search.' : f === 'done' ? 'Nothing completed yet.' : 'No open tasks here. 🎉'}</div>`}
+    <div class="tscroll">${(f === 'all' || f === 'today') && typeof dyTodayBlock === 'function' ? dyTodayBlock() : ''}${list.length ? `${f === 'all' || f === 'today' ? '<div class="tg-head">Tasks</div>' : ''}<ul class="todo-list">${list.map(todoRow).join('')}</ul>` : `<div class="empty">${q ? 'No tasks match that search.' : f === 'done' ? 'Nothing completed yet.' : 'No open tasks here. 🎉'}</div>`}
     ${f === 'done' && list.length ? '<button class="btn small" data-act="clearDone" style="margin-top:10px">Clear completed</button>' : ''}${f === 'all' || f === 'today' ? overdueHtml || '' : ''}</div>`}</div>`;
 }
 
@@ -82,7 +82,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-todo]'); if (!b) return;
   e.preventDefault();
   const a = b.dataset.todo;
-  if (a === 'filter') { ui.todoFilter = b.dataset.v; render(); }
+  if (a === 'filter') { ui.todoFilter = b.dataset.v; ui.todoOpen = true; render(); }
   if (a === 'open') { ui.todoOpen = !ui.todoOpen; ui.todoEdit = null; render(); }
   if (a === 'edit') { ui.todoEdit = b.dataset.id; ui.todoOpen = ui.todoOpen; render(); setTimeout(() => document.querySelector('.todo-edit input[name=text]')?.focus(), 0); }
   if (a === 'cancel') { ui.todoEdit = null; render(); }

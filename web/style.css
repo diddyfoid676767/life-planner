@@ -4474,3 +4474,21 @@ body.trk-on .ishud.is-bl { left: calc(var(--trk-w, 0px) + 12px); }
 .isbub.pzpt { font-size: .68rem; }
 .isbub.pzpt.off { opacity: .6; }
 .ishud.is-tc.pzhp, body.world-on #world .isfull .ishud.is-tc.pzhp { top: 66px; }
+/* 2.110 the Daily list (daily.js) */
+.dy-item { align-items: center; }
+.dy-item input[type=checkbox] { margin-top: 0; }
+.dy-streak { font-size: .8rem; font-weight: 800; color: var(--muted); white-space: nowrap; opacity: .6; }
+.dy-streak.on { color: #f59f00; opacity: 1; }
+.dy-list { margin-bottom: 10px; }
+.tg-head .dy-manage { margin-left: auto; font-weight: 700; text-transform: none; letter-spacing: 0; font-size: .78rem; }
+.tg-head .dy-all { color: #40c057; text-transform: none; letter-spacing: 0; }
+.dy-empty { margin: 2px 0 10px; }
+.dy-days { display: inline-flex; gap: 3px; align-items: center; }
+.dy-day { position: relative; cursor: pointer; }
+.dy-day input { position: absolute; opacity: 0; pointer-events: none; }
+.dy-day span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line, rgba(127,127,127,.3)); font-size: .75rem; font-weight: 800; color: var(--muted); }
+.dy-day input:checked + span { background: #f59f00; border-color: #f59f00; color: #fff; }
+.dy-day input:focus-visible + span { outline: 2px solid var(--accent); }
+.dy-form input[type=time] { width: auto; }
+.ttasks .dy-form .dy-days { flex: 1 1 100%; }
+.dy-help { margin: 0 0 8px; }
