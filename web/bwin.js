@@ -21,6 +21,8 @@ function bwOpen(id, tab) {
   id = BW_ALIAS[id] || id;
   if (id === 'market') { if (typeof hxOpen === 'function') hxOpen('shop'); return; }
   if (!BW_NAME[id]) return;
+  // 2.113: the Hall is one full-screen page now (profile.js), not a window
+  if (id === 'hall') { if (typeof shellRing === 'function') shellRing(false); ui.bw = null; const sec = { tal: 'tal', gear: 'gear', forge: 'gear', look: 'looks' }[tab]; if (sec && typeof hallGo === 'function') { hallGo(sec); return; } view = 'profile'; window.scrollTo(0, 0); render(); return; }
   if ((ui.isTab || 'personal') !== 'personal' && view === 'islands') ui.isTab = 'personal';
   const same = view === 'bw' && ui.bw?.id === id;
   if (id === 'workshop' && typeof WK === 'object' && WK.on && typeof wkToggle === 'function') wkToggle(false);
@@ -162,22 +164,6 @@ const BW_DEF = {
       }],
     ],
     dots: [['Friends and chats page', bwPage('friends')], ['The full leaderboard', bwPage('board')], ['Invite friends', bwPage('friends')]],
-  }),
-  hall: () => ({
-    tabs: [
-      ['me', 'Character', () => {
-        const L = solisLevel(), c = bwTry(() => cdClassInfo(), null), w = cdWallet();
-        return { k: `Level ${L.n}${c ? ' ' + c.n : ''}`, v: L.max ? 'Top level' : `${L.into.toLocaleString()} / ${L.need.toLocaleString()} XP`, go: bwGo('✎ Customise', bwPage('profile', { youTab: 'me', youLook: true })), hint: c ? c.title : 'Pick a class at level 8',
-          acts: [['📊 Records', bwPage('profile', { youTab: 'rec' })], ['📈 Stats and grades', bwPage('profile', { youTab: 'stats' })]],
-          list: [bwRow('✦ Lumen <small class="bw-pl">coins</small>', w.lumen.toLocaleString(), 'gold'), bwRow('🔥 Ember <small class="bw-pl">gems</small>', w.ember.toLocaleString(), 'gold'), bwRow('⚡ Study streak', studyStreak() + ' days')], empty: '' };
-      }],
-      ['gear', 'Gear', () => {
-        const st = ftState(), wr = st.wear || {}, eq = FT_GEAR_SLOTS.map(([k, n, e]) => [n, e, st.gear.find(g => g.id === wr[k])]), n = eq.filter(x => x[2]).length;
-        return { k: 'Equipped', v: `${n} of ${FT_GEAR_SLOTS.length} slots`, go: bwGo('⚔ Change gear', bwPage('profile', { youTab: 'me', youLook: false })), hint: 'Gear drops from boss fights',
-          list: eq.map(([sn, e, g]) => bwRow(`${g ? g.e : e} ${sn}`, g ? esc(g.n) : 'empty', g ? '' : 'done')), empty: '' };
-      }],
-    ],
-    dots: [['Your character page', bwPage('profile', { youTab: 'me' })], ['Account', bwPage('profile', { youTab: 'acct' })], ['Send feedback', 'data-act="feedback"']],
   }),
   // 2.84: the Workshop holds every building and editing tool (workshop.js draws the tiles)
   workshop: () => ({ tabs: [['ws', 'Workshop', () => typeof wsTab === 'function' ? wsTab() : { k: 'Workshop', v: '', list: [] }]], dots: [] }),

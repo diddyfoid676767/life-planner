@@ -1,24 +1,18 @@
 'use strict';
-/* You (2.57, round 3 part B; 2.59 full-screen Character). Four tabs:
-   - Character: a full-screen stage like Islands. Your big 3D avatar in the
-     middle, your 6 gear slots down the left (click one to see, preview and wear
-     gear), your stats and build (spells, moves, class skills) down the right,
-     and the cosmetics drawer (Customise, Shop) under the avatar. Class and
-     battles sit below the stage.
-   - Records: one search bar to log a PR, your bests, recent PRs and your SAC
-     scores, all on one page.
-   - Stats: season, grades, study split and what builds your Body.
-   - Account: name, jersey, badges, account and feedback.
-   Settings sits behind the gear button. */
+/* The Hall (2.113): your character on one full-screen page. Your 3D knight on the left; on the
+   right one scrolling column of sections: Gear (with forging), Stats, Talents, Spells & moves,
+   Looks (cosmetics and the weekly shop), Class, then Records & scores, Season & grades and Account,
+   which start folded. A bar along the top jumps to any section. It replaced the small Hall window
+   and the old four-tab You page. Settings sits behind the gear button. */
 
 const PF = {};
 const PF_CATS = [['look', '🪞 Look like me'], ['shop', '🛒 Shop'], ['hair', '💇 Hair'], ['hairCol', '🎨 Hair colour'], ['face', '😀 Face'], ['hat', '🧢 Headwear'], ['eyes', '🕶️ Eyewear'], ['kit', '👕 Kit'], ['shoes', '👟 Shoes'], ['extra', '✨ Extras'], ['pet', '🐶 Pet'], ['bg', '🌄 Background'], ['skin', 'Skin tone']];
 const YOU_LEFT = ['head', 'chest', 'hand'], YOU_RIGHT = ['legs', 'feet', 'charm'];
 function pfSpec() {
-  const av = myAv(), tryId = ui.pfTry && cos(ui.pfTry), cat = ui.pfCat || 'look';
+  const av = myAv(), tryId = ui.pfTry && cos(ui.pfTry), cat = ui.pfCat || 'shop';
   const s = { ...avatarSpec(av) };
   if (tryId) { s[tryId.cat] = tryId.id; if (tryId.cat === 'kit') s.kitC = tryId.c || s.kitC; }
-  if (ui.youLook && cat === 'look') { s.hat = 'hat_none'; s.eyes = 'eye_none'; }
+  if (cat === 'look' && hallIsOpen('looks')) { s.hat = 'hat_none'; s.eyes = 'eye_none'; } // so you can see your face while you change it
   return s;
 }
 // what's worn, with the piece you're previewing swapped in
@@ -33,36 +27,11 @@ function youSlot(k) {
   return `<button type="button" class="ygslot ${p ? 'on' : ''} ${tr ? 'trying' : ''} ${ui.gearSlot === k ? 'open' : ''}" data-pf="slot" data-v="${k}" ${p ? `style="--rc:${ftRar(p.r)[3]}"` : ''} title="${p ? esc(ftBuffText(ftForged(p))) : `No ${n.toLowerCase()} gear on`}">
     <span class="yge">${p ? p.e : e}</span><span class="ygt"><small>${n}${tr ? ' · preview' : ''}</small><b>${p ? esc(p.n) : 'Empty'}</b>${S ? `<em>${S.e} ${S.n}</em>` : have ? `<em>${have} in bag</em>` : ''}</span></button>`;
 }
-// the stats, alongside the avatar
-function youStatsPanel() {
-  const ch = cdChar(), st = ftState(), wear = youWear();
-  const g = ftGearBuffs(st, wear), hp = ftMaxHp(ch.all, g);
-  const base = ui.gearTry ? ftGearBuffs(st) : null, hp0 = base ? ftMaxHp(ch.all, base) : hp;
-  const diff = base ? Object.keys({ ...g, ...base }).filter(k => k !== 'hp' && Math.abs((g[k] || 0) - (base[k] || 0)) > .001).map(k => { const d = (g[k] || 0) - (base[k] || 0); return `<span class="${d > 0 ? 'up' : 'down'}">${FT_BUFF[k][1]} ${d > 0 ? '+' : '−'}${k === 'rg' ? Math.abs(Math.round(d)) : Math.round(Math.abs(d) * 100) + '%'}</span>`; }) : [];
-  const bars = (stats, vals) => stats.map(([k, n, c]) => `<div class="ysb"><span>${n}</span><div class="cdtrack"><i style="width:${vals[k]}%;background:${c}"></i></div><b>${vals[k]}</b></div>`).join('');
-  return `<div class="ystats">
-    <div class="yovr"><div><small>OVERALL</small><b>${ch.ovr}</b></div><div><small>🧠 MIND</small><b>${ch.mind}</b></div><div><small>💪 BODY</small><b>${ch.body}</b></div></div>
-    <div class="ysbars"><div>${bars(MIND_STATS, ch.m)}</div><div>${bars(BODY_STATS, ch.b)}</div></div>
-    <div class="yfight"><span>❤️ <b>${hp}</b> health${hp !== hp0 ? ` <span class="${hp > hp0 ? 'up' : 'down'}">(${hp > hp0 ? '+' : ''}${hp - hp0})</span>` : ''}</span>${Object.entries(g).filter(([k]) => k !== 'hp').map(([k, v]) => `<span>${FT_BUFF[k][1]} ${FT_BUFF[k][2](Math.round(v * 100) / 100)}</span>`).join('')}</div>
-    ${diff.length ? `<div class="ydiff">If you wear it: ${diff.join(' ')}</div>` : ''}
-  </div>`;
-}
 // set bonuses under the equipment slots
 function youSets() {
   const st = ftState(), sets = ftSets(st, youWear());
   return sets.length ? `<div class="ysets">${sets.map(({ S, n }) => `<div class="${n >= 3 ? 'live' : ''}" title="3 pieces: ${esc(ftBuffText(S.b3))} · 5 pieces: ${esc(ftBuffText(S.b5))}">${S.e} <b>${S.n} set</b> ${n}/${S.pcs.length >= 6 ? 6 : 5}<small>${n >= 5 ? ftBuffText({ ...S.b3, ...Object.fromEntries(Object.entries(S.b5).map(([k, v]) => [k, v + (S.b3[k] || 0)])) }) : n >= 3 ? `${ftBuffText(S.b3)} · 5 for more` : `wear 3 for ${ftBuffText(S.b3)}`}</small></div>`).join('')}</div>`
     : '<p class="ynote">Wear 3 matching pieces (Scholar, Ironclad or Athlete) for a set bonus.</p>';
-}
-// your build, beside the avatar: spells, moves and class skills (the shop opens over the stage)
-function youBuild() {
-  const st = ftState(), cls = cdClass(), csk = typeof ftClassSkills === 'function' ? ftClassSkills(cls) : [];
-  const slot = (k, i) => { const id = st.eq[k][i], sk = id && ftSkill(id); return `<button type="button" class="ybslot" data-ft="unequip" data-k="${k}" data-i="${i}" title="${sk ? esc(sk.d) + ' (click to take off)' : 'Empty: pick one in Spells & moves'}">${sk ? `<span>${sk.e}</span><b>${esc(sk.n)}</b><small>${CD_STAT[sk.st][1]}</small>` : `<span class="muted">+</span><small>Empty</small>`}</button>`; };
-  return `<div class="ybuild">
-    <div class="ylbl">🧠 Spells</div><div class="ybrow">${[0, 1, 2].map(i => slot('spell', i)).join('')}</div>
-    <div class="ylbl">💪 Moves</div><div class="ybrow">${[0, 1, 2].map(i => slot('move', i)).join('')}</div>
-    <div class="ylbl">Class skills</div><div class="ybrow">${csk.length ? csk.map(sk => `<div class="ybslot cl" title="${esc(sk.d)}"><span>${sk.e}</span><b>${esc(sk.n)}</b><small>${sk.k === 'spell' ? 'Spell' : 'Move'}</small></div>`).join('') : `<p class="ynote">${solisHas(CD_CLASS_LV) ? 'Choose your class to get its two skills.' : `Classes unlock at level ${CD_CLASS_LV}.`}</p>`}</div>
-    <button class="btn small ywide" data-pf="panel" data-v="build">⚔️ Spells &amp; moves shop</button>
-  </div>`;
 }
 // what the 3D avatar shows: your look, cosmetics, and the gear you wear (where no cosmetic covers it)
 function youAvData(spec) {
@@ -70,61 +39,6 @@ function youAvData(spec) {
   if (!D.settings.avHideGear || ui.gearTry) for (const id of Object.values(wear)) { const p = st.gear.find(x => x.id === id); if (p && (!D.settings.avHideGear || p.id === ui.gearTry)) { const b = ftGearBase(p); if (b) gear[b] = ftRar(p.r)[3]; } }
   const tryP = ui.gearTry && st.gear.find(x => x.id === ui.gearTry);
   return { spec, gear, cls: cls ? cls.col : '', force: tryP ? ftGearBase(tryP) : '' };
-}
-const YOU_TABS = [['me', '🜂 Character'], ['rec', '🏆 Records'], ['stats', '📊 Stats'], ['acct', '👤 Account']];
-const youSwitch = tab => `<div class="isswitch youswitch">${YOU_TABS.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-pf="tab" data-v="${k}">${l}</button>`).join('')}</div>`;
-// 2.59 the Character tab: a full-screen stage like Islands. The big 3D avatar in
-// the middle, equipment down the left, your build and stats down the right, and
-// the cosmetics drawer tucked under the avatar.
-function youHero() {
-  const spec = pfSpec(), SL = solisLevel(), cls = cdClassInfo(), st = ftState(), w = cdWallet(), cat = ui.pfCat || 'look';
-  const av = JSON.stringify(youAvData(spec)).replace(/"/g, '&quot;');
-  const tryP = ui.gearTry && st.gear.find(x => x.id === ui.gearTry), user = acct.signedIn ? `${atU(acct.username)}` : '';
-  const sky = BG_CSS[spec.bg] || `radial-gradient(ellipse at 50% 38%, ${cls ? cls.col + '55' : '#4a5296'}, #1b1f38 55%, #0d0f1f)`;
-  const tryBar = tryP ? `<div class="ytry"><span>Previewing <b>${tryP.e} ${esc(tryP.n)}</b></span><button class="btn small primary" data-ft="wear" data-id="${tryP.id}">Wear it</button><button class="btn small" data-ft="try" data-id="${tryP.id}">Cancel</button></div>`
-    : ui.pfTry ? `<div class="ytry"><span>Trying on <b>${esc(cos(ui.pfTry)?.name || '')}</b></span>${pfBuyBtn(cos(ui.pfTry))}<button class="btn small" data-pf="untry">Take off</button></div>` : '';
-  let panel = '';
-  if (ui.youPanel === 'build' && typeof ftBuildHtml === 'function') panel = `<div class="ispanel-bg" data-pf="panel" data-v=""></div><div class="ispanel ypanelbig"><div class="ispanel-h"><h3>⚔️ Spells &amp; moves</h3><button class="isx" data-pf="panel" data-v="" title="Close">✕</button></div><div class="ispanel-b">${ftBuildHtml(true)}</div></div>`;
-  return `<div class="youfull ${ui.youLook ? 'look' : ''} ${ui.gearSlot ? 'gearopen' : ''}" id="youfull" style="--ysky:${sky}">
-    <div class="ystage pfstage">
-      <div class="av3host" id="av3host" data-av="${av}"></div>
-      <div class="pf2d on">${avatarFull(spec, { size: 300, cls: 'idle' })}${petHtml(spec.pet, 60)}</div>
-    </div>
-    <div class="ishud is-tl"><div class="islvl"><b>${SL.n}</b><div><span>${esc(D.settings.name || 'You')}${typeof badgeTags === 'function' ? badgeTags(myBadges) : ''}${typeof hiMyRoles === 'function' && typeof HI === 'object' && HI.doc ? hiMyRoles().map(r => ` <span class="tag hirtag" title="House role this term">${r.e} ${r.n}</span>`).join('') : ''}${user ? `<small>${user}</small>` : ''}</span>${cls ? `<em style="color:${cls.col}">${cls.e} ${cls.n} · ${esc(cls.title)}</em>` : ''}<i style="width:${SL.max ? 100 : Math.max(2, Math.round(SL.into / SL.need * 100))}%"></i><small>${SL.max ? 'Max level' : `Level ${SL.n} · ${SL.into.toLocaleString()} / ${SL.need.toLocaleString()} XP`} · 🔥 ${studyStreak()}-day streak</small></div></div></div>
-    <div class="ishud is-tc">${youSwitch('me')}</div>
-    <div class="ishud is-tr"><span class="ychip big cd-l" title="Lumen, from study">${LUMEN} <b>${w.lumen.toLocaleString()}</b></span><span class="ychip big cd-e" title="Ember, from training">${EMBER} <b>${w.ember.toLocaleString()}</b></span><button class="ychip big ygear" data-act="goto" data-v="settings" title="Settings">⚙</button></div>
-    <div class="ypanel yleft"><div class="yph"><b>🛡️ Equipment</b><button class="ylink" data-pf="slot" data-v="all">All gear</button></div>
-      <div class="yslots">${[...YOU_LEFT, ...YOU_RIGHT].map(youSlot).join('')}</div>${youSets()}
-      <label class="ynote ytoggle"><input type="checkbox" data-pf="hidegear" ${D.settings.avHideGear ? 'checked' : ''}> Hide gear on my avatar</label></div>
-    <div class="ypanel yright"><div class="yph"><b>⚔️ Character build</b></div>${youStatsPanel()}${youBuild()}</div>
-    ${youGearDrawer()}
-    <div class="ybottom">${tryBar}
-      <div class="ybtns"><button class="isbtn ${ui.youLook && cat !== 'shop' ? 'on' : ''}" data-pf="look">🪞<span>Customise</span></button><button class="isbtn ${ui.youLook && cat === 'shop' ? 'on' : ''}" data-pf="shop">🛒<span>Shop</span></button></div>
-      <span class="pfhint">Drag to turn · double-click to spin</span></div>
-    ${ui.youLook ? youLookDrawer(spec) : ''}
-    ${panel}
-  </div>`;
-}
-// the cosmetics drawer under the avatar
-function youLookDrawer(spec) {
-  const av = myAv(), cat = ui.pfCat || 'look';
-  return `<div class="ylook"><div class="ylook-h"><div class="pfcats">${PF_CATS.map(([k, l]) => `<button class="${cat === k ? 'on' : ''}" data-pf="cat" data-v="${k}">${l}</button>`).join('')}</div><button class="isx" data-pf="lookclose" title="Close">✕</button></div>
-    <div class="pfopts" data-ks="pf-${cat}">${cat === 'look' ? lookEditor() : pfGrid(cat, av, spec)}</div></div>`;
-}
-// the gear you have for one slot (or all of it), with preview and wear
-function youGearDrawer() {
-  const k = ui.gearSlot; if (!k) return '';
-  const st = ftState(), lvN = solisLevel().n, name = k === 'all' ? 'All gear' : FT_GEAR_SLOTS.find(s => s[0] === k)[1];
-  const list = st.gear.filter(p => k === 'all' || p.slot === k).sort((a, b) => FT_RAR.findIndex(x => x[0] === b.r) - FT_RAR.findIndex(x => x[0] === a.r));
-  const rows = list.map(p => {
-    const on = st.wear[p.slot] === p.id, gl = ftGearLv(p), R = ftRar(p.r), S = ftSetOf(p), tr = ui.gearTry === p.id;
-    if (!on && lvN < gl) return `<div class="ygrow locked"><span class="ftgear" style="--rc:${R[3]}">${p.e} ${R[1]} ${FT_GEAR_SLOTS.find(s => s[0] === p.slot)[1].toLowerCase()} piece</span><span class="muted small-text">buffs hidden</span><span class="tag">🔒 Level ${gl}</span><button class="iconbtn" data-ft="scrap" data-id="${p.id}" title="Scrap for ${ftScrap(p)} ${LUMEN} and ${EMBER}">♻️</button></div>`;
-    return `<div class="ygrow ${tr ? 'trying' : ''}">${ftGearChip(p)}${S ? `<span class="tag">${S.e} ${S.n}</span>` : ''}${k === 'all' ? `<small class="muted">${FT_GEAR_SLOTS.find(s => s[0] === p.slot)[1]}</small>` : ''}<span style="flex:1"></span>
-      ${on ? `<span class="tag green">Wearing</span><button class="btn small" data-ft="unwear" data-k="${p.slot}">Take off</button>` : `<button class="btn small ${tr ? 'on' : ''}" data-ft="try" data-id="${p.id}">${tr ? 'Stop preview' : '👁 Preview'}</button><button class="btn small primary" data-ft="wear" data-id="${p.id}">Wear</button><button class="iconbtn" data-ft="scrap" data-id="${p.id}" title="Scrap for ${ftScrap(p)} ${LUMEN} and ${EMBER}">♻️</button>`}</div>`;
-  }).join('');
-  return `<div class="ypop ygdrawer"><div class="yph"><b>🛡️ ${name}</b><span style="flex:1"></span>${k !== 'all' ? '<button class="ylink" data-pf="slot" data-v="all">All gear</button>' : ''}<button class="isx" data-pf="slot" data-v="" title="Close">✕</button></div>
-    <div class="ypop-b">${rows || `<p class="ynote">No ${k === 'all' ? '' : name.toLowerCase() + ' '}gear yet. Gear drops from Warband fights, spars and duels.</p>`}
-    <p class="ynote">Sets: ${FT_SETS.map(S => `${S.e} <b>${S.n}</b> (${S.pcs.join(', ')}): 3 pieces ${ftBuffText(S.b3)}, 5 pieces also ${ftBuffText(S.b5)}`).join(' · ')}</p></div></div>`;
 }
 function youClassCard() {
   const st = cdState(), cls = cdClassInfo(), SL = solisLevel(), need = solisLvXp(CD_CLASS_LV);
@@ -143,24 +57,164 @@ function youRecords() {
     <div class="stack">${C.scores}</div></div>
     ${recordsHtml().replace(/<h2 style="margin:18px 0 10px">.*<\/h2>/, '')}`;
 }
-function viewProfile() {
-  const tab = ['me', 'rec', 'stats', 'acct'].includes(ui.youTab) ? ui.youTab : 'me';
-  if (tab === 'me' && !ui.clsSeen && !ui.clsPick && !cdClass() && solisHas(CD_CLASS_LV)) { ui.clsPick = true; ui.clsSel = cdState().cls || ''; setTimeout(clsPickerDraw, 0); }
-  if (tab === 'me') return `${youHero()}<div class="youbelow">${youClassCard()}${typeof ftBattlesHtml === 'function' ? ftBattlesHtml() : ''}</div>`;
-  let body;
-  if (tab === 'rec') body = youRecords();
-  else if (tab === 'stats') body = `<div class="friends-main"><div class="stack">${typeof seasonCard === 'function' ? seasonCard() : ''}${cdParts().stats}</div>
-      <div class="stack">${typeof gradeCard === 'function' ? gradeCard() : ''}${typeof studyPieCard === 'function' ? studyPieCard() : ''}</div></div>`;
-  else body = `<div class="friends-main"><div class="stack"><div class="card"><h2>About you</h2>
-        <div class="frow"><div class="field"><label>Display name</label><input type="text" data-setting="name" value="${esc(D.settings.name || '')}" maxlength="30" placeholder="What friends see"></div>
-          <div class="field"><label>Jersey number</label><input type="number" min="0" max="99" data-setting="jerseyNo" value="${esc(D.settings.jerseyNo ?? 11)}" style="width:90px"></div></div>
-        ${acct.signedIn ? '<p class="muted small-text">Every jersey number can only be worn by one player. First come, first served.</p>' : acct.configured && !ONLINE ? '<p><a href="#" data-pf="login">Log in to show friends</a></p>' : ''}
-        ${typeof myBadges !== 'undefined' && myBadges.length ? `<div class="pfbadges">${myBadges.filter(b => BADGES[b]).map(b => `<div class="pfbadge ${b}"><span>${BADGES[b][0]}</span><div><b>${BADGES[b][1]}</b><small>${esc(BADGES[b][2])}</small></div></div>`).join('')}</div>` : ''}
-        <div class="row" style="margin-top:12px"><button class="btn" data-act="feedback">💬 Send feedback</button><button class="btn" data-act="goto" data-v="settings">⚙ All settings</button>${ONLINE ? '' : '<button class="btn" data-act="checkUpdateNow">Check for updates</button>'}</div></div></div>
-      <div class="stack">${accountCard()}</div></div>`;
-  // 2.60: the tab bar sits exactly where it does on the Character stage, so it doesn't jump when you switch
-  return `<div class="youtabs">${youSwitch(tab)}<button class="ychip big ygear youtgear" data-act="goto" data-v="settings" title="Settings">⚙</button></div>${body}`;
+// ---------- 2.113 the Hall: one big page for your character ----------
+/* Eli: "the You / Hall thing should be one page where you can do everything, and simpler".
+   Before, the Hall was a small window (Character, Talents, Gear, Forge) that sent you on to the You
+   page (Character, Records, Stats, Account). Now the Hall IS that page, full screen: your knight
+   stands on the left, and everything else is one scrolling column of plain sections on the right,
+   with a bar along the top to jump to any of them. The everyday sections are open; Records, Grades
+   and Account start folded. Folding or opening a section is remembered while Solis is open. */
+const HALL_SECS = [['gear', '🛡️', 'Gear'], ['stats', '📊', 'Stats'], ['tal', '🌟', 'Talents'], ['skills', '⚔️', 'Spells & moves', 'Spells'], ['looks', '🪞', 'Looks'], ['class', '🎭', 'Class'], ['rec', '🏆', 'Records & scores', 'Records'], ['grades', '📈', 'Season & grades', 'Grades'], ['acct', '👤', 'Account']];
+const HALL_FOLDED = ['rec', 'grades', 'acct'];
+const hallIsOpen = id => { const o = (ui.hallSec || {})[id]; return o == null ? !HALL_FOLDED.includes(id) : !!o; };
+// open a section and scroll to it (after the next render)
+function hallGo(id) {
+  ui.hallSec = { ...(ui.hallSec || {}), [id]: 1 }; ui.hallGo = id;
+  if (view !== 'profile') { view = 'profile'; window.scrollTo(0, 0); }
+  render();
 }
+function hallScroll() {
+  const id = ui.hallGo; if (!id) return; ui.hallGo = '';
+  requestAnimationFrame(() => { const el = document.getElementById('hsec-' + id), col = document.querySelector('.hall-r'); if (el && col) col.scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' }); });
+}
+function hallSec(id, sum, body, cls = '') {
+  const [, e, n] = HALL_SECS.find(x => x[0] === id), open = hallIsOpen(id);
+  return `<section class="hsec ${open ? 'open' : ''} ${cls}" id="hsec-${id}">
+    <button type="button" class="hsec-h" data-pf="sec" data-v="${id}" aria-expanded="${open}"><span class="hsec-e">${e}</span><b>${n}</b><small>${sum || ''}</small><i class="hsec-chev">${open ? '▾' : '▸'}</i></button>
+    ${open ? `<div class="hsec-b">${body()}</div>` : ''}</section>`;
+}
+// what's waiting for you: shown as bright chips in the header
+function hallTodo() {
+  const out = [], pts = typeof knPoints === 'function' ? knPoints() : 0;
+  if (pts) out.push(['tal', `🌟 ${pts} talent point${pts === 1 ? '' : 's'} to spend`]);
+  if (!cdClassInfo() && solisHas(CD_CLASS_LV)) out.push(['class', '🎭 Choose your class']);
+  const st = ftState(), lv = solisLevel().n, free = FT_GEAR_SLOTS.filter(([k]) => !st.wear[k] && st.gear.some(p => p.slot === k && lv >= ftGearLv(p))).length;
+  if (free) out.push(['gear', `🛡️ ${free} empty slot${free === 1 ? '' : 's'} you have gear for`]);
+  const sp = FT_SPELLS - st.eq.spell.length, mv = FT_MOVES - st.eq.move.length, spare = st.own.filter(id => { const s = ftSkill(id); return s && !st.eq[s.k].includes(id) && (s.k === 'spell' ? sp : mv) > 0; }).length;
+  if (spare) out.push(['skills', `⚔️ ${spare} spell${spare === 1 ? '' : 's'} or move${spare === 1 ? '' : 's'} not equipped`]);
+  return out;
+}
+// the stats: overall, Mind and Body bars (with what training added), and what you bring to a fight
+function hallStats() {
+  const ch = cdChar(), st = ftState(), wear = youWear(), tr = typeof knTrain === 'function' ? knTrain() : {};
+  const g = ftGearBuffs(st, wear), hp = ftMaxHp(ch.all, g);
+  const base = ui.gearTry ? ftGearBuffs(st) : null, hp0 = base ? ftMaxHp(ch.all, base) : hp;
+  const txt = b => typeof knBuffTxt === 'function' ? knBuffTxt(b) : ftBuffText(b);
+  const diff = base ? Object.keys({ ...g, ...base }).filter(k => k !== 'hp' && Math.abs((g[k] || 0) - (base[k] || 0)) > .001).map(k => { const d = (g[k] || 0) - (base[k] || 0); return `<span class="${d > 0 ? 'up' : 'down'}">${esc(txt({ [k]: Math.abs(d) })).replace('+', d > 0 ? '+' : '−')}</span>`; }) : [];
+  const bars = stats => stats.map(([k, n, c]) => { const v = ch.m[k] ?? ch.b[k], t = tr[k]; return `<div class="hbar" title="${t ? `Training this term: +${t.n} (${fmtMins(t.mins) || '0m'} of matching study or workouts${t.n < 5 ? `, ${Math.round(t.next * 100)}% to the next +1` : ', the most it can add'})` : ''}"><span>${n}</span><div class="cdtrack"><i style="width:${v}%;background:${c}"></i></div><b>${v}</b>${t && t.n ? `<em>+${t.n}</em>` : '<em></em>'}</div>`; }).join('');
+  const buffs = Object.fromEntries(Object.entries(g).filter(([k, v]) => k !== 'hp' && v));
+  return `<div class="hstats">
+    <div class="hovr"><div><small>Overall</small><b>${ch.ovr}</b></div><div><small>🧠 Mind</small><b>${ch.mind}</b></div><div><small>💪 Body</small><b>${ch.body}</b></div><div><small>❤️ Health</small><b>${hp}${hp !== hp0 ? ` <span class="${hp > hp0 ? 'up' : 'down'}">${hp > hp0 ? '+' : ''}${hp - hp0}</span>` : ''}</b></div></div>
+    <div class="hbars"><div>${bars(MIND_STATS)}</div><div>${bars(BODY_STATS)}</div></div>
+    ${Object.keys(buffs).length ? `<p class="hnote"><b>In fights</b> (gear, sets, talents and island perks): ${esc(txt(buffs))}</p>` : ''}
+    ${diff.length ? `<p class="hnote hdiff">If you wear it: ${diff.join(' ')}</p>` : ''}
+    <details class="hmore"><summary>How to raise your stats</summary>
+      <p class="hnote">Mind comes from your SAC scores (add them in Records &amp; scores below). Body comes from your PRs and sports. On top of that, every 3 hours of study or workouts this term adds +1 to the stats they train, up to +5 each (the small gold number).</p>
+      ${cdParts().stats}</details></div>`;
+}
+// gear: six slots; click one to see everything you have for it, then preview, wear, forge or scrap
+function hallGear() {
+  const st = ftState(), k = ui.gearSlot, lvN = solisLevel().n, w = cdWallet();
+  let list = '';
+  if (k) {
+    const name = k === 'all' ? 'All your gear' : FT_GEAR_SLOTS.find(s => s[0] === k)[1];
+    const items = st.gear.filter(p => k === 'all' || p.slot === k).sort((a, b) => (st.wear[b.slot] === b.id) - (st.wear[a.slot] === a.id) || FT_RAR.findIndex(x => x[0] === b.r) - FT_RAR.findIndex(x => x[0] === a.r));
+    const forge = p => { if (typeof knForgeCost !== 'function') return ''; const f = +p.f || 0; if (f >= KN_FORGE.max) return '<span class="ftplus">+10 max</span>'; const c = knForgeCost(p), ok = w.lumen >= c.l && w.ember >= c.e; return `<button type="button" class="btn small ${ok ? 'hforge' : ''}" data-kn="forge" data-id="${p.id}" title="Forge it to +${f + 1}: each + makes it 10% stronger">🔨 +${f + 1} · ${c.l} ${LUMEN} ${c.e} ${EMBER}</button>`; };
+    const scrap = p => `<button class="iconbtn" data-ft="scrap" data-id="${p.id}" title="Scrap for ${ftScrap(p)} ${LUMEN} and ${EMBER}">♻️</button>`;
+    const rows = items.map(p => {
+      const on = st.wear[p.slot] === p.id, gl = ftGearLv(p), R = ftRar(p.r), S = ftSetOf(p), tr = ui.gearTry === p.id;
+      if (!on && lvN < gl) return `<div class="hgrow locked" id="hg-${p.id}"><span class="ftgear" style="--rc:${R[3]}">${p.e} ${R[1]} ${FT_GEAR_SLOTS.find(s => s[0] === p.slot)[1].toLowerCase()} piece</span><span class="muted small-text">buffs hidden</span><span class="hsp"></span><span class="tag">🔒 Level ${gl}</span>${scrap(p)}</div>`;
+      return `<div class="hgrow ${tr ? 'trying' : ''} ${on ? 'on' : ''}" id="hg-${p.id}"><div class="hgi">${ftGearChip(p)}${S ? ` <span class="tag">${S.e} ${S.n}</span>` : ''}${k === 'all' ? ` <small class="muted">${FT_GEAR_SLOTS.find(s => s[0] === p.slot)[1]}</small>` : ''}</div><span class="hsp"></span>
+        ${on ? `<span class="tag green">Wearing</span>${forge(p)}<button class="btn small" data-ft="unwear" data-k="${p.slot}">Take off</button>` : `<button class="btn small ${tr ? 'on' : ''}" data-ft="try" data-id="${p.id}">${tr ? 'Stop preview' : '👁 Preview'}</button><button class="btn small primary" data-ft="wear" data-id="${p.id}">Wear</button>${forge(p)}${scrap(p)}`}</div>`;
+    }).join('');
+    list = `<div class="hglist"><div class="hglist-h"><b>${name}</b><span class="hsp"></span>${k !== 'all' ? '<button type="button" class="ylink" data-pf="slot" data-v="all">Show all gear</button>' : ''}<button type="button" class="isx" data-pf="slot" data-v="" title="Close">✕</button></div>
+      ${rows || `<p class="hnote">No ${k === 'all' ? '' : name.toLowerCase() + ' '}gear yet. Gear drops from boss fights, duels and spars.</p>`}
+      ${st.gear.length ? `<p class="hnote">🔨 Forging makes a piece 10% stronger for each +, up to +10. You have ${LUMEN} ${w.lumen.toLocaleString()} and ${EMBER} ${w.ember.toLocaleString()}.</p>` : ''}</div>`;
+  }
+  return `<div class="hslots">${FT_GEAR_SLOTS.map(([s]) => youSlot(s)).join('')}</div>
+    ${list || `<p class="hnote">Click a slot to change, preview or forge your gear.${st.gear.length ? ` <button type="button" class="ylink" data-pf="slot" data-v="all">Show all ${st.gear.length} pieces</button>` : ''}</p>`}
+    ${youSets()}
+    <label class="hnote htoggle"><input type="checkbox" data-pf="hidegear" ${D.settings.avHideGear ? 'checked' : ''}> Hide gear on my knight (it still counts in fights)</label>`;
+}
+// spells and moves: what's equipped, your class skills, and the shop folded underneath
+function hallSkills() {
+  const st = ftState(), cls = cdClass(), csk = typeof ftClassSkills === 'function' ? ftClassSkills(cls) : [];
+  const slot = (k, i) => { const id = st.eq[k][i], sk = id && ftSkill(id); return `<button type="button" class="ybslot" data-ft="unequip" data-k="${k}" data-i="${i}" title="${sk ? esc(sk.d) + ' (click to take off)' : 'Empty: get one in the shop below'}">${sk ? `<span>${sk.e}</span><b>${esc(sk.n)}</b><small>${CD_STAT[sk.st][1]}</small>` : `<span class="muted">+</span><small>Empty</small>`}</button>`; };
+  const spare = st.own.map(ftSkill).filter(s => s && !st.eq[s.k].includes(s.id));
+  return `<div class="hskills">
+    <div><div class="ylbl">🧠 Spells <small>use Mind</small></div><div class="ybrow">${[0, 1, 2].map(i => slot('spell', i)).join('')}</div></div>
+    <div><div class="ylbl">💪 Moves <small>use Body</small></div><div class="ybrow">${[0, 1, 2].map(i => slot('move', i)).join('')}</div></div>
+    <div><div class="ylbl">🎭 Class skills <small>always in</small></div><div class="ybrow">${csk.length ? csk.map(sk => `<div class="ybslot cl" title="${esc(sk.d)}"><span>${sk.e}</span><b>${esc(sk.n)}</b><small>${sk.k === 'spell' ? 'Spell' : 'Move'}</small></div>`).join('') : `<p class="hnote">${solisHas(CD_CLASS_LV) ? 'Choose your class to get its two skills.' : `Classes unlock at level ${CD_CLASS_LV}.`}</p>`}</div></div></div>
+    ${spare.length ? `<div class="hspare"><span class="hnote">Not equipped:</span>${spare.map(s => `<button type="button" class="btn small" data-ft="equip" data-id="${s.id}" title="${esc(s.d)}">${s.e} ${esc(s.n)}</button>`).join('')}</div>` : ''}
+    <p class="hnote">Click an equipped one to take it off. New ones unlock as you level up.</p>
+    <details class="hmore" ${ui.hallShop ? 'open' : ''}><summary>🛒 Shop: buy new spells and moves</summary>${typeof ftShopHtml === 'function' ? ftShopHtml() : ''}</details>`;
+}
+// looks: the cosmetics, right on the page (try one on and your knight on the left wears it)
+function hallLooks(spec) {
+  const av = myAv(), cat = ui.pfCat || 'shop';
+  return `<div class="pfcats hcats">${PF_CATS.map(([k, l]) => `<button class="${cat === k ? 'on' : ''}" data-pf="cat" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="pfopts">${cat === 'look' ? lookEditor() : pfGrid(cat, av, spec)}</div>`;
+}
+function hallAccount() {
+  return `<div class="hacct"><div class="card"><h3>About you</h3>
+      <div class="frow"><div class="field"><label>Display name</label><input type="text" data-setting="name" value="${esc(D.settings.name || '')}" maxlength="30" placeholder="What friends see"></div>
+        <div class="field"><label>Jersey number</label><input type="number" min="0" max="99" data-setting="jerseyNo" value="${esc(D.settings.jerseyNo ?? 11)}" style="width:90px"></div></div>
+      ${acct.signedIn ? '<p class="muted small-text">Every jersey number can only be worn by one player. First come, first served.</p>' : acct.configured && !ONLINE ? '<p><a href="#" data-pf="login">Log in to show friends</a></p>' : ''}
+      ${typeof myBadges !== 'undefined' && myBadges.length ? `<div class="pfbadges">${myBadges.filter(b => BADGES[b]).map(b => `<div class="pfbadge ${b}"><span>${BADGES[b][0]}</span><div><b>${BADGES[b][1]}</b><small>${esc(BADGES[b][2])}</small></div></div>`).join('')}</div>` : ''}
+      <div class="row" style="margin-top:12px"><button class="btn" data-act="feedback">💬 Send feedback</button><button class="btn" data-act="goto" data-v="settings">⚙ All settings</button>${ONLINE ? '' : '<button class="btn" data-act="checkUpdateNow">Check for updates</button>'}</div></div>
+    ${accountCard()}</div>`;
+}
+function viewProfile() {
+  // links from elsewhere still say which old tab they meant: open that section instead
+  if (ui.youTab) { const m = { rec: 'rec', stats: 'grades', acct: 'acct' }[ui.youTab]; if (m) { ui.hallSec = { ...(ui.hallSec || {}), [m]: 1 }; ui.hallGo = m; } ui.youTab = ''; }
+  if (ui.youLook) { ui.youLook = false; ui.hallSec = { ...(ui.hallSec || {}), looks: 1 }; ui.hallGo = 'looks'; }
+  if (!ui.clsSeen && !ui.clsPick && !cdClass() && solisHas(CD_CLASS_LV)) { ui.clsPick = true; ui.clsSel = cdState().cls || ''; setTimeout(clsPickerDraw, 0); }
+  if (ui.hallGo) setTimeout(hallScroll, 0);
+  const spec = pfSpec(), SL = solisLevel(), cls = cdClassInfo(), st = ftState(), w = cdWallet();
+  const av = JSON.stringify(youAvData(spec)).replace(/"/g, '&quot;'), user = acct.signedIn ? atU(acct.username) : '';
+  const sky = BG_CSS[spec.bg] || `radial-gradient(ellipse at 50% 38%, ${cls ? cls.col + '55' : '#4a5296'}, #1b1f38 55%, #0d0f1f)`;
+  const tryP = ui.gearTry && st.gear.find(x => x.id === ui.gearTry);
+  const tryBar = tryP ? `<div class="ytry"><span>Previewing <b>${tryP.e} ${esc(tryP.n)}</b></span><button class="btn small primary" data-ft="wear" data-id="${tryP.id}">Wear it</button><button class="btn small" data-ft="try" data-id="${tryP.id}">Cancel</button></div>`
+    : ui.pfTry ? `<div class="ytry"><span>Trying on <b>${esc(cos(ui.pfTry)?.name || '')}</b></span>${pfBuyBtn(cos(ui.pfTry))}<button class="btn small" data-pf="untry">Take off</button></div>` : '';
+  const todo = hallTodo(), pts = typeof knPoints === 'function' ? knPoints() : 0;
+  const worn = FT_GEAR_SLOTS.filter(([k]) => st.wear[k]).length, ch = cdChar();
+  const lookCat = PF_CATS.find(x => x[0] === (ui.pfCat || 'shop'))?.[1] || '';
+  const secs = [
+    hallSec('gear', `${worn} of ${FT_GEAR_SLOTS.length} worn${st.gear.length ? ` · ${st.gear.length} in your bag` : ''}`, hallGear),
+    hallSec('stats', `Overall ${ch.ovr} · Mind ${ch.mind} · Body ${ch.body}`, hallStats),
+    hallSec('tal', pts ? `<span class="hhot">${pts} point${pts === 1 ? '' : 's'} to spend</span>` : `${typeof knSpent === 'function' ? knSpent() : 0} points spent · one more every level`, () => typeof knTalHtml === 'function' ? knTalHtml() : '', 'wide'),
+    hallSec('skills', `${st.eq.spell.length} spell${st.eq.spell.length === 1 ? '' : 's'} and ${st.eq.move.length} move${st.eq.move.length === 1 ? '' : 's'} equipped`, hallSkills, 'wide'),
+    hallSec('looks', `Hair, kit, pets and more · showing ${esc(lookCat.replace(/^\S+ /, ''))}`, () => hallLooks(spec), 'wide'),
+    hallSec('class', cls ? `${cls.e} ${cls.n} · ${esc(cls.title)}` : solisHas(CD_CLASS_LV) ? '<span class="hhot">Ready to choose</span>' : `Unlocks at level ${CD_CLASS_LV}`, youClassCard, 'wide'),
+    hallSec('rec', 'Log a PR, your bests and SAC scores', youRecords, 'wide'),
+    hallSec('grades', 'Season, grades and study split', () => `<div class="hduo"><div class="stack">${typeof seasonCard === 'function' ? seasonCard() : ''}</div><div class="stack">${typeof gradeCard === 'function' ? gradeCard() : ''}${typeof studyPieCard === 'function' ? studyPieCard() : ''}</div></div>`, 'wide'),
+    hallSec('acct', esc(D.settings.name || 'Name, jersey, badges and sign-in'), hallAccount, 'wide'),
+  ];
+  return `<div class="hall" id="hall" style="--ysky:${sky}">
+    <header class="hall-top">
+      <div class="hall-me"><b class="hall-lv" title="Your level">${SL.n}</b><div><div class="hall-nm">${esc(D.settings.name || 'You')}${typeof badgeTags === 'function' ? badgeTags(myBadges) : ''}${user ? `<small>${user}</small>` : ''}${cls ? `<em style="color:${cls.col}">${cls.e} ${cls.n}</em>` : ''}</div>
+        <div class="hall-xp"><i style="width:${SL.max ? 100 : Math.max(2, Math.round(SL.into / SL.need * 100))}%"></i></div><small>${SL.max ? 'Top level' : `${(SL.need - SL.into).toLocaleString()} XP to level ${SL.n + 1}`} · 🔥 ${studyStreak()}-day streak</small></div></div>
+      <div class="hall-todo">${todo.map(([id, t]) => `<button type="button" class="hall-chip" data-pf="jump" data-v="${id}">${t}</button>`).join('')}</div>
+      <span class="hsp"></span>
+      <span class="ychip big cd-l" title="Lumen, from study">${LUMEN} <b>${w.lumen.toLocaleString()}</b></span><span class="ychip big cd-e" title="Ember, from training">${EMBER} <b>${w.ember.toLocaleString()}</b></span>
+      <button type="button" class="ychip big" data-act="goto" data-v="settings" title="Settings">⚙</button><button type="button" class="ychip big hall-x" data-shell="home" title="Back to your island (Esc)" aria-label="Close">✕</button>
+    </header>
+    <div class="hall-body">
+      <div class="hall-l">
+        <div class="ystage pfstage">
+          <div class="av3host" id="av3host" data-av="${av}"></div>
+          <div class="pf2d on">${avatarFull(spec, { size: 300, cls: 'idle' })}${petHtml(spec.pet, 60)}</div>
+        </div>
+        <div class="hall-lb">${tryBar}<div class="hall-lbtn"><button type="button" class="btn" data-pf="jump" data-v="looks">🪞 Change my look</button><button type="button" class="btn" data-pf="jump" data-v="gear">🛡️ Change gear</button></div><span class="pfhint">Drag to turn · double-click to spin</span></div>
+      </div>
+      <div class="hall-r" data-ks="hall-r">
+        <nav class="hall-nav">${HALL_SECS.map(([id, e, n, sh]) => `<button type="button" data-pf="jump" data-v="${id}">${e} ${sh || n}</button>`).join('')}</nav>
+        <div class="hall-secs">${secs.join('')}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
 function pfBuyBtn(c) {
   if (!c) return '';
   if (ownsCos(c.id)) return `<button class="btn small primary" data-act="wearCos" data-id="${c.id}">Wear it</button>`;
@@ -201,14 +255,13 @@ function pfGrid(cat, av, spec) {
 function pfAction(el) {
   const a = el.dataset.pf;
   if (a === 'cat') { ui.pfCat = el.dataset.v; ui.pfTry = null; render(); }
+  else if (a === 'sec') { const id = el.dataset.v; ui.hallSec = { ...(ui.hallSec || {}), [id]: hallIsOpen(id) ? 0 : 1 }; if (id === 'gear' && !ui.hallSec.gear) { ui.gearSlot = ''; ui.gearTry = null; } render(); }
+  else if (a === 'jump') hallGo(el.dataset.v);
   else if (a === 'tab') { ui.youTab = el.dataset.v; render(); }
-  else if (a === 'look') { const sh = ui.pfCat === 'shop'; ui.youLook = !ui.youLook || sh; if (sh) ui.pfCat = 'look'; ui.pfTry = null; ui.gearSlot = ''; render(); }
-  else if (a === 'shop') { const on = ui.youLook && ui.pfCat === 'shop'; ui.youLook = !on; ui.pfCat = on ? 'look' : 'shop'; ui.pfTry = null; ui.gearSlot = ''; render(); }
-  else if (a === 'lookclose') { ui.youLook = false; ui.pfTry = null; render(); }
-  else if (a === 'panel') { ui.youPanel = el.dataset.v || ''; render(); }
+  else if (a === 'look' || a === 'shop') { if (a === 'shop') ui.pfCat = 'shop'; hallGo('looks'); }
   else if (a === 'hidegear') { D.settings.avHideGear = !D.settings.avHideGear; save(); render(); }
-  else if (a === 'slot') { ui.gearSlot = ui.gearSlot === el.dataset.v ? '' : el.dataset.v; if (!ui.gearSlot) ui.gearTry = null; ui.youLook = false; render(); }
-  else if (a === 'goRec') { ui.youTab = 'rec'; document.querySelector('#tabs button[data-view="profile"]')?.click(); if (view !== 'profile') { view = 'profile'; render(); } }
+  else if (a === 'slot') { ui.gearSlot = ui.gearSlot === el.dataset.v ? '' : el.dataset.v; if (!ui.gearSlot) ui.gearTry = null; render(); }
+  else if (a === 'goRec') hallGo('rec');
   else if (a === 'pick') {
     const c = cos(el.dataset.id); if (!c) return;
     if (ownsCos(c.id)) { ui.pfTry = null; wearCos(c.id); }
