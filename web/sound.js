@@ -70,6 +70,10 @@ const SFX_REC = {
   h_bite: [['h_bite0', 'h_bite1'], 0.8], h_cut: [['h_cut'], 0.8], h_grow: [['h_grow'], 0.8], h_hiss: [['h_hiss0', 'h_hiss1'], 0.7], h_roar: [['h_roar'], 1], h_spit: [['h_spit'], 0.8], h_splash: [['h_splash0', 'h_splash1'], 0.8], h_tail: [['h_tail'], 0.8],
   v_hand: [['v_hand'], 0.8], v_laugh: [['v_laugh'], 0.8], v_mist: [['v_mist'], 0.6], v_pop: [['v_pop'], 0.8], v_ring: [['v_ring'], 0.7], v_roar: [['v_roar'], 1], v_whisper: [['v_whisper0', 'v_whisper1'], 0.65], v_whoosh: [['v_whoosh'], 0.8],
   b_open: [['b_open'], .8],
+  // 2.109: impacts: your hit landing, a weak point or crit, a glancing blow off armour, a swing that misses, you being hit, guards
+  g_hit: [['g_hit0', 'g_hit1', 'g_hit2', 'g_hit3'], .8], g_weak: [['g_weak0', 'g_weak1', 'g_weak2'], 1], g_deflect: [['g_deflect0', 'g_deflect1', 'g_deflect2'], .6],
+  g_whiff: [['g_whiff0', 'g_whiff1', 'g_whiff2'], .55], g_phit: [['g_phit0'], .9], g_phitm: [['g_phit1'], 1], g_phith: [['g_phit2'], 1.1],
+  g_block: [['g_block0', 'g_block1', 'g_block2'], .8], g_pguard: [['g_pguard'], 1],
   x_breath: [['x_breath'], 0.6], x_cleave: [['x_cleave0', 'x_cleave1'], 0.8], x_curse: [['x_curse'], 0.8], x_drain: [['x_drain'], 0.8], x_heart: [['x_heart'], 0.8], x_pulse: [['x_pulse'], 0.8], x_roar: [['x_roar'], 1], x_rot: [['x_rot'], 0.8], x_slam: [['x_slam'], 0.8], x_step: [['x_step0', 'x_step1'], 0.5],
 };
 const SFX_SURF = { grass: ['grass0', 'grass1', 'grass2', 'grass3', 'grass4'], stone: ['stone0', 'stone1', 'stone2', 'stone3', 'stone4'], wood: ['wood0', 'wood1', 'wood2', 'wood3', 'wood4'] };

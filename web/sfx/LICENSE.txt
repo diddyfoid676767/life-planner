@@ -26,3 +26,7 @@ that script.
   25 CC0 mud SFX (rubberduck), Magic spell SFX (jaggedstone), Dialog vocal samples (mirceakitsune),
   Fantasy sound effects tinysized (vehicle), 8 wet squish impacts and 35 wooden cracks (qubodup),
   Book flip sounds (voltiment555), Random SFX, Impact Sounds and RPG Audio (Kenney), and AtomCut's impacts-risers pack.
+
+Impact sounds (2.109, web/sfx/g_hit* g_weak* g_deflect* g_whiff* g_phit* g_block* g_pguard.ogg): single recordings from the 0 A.D.
+library above (sword hits, shield hits, flesh impacts, pike and spear swings), converted and trimmed by tools/fight-sfx-pack-2109.sh,
+not otherwise changed. Shared under the same CC BY-SA 3.0 licence.
