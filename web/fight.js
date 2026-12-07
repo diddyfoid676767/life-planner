@@ -135,6 +135,7 @@ function ftGearBuffs(st = ftState(), wear = st.wear) {
   for (const id of Object.values(wear)) { const p = st.gear.find(x => x.id === id); if (p) for (const [k, v] of Object.entries(p.b)) g[k] = (g[k] || 0) + v; }
   for (const { b } of ftSets(st, wear)) for (const [k, v] of Object.entries(b)) g[k] = (g[k] || 0) + v;
   if (typeof islBuffs === 'function') for (const [k, v] of Object.entries(islBuffs())) g[k] = (g[k] || 0) + v; // 2.49: island perks
+  if (typeof knBuffs === 'function') for (const [k, v] of Object.entries(knBuffs())) g[k] = (g[k] || 0) + v; // 2.111: talents (knight.js)
   return g;
 }
 function ftAddCurrency(l, e) { const s = cdState(); s.got = s.got || { l: 0, e: 0 }; s.got.l += l; s.got.e += e; }

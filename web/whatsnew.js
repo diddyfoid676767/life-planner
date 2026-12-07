@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.111.0', notes: [
+    { t: 'Talents: you get a talent point every level. Spend them in the Hall on three branches, Might, Arcana and Guard, to make your knight stronger in every fight', k: 'new' },
+    { t: 'Levelling up now has its own moment, showing everything the new level unlocked', k: 'new' },
+    { t: 'Finish your whole Daily list to earn XP: 10 a day, plus 2 more for each day in a row (up to 20)', k: 'new' },
+    { t: 'Your level in the top corner shows your XP bar and a red dot when you have points to spend. Press C to open your talents', k: 'tweak' },
+  ] },
   { v: '2.110.0', notes: [
     { t: 'A Daily list for habits that repeat: every day, on weekdays or on days you pick. Tick them off and they start fresh the next morning', k: 'new' },
     { t: 'Give a habit a time to get a reminder, and watch its 🔥 streak grow for every day in a row you do it', k: 'new' },
