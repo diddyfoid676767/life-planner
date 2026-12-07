@@ -15,7 +15,10 @@ const WK_C = {
   scale: .3,            // the character's size on the island (hexes are 2 across)
   jog: 2.7, sprint: 4.3, swim: 1.35, swimFast: 2.1,
   acc: 12, dec: 16, air: 2.5,              // how fast you reach your speed, stop, and steer in the air
-  grav: 18, jump: 4.1, coyote: .13, buffer: .14, step: .22,
+  grav: 18, jump: 4.1, coyote: .13, buffer: .14, step: .4,
+  // 2.115 (R6): walking on raised ground. A step this high you just walk up (and down); higher needs a jump, which
+  // can pull you up a ledge this far above your feet; cliffs (rock sides) and anything higher block
+  climb: .4, mantle: .26, hillSpeed: .8,
   roll: { speed: 5.6, time: .74, cost: 22, free: .8 }, // a somersault: about 2.7 m, then a short get-up you can run out of (free: from this share of it)
   sprintJump: 1.1,      // a sprint jump goes a little higher, and flies over a river hex (a standing or jogging jump falls in)
   stam: { max: 100, sprint: 20, regen: 26, wait: .8, back: 30 },
@@ -80,35 +83,44 @@ function wkCell0(k) {
     case 'free': return { k, a, h, r: .88, tall: 1.8, door: a.it };
     case 'tree': return { k, a, h, r: .5, tall: 1.4 };
     case 'rock': return { k, a, h, r: .45, tall: .5 };
-    case 'hill': return { k, a, h: h + .25 };
-    case 'deco': return st.tf?.[k]?.t === 'water' || hxW(st).land().get(k)?.t === 'water' ? { k, a, water: true, h: -.6 } : { k, a, h, r: WK_DECO_R[a.d] ?? HX_TF.deco[a.d]?.wr ?? 0, tall: .8 }; // 2.82: boats and bridges float on water
+    case 'hill': return { k, a, h: h + .25, h0: h, hill: true }; // 2.115: you stand on the hill's real surface (wkGround)
+    case 'deco': {
+      if (st.tf?.[k]?.t === 'water' || hxW(st).land().get(k)?.t === 'water') return { k, a, water: true, h: -.6 }; // 2.82: boats and bridges float on water
+      if (a.d === 'stairs') { const r = st.tf[k].r || 0, n = hxNb(k)[r]; return { k, a, h, stairs: { r, rise: typeof tfStairRise === 'function' ? tfStairRise(k, st) : 0 } }; } // 2.115: stairs up to the hex they face
+      return { k, a, h, r: WK_DECO_R[a.d] ?? HX_TF.deco[a.d]?.wr ?? 0, tall: .8 };
+    }
     case 'road': return { k, a, h, road: true, bridge: a.bridge, river: a.bridge };
-    default: return { k, a, h };
+    default: return { k, a, h, cliff: !!st.tf?.[k]?.c };
   }
 }
-// ground height under a point: each hex is flat in the middle and slopes to meet its neighbours,
-// so terraformed steps become ramps; differences over 2 steps stay as cliffs
-function wkGround(x, z, cache) {
+// ground height under a point. 2.115 (R6): each hex is its real flat top (raised hexes are flat-topped blocks, so
+// there are no pretend ramps over a step any more: wkStep walks you up and down small steps), hills are their real
+// bumpy surface, and stairs climb from the hex's low side up to the hex they face
+function wkGround(x, z) {
   const k = hxFromXZ(x, z), c = wkCell(k); if (c.solid) return c.h; if (c.water) return c.h;
   if (c.river) { const y = wkRay(k, x, z); return y == null ? 0 : y < -.05 ? -.6 : y; }
-  const [cx, cz] = hxPos(...hxQR(k)); let h = c.h;
-  for (const n of hxNb(k)) {
-    const cn = wkCell(n); if (cn.solid || cn.water || Math.abs(cn.h - c.h) > .72) continue;
-    const [nx, nz] = hxPos(...hxQR(n)), t = ((x - cx) * (nx - cx) + (z - cz) * (nz - cz)) / 4; // 0 in the middle, .5 at the shared edge
-    if (t > .3) { const u = Math.min(1, (t - .3) / .2); h += (cn.h - c.h) * u * u * (3 - 2 * u) * .5; }
+  if (c.hill) { // the hill model's surface under your feet, averaged over a small footprint so its bumps don't jolt you
+    let t = 0; for (const [ox, oz] of WK_FOOT) { const y = wkRay(k, x + ox, z + oz, c.h0 + .8); t += y == null ? c.h : Math.max(c.h0, y); }
+    return t / WK_FOOT.length;
   }
-  return h;
+  if (c.stairs && c.stairs.rise > 0) {
+    const [cx, cz] = hxPos(...hxQR(k)), a = c.stairs.r * Math.PI / 3, dx = Math.cos(a), dz = Math.sin(a);
+    const along = (x - cx) * dx + (z - cz) * dz, side = Math.abs(-(x - cx) * dz + (z - cz) * dx);
+    if (side < TF_STAIRS.w / 2 + .05) return c.h + c.stairs.rise * Math.min(1, Math.max(0, (along - TF_STAIRS.x0) / (1 - TF_STAIRS.x0)));
+  }
+  return c.h;
 }
+const WK_FOOT = [[0, 0], [.12, 0], [-.12, 0], [0, .12], [0, -.12]];
 // the real height of a river or bridge hex's models under a point (the river runs in a channel between banks)
 const WK_RAY = { ray: null, at: new Map(), sig: '' };
-function wkRay(k, x, z) {
+function wkRay(k, x, z, cap = 1.2) {
   if (!IS3.world) return null;
   if (WK_RAY.sig !== HX3.sig) { WK_RAY.at.clear(); WK_RAY.sig = HX3.sig; }
   let objs = WK_RAY.at.get(k);
   if (!objs) { const [cx, cz] = hxPos(...hxQR(k)); objs = IS3.world.children.filter(o => Math.abs(o.position.x - cx) < .01 && Math.abs(o.position.z - cz) < .01); WK_RAY.at.set(k, objs); }
   const R = WK_RAY.ray || (WK_RAY.ray = new THREE.Raycaster());
   R.set(new THREE.Vector3(x, 4, z), new THREE.Vector3(0, -1, 0)); R.far = 6;
-  const hit = R.intersectObjects(objs, true).find(h => h.object.isMesh && h.object.visible && h.point.y < 1.2);
+  const hit = R.intersectObjects(objs, true).find(h => h.object.isMesh && h.object.visible && h.point.y < cap);
   return hit ? hit.point.y : null;
 }
 // the water's surface if you're in water here (water hexes, or a river's channel), else null
@@ -122,13 +134,20 @@ function wkCollide(x, z, y, r = WK_C.r) {
     const c = wkCell(k), [cx, cz] = hxPos(...hxQR(k));
     // 2.103: the island's edge, mountains and high cliffs are the hex itself, so a row of them is a flat wall
     // you slide along (they were circles, which made walls bumpy)
-    if (c.solid || (!c.water && c.h > y + .5)) { const q = wkHexOut(x, z, cx, cz, r); if (q) { x = q[0]; z = q[1]; hit = hit || c; } continue; }
+    // 2.115: a step you can walk up, a ledge a jump pulls you onto, and cliffs only from one step below
+    if (c.solid || (!c.water && c.h > y + (WK.ground ? WK_C.climb : c.cliff ? .1 : WK_C.mantle) && !wkOnStairs(k, x, z, y))) { const q = wkHexOut(x, z, cx, cz, r); if (q) { x = q[0]; z = q[1]; hit = hit || c; } continue; }
     const R = c.r && y < c.h + (c.tall || 1) ? c.r : 0;
     if (!R) continue;
     const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz), m = R + r;
     if (d < m) { const s = d > 1e-4 ? (m - d) / d : 1; x += dx * s; z += dz * s; hit = hit || c; }
   }
   return { x, z, hit };
+}
+// coming up a staircase into the hex it faces: the hex at the top doesn't block you
+function wkOnStairs(k, x, z, y) {
+  const at = hxFromXZ(x, z); if (at === k) return false;
+  for (const kk of [at, ...hxNb(at)]) { const c = wkCell(kk); if (c.stairs && hxNb(kk)[c.stairs.r] === k && y > c.h + c.stairs.rise - WK_C.climb) return true; }
+  return false;
 }
 // pushes a circle (radius r) at x, z out of a pointy-top hex at cx, cz (edges 1 from its middle); null if clear
 const WK_HEXC = Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 6 + i * Math.PI / 3, R = 2 / Math.sqrt(3); return [Math.cos(a) * R, Math.sin(a) * R]; });
@@ -189,6 +208,7 @@ function wkStep(now, dt) {
   if (WK.stam <= 0) WK.tired = true; else if (WK.tired && WK.stam >= C.stam.back) WK.tired = false;
   // speed: accelerate toward what you're pressing, slower to turn in the air
   let top = WK.swim ? (wantSprint ? C.swimFast : C.swim) : wantSprint ? C.sprint : C.jog;
+  if (WK.ground && !WK.swim && wkCell(hxFromXZ(WK.x, WK.z)).hill) top *= C.hillSpeed; // 2.115: hills are slow to climb
   let tx = mx * top, tz = mz * top;
   if (WK.rollBuf > 0) { WK.rollBuf -= dt; if (WK.roll <= 0 && WK.ground) wkRoll(); } // a roll pressed just before you could
   if (WK.roll > 0) {
@@ -223,7 +243,7 @@ function wkStep(now, dt) {
     if (WK.ground || WK.air < C.coyote) { if (WK.jumpBuf > 0 && WK.roll <= 0) { WK.fly = !!(wantSprint && WK.sp > C.jog + .4); WK.vy = C.jump * (WK.fly ? C.sprintJump : 1); WK.ground = false; WK.air = C.coyote; WK.jumpBuf = 0; WK.jumped = now; if (typeof sfx === 'function') sfx('jump', { gap: 150 }); } }
     if (!WK.ground) {
       WK.air += dt; WK.vy -= C.grav * dt; WK.y += WK.vy * dt;
-      if (WK.y <= g && WK.vy <= 0) { WK.y = g; const hard = WK.vy < -4.5; WK.vy = 0; WK.ground = true; WK.land = hard ? .28 : .12; if (typeof sfx === 'function') sfx('land', { gap: 150 }); }
+      if (WK.y <= g && WK.vy <= 0) { if (g - WK.y < .06) WK.y = g; const hard = WK.vy < -4.5; WK.vy = 0; WK.ground = true; WK.land = hard ? .28 : .12; if (typeof sfx === 'function') sfx('land', { gap: 150 }); }
     }
   }
   WK.land = Math.max(0, WK.land - dt);
