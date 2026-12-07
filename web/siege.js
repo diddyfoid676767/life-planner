@@ -210,14 +210,14 @@ document.addEventListener('click', async e => {
   HX3.sig = ''; render();
 });
 // extra pieces on the island when it's a fortress (called from hhDress): crags round the coast and a keep
-function sgFortDress(W, add, rnd, col, LK = sgHLook(), L = hhLand(), R = HH_R + 1, keep = true) {
+function sgFortDress(W, add, rnd, col, LK = sgHLook(), L = hhLand(), R = HH_R + 1, keep = true, push = 0) { // push: crags this much further out (2.114: past the Castle's curtain wall)
   if (!LK?.crag) return;
   const low = hxLow(), r2 = seeded('sg-fort');
   // a ring of grey crags along the shore
   for (const [k, h] of L) {
     const [q, r] = hxQR(k); if (h.t !== 'water' || hxDist(q, r) !== R) continue;
-    if (r2() < .42) { const [x, z] = hxPos(q, r), ht = 1.4 + r2() * 2.4; const m = is3mesh(is3rock(new THREE.ConeGeometry(.9 + r2() * .6, ht, 5, 2), r2, .25, .2), LK.crag[Math.floor(r2() * 3)], x + (r2() - .5) * .8, ht / 2 - .4, z + (r2() - .5) * .8, W); m.rotation.y = r2() * 6; }
-    else if (!low && r2() < .5) { const g = add('rock_single_' + 'ABCDE'[Math.floor(r2() * 5)], k, 0, -.1, 1.8 + r2()); g.rotation.y = r2() * 6.28; }
+    if (r2() < .42) { const [x0, z0] = hxPos(q, r), pk = 1 + push / Math.hypot(x0, z0), x = x0 * pk, z = z0 * pk, ht = 1.4 + r2() * 2.4; const m = is3mesh(is3rock(new THREE.ConeGeometry(.9 + r2() * .6, ht, 5, 2), r2, .25, .2), LK.crag[Math.floor(r2() * 3)], x + (r2() - .5) * .8, ht / 2 - .4, z + (r2() - .5) * .8, W); m.rotation.y = r2() * 6; }
+    else if (!low && r2() < .5) { const g = add('rock_single_' + 'ABCDE'[Math.floor(r2() * 5)], k, 0, -.1, 1.8 + r2()); g.rotation.y = r2() * 6.28; if (push) { const pk = 1 + push / Math.hypot(g.position.x, g.position.z); g.position.x *= pk; g.position.z *= pk; } }
   }
   if (!LK.keep || !keep) return;
   // the keep: a stone plinth under the great hall, small towers at three corners and banners
