@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.115.0', notes: [
+    { t: 'Walk mode now follows the real ground: you stand on top of raised hexes and hills instead of sinking into them', k: 'new' },
+    { t: 'Walk up one step, jump up two, and only cliffs and three-step drops stop you. Hills are a little slower to climb', k: 'new' },
+    { t: 'New Stairs in Terraform (Shape): put them next to a raised hex and walk straight up. They turn to face the higher side by themselves', k: 'new' },
+  ] },
   { v: '2.114.0', notes: [
     { t: 'Your house fortress now grows with the house: it starts as a Camp, then becomes a Stronghold (level 3), a Castle with walls round the island (level 6) and a Citadel (level 9)', k: 'new' },
     { t: 'New Trophy hall on the house island: every boss your house has beaten stands there as a gold statue. Tap it to see the list', k: 'new' },

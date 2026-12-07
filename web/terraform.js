@@ -33,6 +33,7 @@ const HX_TF = {
   },
   // one per hex. side = may stand beside a path, wat = goes on a pond (sea = or the sea), glow = lights up at night, wr = how big it is to walk round
   deco: {
+    stairs: { n: 'Stairs', e: '🪜', c: 'shape', l: 0, x: 10, d: 'Walk up to a higher hex next to it. They turn to face the highest one (R turns them)' }, // 2.115 (R6)
     flowers: { n: 'Flowers', e: '🌸', c: 'plants', l: 5, x: 0, side: 1 },
     bush: { n: 'Bush', e: '🍀', c: 'plants', l: 5, x: 0, side: 1, wr: .3 },
     bed: { n: 'Flower bed', e: '🌷', c: 'plants', l: 15, x: 0, side: 1, wr: .3 },
@@ -67,6 +68,15 @@ const HX_TF = {
     lowwall: { n: 'Low wall', e: '🧱', c: 'edges', l: 0, x: 4, d: 'Goes along hex edges' },
   },
 };
+// 2.115: stairs climb along their facing from x0 (local, the hex's middle is 0) to the shared edge (1), w wide
+const TF_STAIRS = { x0: -.85, w: .9, n: 6 };
+// how far up the stairs on hex k go: to the top of the hex they face (0 if it isn't higher)
+function tfStairRise(k, st) { const v = st.tf?.[k], n = hxNb(k)[v?.r || 0], L = hxW(st).land().get(n); if (!L || L.t === 'water' || st.tf?.[n]?.t === 'water') return 0; return Math.max(0, hxHt(n, st) - hxHt(k, st)); }
+// the way stairs on hex k should face: rot if that hex is higher, else the highest hex next to it (-1 if none is)
+function tfStairDir(k, st, rot = 0) {
+  const up = i => { const n = hxNb(k)[i], L = hxW(st).land().get(n); return !L || L.t === 'water' || st.tf?.[n]?.t === 'water' ? 0 : hxHt(n, st) - hxHt(k, st); };
+  if (up(rot) > 0) return rot; let best = -1, bh = 0; for (let i = 0; i < 6; i++) if (up(i) > bh + 1e-6) { bh = up(i); best = i; } return best;
+}
 const TF_ERASE = { n: 'Remove', e: '🧽', l: 0, x: 0, d: 'Take decorations, plants and fences away' };
 const TF_PS = { dirt: { n: 'Dirt path', w: .52, top: '#d6ad74', rim: '#a9bb63' }, stone: { n: 'Stone path', w: .58, top: '#a39d90', rim: '#9cb067' }, board: { n: 'Boardwalk', w: .5, top: '#5b3a20', rim: '#8fa860' } };
 const TF_KCOL = { blue: '#4dabf7', red: '#fa5252', green: '#51cf66', yellow: '#fcc419' };
@@ -119,6 +129,7 @@ function tfPlan(k, id, st = hxState(), rot = 0) {
     if (cur.t === 'path' && !b.side) return { why: 'Only small pieces (lamps, benches, banners, flowers…) go beside a path' };
     if (cur.d) return away();
     nx.d = id; nx.r = rot;
+    if (id === 'stairs') { const r = tfStairDir(k, st, rot); if (r < 0) return { why: 'Stairs go next to a higher hex (raise one first)' }; nx.r = r; }
   }
   return { nx, l: b.l, x: b.x };
 }
@@ -498,6 +509,11 @@ function tfModel(id, col) {
   else if (id === 'barrels') { const a = hxModel('barrel', col), b = hxModel('barrel', col), c = hxModel('crate_A_small', col); a.position.set(-.3, 0, .1); b.position.set(.15, 0, -.2); c.position.set(.3, 0, .35); g.add(a, b, c); }
   else if (id === 'cart') g.add(hxModel('wheelbarrow', col));
   else if (id === 'tent') g.add(hxModel('tent', col));
+  else if (id === 'stairs') { // 2.115: stone steps 1 high (scaled to the real rise), climbing along local +x to the hex edge
+    const { x0, w, n } = TF_STAIRS, run = 1 - x0;
+    for (let i = 0; i < n; i++) { const a = x0 + i * run / n, h = (i + 1) / n; m(new THREE.BoxGeometry(1 - a, h, w), i % 2 ? '#c9c2b5' : '#bdb5a8', (a + 1) / 2, h / 2, 0); m(new THREE.BoxGeometry(.04, .02, w + .02), '#9a958b', a + .02, h, 0); }
+    for (const sz of [-1, 1]) { const sh = new THREE.Shape(); sh.moveTo(x0, 0); sh.lineTo(1, 0); sh.lineTo(1, 1.06); sh.lineTo(x0 + run / n, 1 / n + .06); sh.closePath(); const sg = new THREE.ExtrudeGeometry(sh, { depth: .06, bevelEnabled: false }); m(sg, '#9a958b', 0, 0, sz * (w / 2 + .03) - .03); }
+  }
   return g;
 }
 // an edge piece, along local x (an edge is 1.155 long), sitting on y = 0
@@ -557,7 +573,7 @@ function tfDecos(W, st, col) {
     }
     if (!v.d || !HX_TF.deco[v.d] || k === mv) continue;
     const dy = tfDecoY(k, v, st);
-    for (const [dx, dz, ry] of tfSpots(k, v, st)) { const g = tfModel(v.d === 'lamps' ? 'lamp' : v.d, col); g.position.set(x + dx, dy, z + dz); g.rotation.y = ry; W.add(g); }
+    for (const [dx, dz, ry] of tfSpots(k, v, st)) { const g = tfModel(v.d === 'lamps' ? 'lamp' : v.d, col); g.position.set(x + dx, dy, z + dz); g.rotation.y = ry; if (v.d === 'stairs') g.scale.y = Math.max(HX_TF.hStep, tfStairRise(k, st)); W.add(g); }
     IS3.marks[k] = [x, y + 1.2, z];
   }
   tfPaths(W, st);
@@ -579,7 +595,7 @@ function tfGhost(g, k) {
   const P = ui.hxP, st = hxState(), col = hxCol(), [x0, z0] = hxPos(...hxQR(k));
   const ring = (kk, c, y = .06) => { const [xx, zz] = hxPos(...hxQR(kk)), rg = new THREE.Mesh(HX3.tfRing || (HX3.tfRing = new THREE.RingGeometry(1.5, 1.72, 6)), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .9, depthWrite: false })); rg.rotation.set(-Math.PI / 2, 0, Math.PI / 6); rg.position.set(xx - x0, y + hxHt(kk, st), zz - z0); g.add(rg); };
   const fill = (c, y, o = .45) => { const f = new THREE.Mesh(HX3.tfFill || (HX3.tfFill = new THREE.CircleGeometry(1.12, 6)), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); f.rotation.set(-Math.PI / 2, 0, Math.PI / 6); f.position.y = y; g.add(f); };
-  const deco = (id, v, ok) => { TF_GH = true; try { const y = tfDecoY(k, v, { ...st, tf: { ...st.tf, [k]: v } }); for (const [dx, dz, ry] of tfSpots(k, v, st)) { const md = tfGhostify(tfModel(id === 'lamps' ? 'lamp' : id, col), ok); md.position.set(dx, y + .02, dz); md.rotation.y = ry; g.add(md); } } finally { TF_GH = false; } };
+  const deco = (id, v, ok) => { TF_GH = true; try { const s2 = { ...st, tf: { ...st.tf, [k]: v } }, y = tfDecoY(k, v, s2); if (id === 'stairs') { const r = tfStairDir(k, s2, v.r || 0); if (r >= 0) v = s2.tf[k] = { ...v, r }; } for (const [dx, dz, ry] of tfSpots(k, v, st)) { const md = tfGhostify(tfModel(id === 'lamps' ? 'lamp' : id, col), ok); md.position.set(dx, y + .02, dz); md.rotation.y = ry; if (id === 'stairs') md.scale.y = Math.max(HX_TF.hStep, tfStairRise(k, s2)); g.add(md); } } finally { TF_GH = false; } };
   let pl, chip = '';
   if (P.mode === 'deco') {
     pl = tfMovePlan(P, k, st); const ok = !pl.why || pl.why === '-';
