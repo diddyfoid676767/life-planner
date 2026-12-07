@@ -4492,3 +4492,41 @@ body.trk-on .ishud.is-bl { left: calc(var(--trk-w, 0px) + 12px); }
 .dy-form input[type=time] { width: auto; }
 .ttasks .dy-form .dy-days { flex: 1 1 100%; }
 .dy-help { margin: 0 0 8px; }
+/* 2.111 Grow your knight (knight.js) */
+#hudc .hc-xp { display: block; height: 3px; border-radius: 2px; background: rgba(0,0,0,.12); overflow: hidden; margin-top: 1px; }
+#hudc .hc-xp u { display: block; height: 100%; background: #f59f00; text-decoration: none; }
+#hudc .hc-lv.pts { position: relative; box-shadow: 0 0 0 2px #f59f00, 0 2px 8px rgba(0,0,0,.2); }
+#hudc .hc-lv.pts::after { content: ''; position: absolute; top: -2px; right: -2px; width: 9px; height: 9px; border-radius: 50%; background: #fa5252; border: 2px solid var(--k-w, #fffdf8); }
+.kn-tal { display: grid; gap: 10px; }
+.kn-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.kn-top > div { font-weight: 800; }
+.kn-pts { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 99px; background: var(--panel2); margin-right: 4px; }
+.kn-pts.on { background: #f59f00; color: #fff; animation: knpulse 1.6s ease-in-out infinite; }
+@keyframes knpulse { 50% { box-shadow: 0 0 0 6px rgba(245,159,0,.25); } }
+.kn-top .btn { margin-left: auto; }
+.kn-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.kn-br { background: var(--panel2); border-radius: 14px; padding: 10px; border-top: 4px solid var(--kc); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.kn-bh { display: flex; align-items: center; gap: 6px; } .kn-bh b { font-size: 1rem; } .kn-bh small { margin-left: auto; color: var(--muted); font-weight: 700; }
+.kn-bd { margin: 0; font-size: .74rem; color: var(--muted); line-height: 1.25; }
+.kn-node { display: flex; align-items: center; gap: 6px; text-align: left; padding: 7px 8px; border-radius: 10px; border: 2px solid transparent; background: var(--panel, #fff); color: inherit; font: inherit; cursor: default; min-width: 0; }
+.kn-node.can { cursor: pointer; border-color: var(--kc); }
+.kn-node.can:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0,0,0,.12); }
+.kn-node.full { background: color-mix(in srgb, var(--kc) 16%, var(--panel, #fff)); }
+.kn-node.locked { opacity: .5; }
+.kn-ne { font-size: 1.15rem; flex: none; }
+.kn-nt { display: grid; min-width: 0; line-height: 1.15; } .kn-nt b { font-size: .82rem; } .kn-nt small { font-size: .7rem; color: var(--muted); overflow-wrap: anywhere; }
+.kn-nr { margin-left: auto; font-size: .72rem; font-weight: 800; color: var(--kc); flex: none; }
+.kn-sum { margin: 0; }
+#knlv { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(10,14,30,.6); animation: knfade .3s ease; }
+@keyframes knfade { from { opacity: 0; } }
+.knlv-in { position: relative; overflow: hidden; width: min(420px, 90vw); padding: 26px 24px 20px; border-radius: 22px; text-align: center; background: linear-gradient(160deg, #fff8e6, #ffe3b0); color: #3a2a10; box-shadow: 0 20px 60px rgba(0,0,0,.45); animation: knpop .5s cubic-bezier(.2,1.4,.4,1); }
+@keyframes knpop { from { transform: scale(.6); opacity: 0; } }
+.knlv-rays { position: absolute; inset: -50%; background: repeating-conic-gradient(rgba(245,159,0,.16) 0 10deg, transparent 10deg 20deg); animation: knspin 18s linear infinite; pointer-events: none; }
+@keyframes knspin { to { transform: rotate(1turn); } }
+.knlv-in > * { position: relative; }
+.knlv-in small { text-transform: uppercase; letter-spacing: .12em; font-weight: 800; color: #b26b00; }
+.knlv-n { display: block; font-size: 4.4rem; line-height: 1; font-weight: 900; color: #e8604c; text-shadow: 0 3px 0 #fff, 0 6px 16px rgba(232,96,76,.4); }
+.knlv-in p { margin: 6px 0 10px; font-weight: 700; }
+.knlv-in ul { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 5px; text-align: left; }
+.knlv-in li { background: rgba(255,255,255,.7); border-radius: 10px; padding: 6px 10px; font-weight: 700; font-size: .9rem; }
+.knlv-acts { display: flex; gap: 8px; justify-content: center; }

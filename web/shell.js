@@ -53,9 +53,10 @@ function shellHud() {
   const hud = document.getElementById('hudc'); if (!hud || typeof D !== 'object' || !D) return;
   let st = '';
   try {
-    const w = cdWallet(), s = studyStreak(), lv = typeof solisLevel === 'function' ? solisLevel(w).n : 1;
+    const w = cdWallet(), s = studyStreak(), L = typeof solisLevel === 'function' ? solisLevel(w) : { n: 1, into: 0, need: 1 }, lv = L.n;
+    const kp = typeof knPoints === 'function' ? knPoints() : 0, xpk = L.max ? 100 : Math.round(L.into / L.need * 100);
     // 2.84: each counter keeps its name with a small plain label under it
-    st = `<span class="hc-l" title="Lumen (coins), from studying">✦ <span class="hc-n"><b>${w.lumen.toLocaleString()}</b><small>Lumen · coins</small></span></span><span class="hc-e" title="Ember (gems), from training">🔥 <span class="hc-n"><b>${w.ember.toLocaleString()}</b><small>Ember · gems</small></span></span><button type="button" class="hc-lv" data-shell="bw" data-v="hall" title="Your level (opens the Hall)"><span class="hc-n"><b>Lv ${lv}</b><small>level</small></span></button><span class="hc-st" title="Your study streak">⚡ <span class="hc-n"><b>${s}</b><small>day streak</small></span></span>`;
+    st = `<span class="hc-l" title="Lumen (coins), from studying">✦ <span class="hc-n"><b>${w.lumen.toLocaleString()}</b><small>Lumen · coins</small></span></span><span class="hc-e" title="Ember (gems), from training">🔥 <span class="hc-n"><b>${w.ember.toLocaleString()}</b><small>Ember · gems</small></span></span><button type="button" class="hc-lv ${kp ? 'pts' : ''}" data-kn="open" title="Your level and talents (C)${kp ? `: ${kp} talent point${kp === 1 ? '' : 's'} to spend` : ''}"><span class="hc-n"><b>Lv ${lv}</b><small>level</small><i class="hc-xp"><u style="width:${xpk}%"></u></i></span></button><span class="hc-st" title="Your study streak">⚡ <span class="hc-n"><b>${s}</b><small>day streak</small></span></span>`;
   } catch (e) { }
   if (hud.innerHTML !== st) hud.innerHTML = st;
   const badge = vs => { const bs = vs.map(v => document.querySelector(`#tabs button[data-view="${v}"]`)?.dataset.badge || '').filter(Boolean), n = bs.reduce((s, x) => s + (parseInt(x) || 0), 0); return n ? (n > 99 ? '99+' : n) : bs.length ? '●' : ''; };

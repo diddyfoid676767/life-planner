@@ -8,7 +8,7 @@
 const SOLIS_LV_MAX = 50;
 const solisLvXp = n => 50 * n * (n - 1);
 function solisLevel(w = cdWallet()) {
-  const xp = Math.max(0, Math.round((w.earnL || 0) + (w.earnE || 0)));
+  const xp = Math.max(0, Math.round((w.earnL || 0) + (w.earnE || 0) + (typeof knDailyXpSum === 'function' ? knDailyXpSum() : 0))); // 2.111: plus Daily list XP (knight.js)
   let n = 1; while (n < SOLIS_LV_MAX && solisLvXp(n + 1) <= xp) n++;
   const lo = solisLvXp(n), hi = solisLvXp(Math.min(n + 1, SOLIS_LV_MAX));
   return { n, xp, into: xp - lo, need: Math.max(1, hi - lo), max: n >= SOLIS_LV_MAX };

@@ -6,7 +6,7 @@
    and today only counts against it once today is over.
    D.dailies = [{ id, text, dow: [0..6] (0 = Sunday), time: 'HH:MM' or '', done: { 'YYYY-MM-DD': 1 }, created }]
    `done` is keyed by day, so nothing has to be reset and the phone/PC merge keeps both sides' ticks.
-   Habits give no Lumen or Ember (only study and training do). */
+   Habits give no Lumen or Ember (only study and training do). 2.111: finishing the whole list for the day gives XP (knight.js). */
 
 const DY_DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // shown Monday first
@@ -45,6 +45,7 @@ function dyTick(id, on) {
   if (on) h.done[t] = 1; else delete h.done[t];
   // keep about a year of ticks
   const cut = addDays(t, -400); for (const k of Object.keys(h.done)) if (k < cut) delete h.done[k];
+  if (typeof knDailyCheck === 'function') try { knDailyCheck(); } catch (e) { } // 2.111: Daily XP
   save(); render();
   if (typeof sfx === 'function') try { sfx(on ? (dyToday().every(x => dyDone(x, t)) ? 'success' : 'pop') : 'undo'); } catch (e) { }
 }
@@ -69,7 +70,7 @@ function dyTodayBlock() {
   const t = today(), list = dyToday(t);
   if (!list.length) return dyList().length ? '' : `<div class="dy-empty muted small-text">🔁 Add habits that repeat every day in the <a href="#" data-todo="filter" data-v="daily">Daily</a> list.</div>`;
   const n = list.filter(h => dyDone(h, t)).length;
-  return `<div class="tg-head">🔁 Daily <span>${n}/${list.length}</span>${n === list.length ? '<b class="dy-all">All done 🎉</b>' : ''}<a href="#" class="dy-manage" data-todo="filter" data-v="daily">Edit</a></div>
+  return `<div class="tg-head">🔁 Daily <span>${n}/${list.length}</span>${n === list.length ? `<b class="dy-all">All done 🎉${typeof knDailyXpToday === 'function' && knDailyXpToday() ? ` +${knDailyXpToday()} XP` : ''}</b>` : ''}<a href="#" class="dy-manage" data-todo="filter" data-v="daily">Edit</a></div>
     <ul class="todo-list compact dy-list">${list.map(h => dyRowHtml(h, t, true)).join('')}</ul>`;
 }
 const dyDayBoxes = (sel, pre) => `<span class="dy-days" title="Which days">${DY_ORDER.map(i => `<label class="dy-day"><input type="checkbox" name="${pre}d${i}" ${sel.includes(i) ? 'checked' : ''}><span>${DY_DOW[i][0]}</span></label>`).join('')}</span>`;

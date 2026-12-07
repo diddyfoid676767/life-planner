@@ -405,7 +405,7 @@ function soStep(dt) {
   const top = (M.block ? 1.8 : sprint ? C.sprint : SO.aim ? C.jog * .55 : C.jog) * (M.drowsy > 0 ? .65 : 1) * (M.slow > 0 ? .55 : 1) * (M.frozen > 0 ? 0 : 1) * (soD().speedK?.() ?? 1) * (busy ? (M.act.k === 'potion' ? .2 : .15) : 1);
   if (sprint) { M.st -= C.st.sprint * dt; M.rest = C.st.wait; }
   M.rest = Math.max(0, M.rest - dt);
-  if (M.rest <= 0 && !M.block && !M.act) M.st = Math.min(C.st.max, M.st + C.st.regen * (M.drowsy > 0 ? .5 : 1) * dt);
+  if (M.rest <= 0 && !M.block && !M.act) M.st = Math.min(C.st.max, M.st + C.st.regen * (M.drowsy > 0 ? .5 : 1) * (1 + (SO.P?.g?.sr || 0)) * dt);
   if (M.act?.k === 'roll' && moving && M.actT >= C.roll.free) M.act = null; // 2.103: run straight out of the get-up
   if (M.rollBuf > 0) { M.rollBuf -= dt; soAct('roll', true); } // a roll pressed a moment too early still comes out
   if (M.act?.k === 'roll') { const p = M.actT / C.roll.time, v = C.roll.speed * (M.act.far || 1) * rollEase(p); M.vx = M.act.dx * v; M.vz = M.act.dz * v; }
@@ -524,6 +524,7 @@ function soHit(n, o = {}) {
   if (!o.dot && soD().miss?.(o)) { soNum('miss', 'miss'); soSnd('g_whiff', B, { gap: 40, vol: .9 }); return 0; }
   let mult = 1;
   const sk = o.sk; if (sk) mult *= 1 + (sk.k === 'spell' ? (g.sp || 0) + (P.cls === 'sage' ? .15 : 0) : (g.mv || 0) + (P.cls === 'striker' ? .15 : 0));
+  if (sk && String(sk.id || '').startsWith('c_')) mult *= 1 + (g.cs || 0); // 2.111: the Mastery talent
   let weak = !o.dot && (o.weakHit ?? soWeakSpot());
   if (M.reveal > 0 && !o.dot) { weak = true; M.reveal--; }
   if (weak) mult *= 1.6 + (g.wk || 0);
