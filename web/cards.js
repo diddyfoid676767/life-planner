@@ -184,7 +184,9 @@ function cdBody() {
   return out;
 }
 function cdChar() {
-  const m = cdMind(), b = cdBody(), all = { ...m, ...b };
+  const m = cdMind(), b = cdBody();
+  if (typeof knTrain === 'function') try { const tr = knTrain(); for (const k in tr) { const o = k in m ? m : b; if (k in o) o[k] = Math.min(99, o[k] + tr[k].n); } } catch (e) { } // 2.112: training (knight.js)
+  const all = { ...m, ...b };
   const fit = CD_CLASSES.map(c => ({ c, v: c.s.reduce((a, k) => a + all[k], 0) })).sort((a, b) => b.v - a.v);
   return { m, b, all, mind: cdAvg(m), body: cdAvg(b), ovr: cdAvg(all), fit };
 }

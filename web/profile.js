@@ -30,7 +30,7 @@ function youWear() {
 function youSlot(k) {
   const st = ftState(), [, n, e] = FT_GEAR_SLOTS.find(s => s[0] === k), w = youWear(), p = st.gear.find(x => x.id === w[k]), tr = ui.gearTry && p?.id === ui.gearTry, S = p && ftSetOf(p);
   const have = st.gear.filter(x => x.slot === k).length;
-  return `<button type="button" class="ygslot ${p ? 'on' : ''} ${tr ? 'trying' : ''} ${ui.gearSlot === k ? 'open' : ''}" data-pf="slot" data-v="${k}" ${p ? `style="--rc:${ftRar(p.r)[3]}"` : ''} title="${p ? esc(ftBuffText(p.b)) : `No ${n.toLowerCase()} gear on`}">
+  return `<button type="button" class="ygslot ${p ? 'on' : ''} ${tr ? 'trying' : ''} ${ui.gearSlot === k ? 'open' : ''}" data-pf="slot" data-v="${k}" ${p ? `style="--rc:${ftRar(p.r)[3]}"` : ''} title="${p ? esc(ftBuffText(ftForged(p))) : `No ${n.toLowerCase()} gear on`}">
     <span class="yge">${p ? p.e : e}</span><span class="ygt"><small>${n}${tr ? ' · preview' : ''}</small><b>${p ? esc(p.n) : 'Empty'}</b>${S ? `<em>${S.e} ${S.n}</em>` : have ? `<em>${have} in bag</em>` : ''}</span></button>`;
 }
 // the stats, alongside the avatar

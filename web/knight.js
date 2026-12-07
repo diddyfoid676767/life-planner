@@ -178,3 +178,75 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
   knOpen();
 }, true);
+
+// ---------- 2.112 Grow your knight, part 2 ----------
+/* Forging: any gear piece goes +1 to +10 at the Hall's Forge tab. Each + raises its buffs by 10%
+   (fight.js ftForged). It costs mostly Ember, more for rarer pieces and higher +. Scrapping a forged
+   piece gives back 40% of what forging it cost (fight.js ftScrap). The + lives on the piece (p.f). */
+const KN_FORGE = { max: 10, e: 18, l: 6, back: .4 };
+const knRarK = p => (typeof ftRar === 'function' ? ftRar(p.r)[2] : 1);
+function knForgeCost(p, to = (+p.f || 0) + 1) { const k = knRarK(p); return { l: Math.round(KN_FORGE.l * to * k), e: Math.round(KN_FORGE.e * to * k) }; }
+function knForgeRefund(p) { let l = 0, e = 0; for (let i = 1; i <= (+p.f || 0); i++) { const c = knForgeCost(p, i); l += c.l; e += c.e; } return Math.round((l + e) / 2 * KN_FORGE.back); }
+function knForge(id) {
+  const st = ftState(), p = st.gear.find(x => x.id === id); if (!p) return;
+  const f = +p.f || 0; if (f >= KN_FORGE.max) return;
+  const c = knForgeCost(p), w = cdWallet();
+  if (w.lumen < c.l || w.ember < c.e) { toast('Not enough to forge', `+${f + 1} needs ${c.l} ${LUMEN} Lumen and ${c.e} ${EMBER} Ember. Study and train to earn more.`); if (typeof sfx === 'function') try { sfx('deny'); } catch (e) { } return; }
+  ftTake(c.l, c.e); p.f = f + 1; save(); render();
+  toast(`🔨 ${p.n} is now +${p.f}`, ftBuffText(ftForged(p)));
+  if (typeof sfx === 'function') try { sfx(p.f % 5 === 0 ? 'levelup' : 'success'); } catch (e) { }
+}
+
+/* Training: real study and workouts this term train your card stats a little, on top of what your
+   scores and PRs give. Study feeds Mind by subject (the same weights as scores, cards.js); workouts feed
+   Body by sport. Every 3 hours of matching work this term is +1, up to +5 per stat. It starts again each term. */
+const KN_TRAIN = { mins: 180, max: 5 };
+const KN_SPORT = { 'Running': { spd: .5, end: .5 }, 'Cycling': { end: .7, str: .3 }, 'Swimming': { end: .6, str: .4 }, 'Triathlon': { end: .8, spd: .2 }, 'Strength / Gym': { str: .8, end: .2 },
+  'Speed / Agility': { spd: .5, agi: .5 }, 'Team sport': { agi: .4, spd: .3, end: .3 }, 'Hiking': { end: 1 }, 'Other': { end: .5, agi: .5 } };
+let KN_TR_C = { k: '', v: null };
+function knTrain() {
+  const t = today(), T = typeof termOf === 'function' ? termOf(t) : { from: addDays(t, -90) }, from = T.from;
+  const key = t + from + D.focusLogs.length + D.workouts.length + D.subjects.length;
+  if (KN_TR_C.k === key) return KN_TR_C.v;
+  const m = {};
+  const add = (wts, mins) => { for (const [k, v] of Object.entries(wts)) m[k] = (m[k] || 0) + v * mins; };
+  const sw = {}; for (const s of D.subjects) sw[s.id] = typeof cdSubjInfo === 'function' ? cdSubjInfo(s.name)[0] : {};
+  for (const l of D.focusLogs) if (l.date >= from && l.date <= t && sw[l.subjectId] && +l.mins >= 15) add(sw[l.subjectId], +l.mins);
+  for (const w of D.workouts) if (w.done && w.date >= from && w.date <= t && +w.duration >= 15) add(KN_SPORT[w.sport] || KN_SPORT.Other, +w.duration);
+  const out = {};
+  for (const [k] of [...MIND_STATS, ...BODY_STATS]) { const mins = m[k] || 0, n = Math.min(KN_TRAIN.max, Math.floor(mins / KN_TRAIN.mins)); out[k] = { n, mins: Math.round(mins), next: n >= KN_TRAIN.max ? 1 : (mins % KN_TRAIN.mins) / KN_TRAIN.mins }; }
+  KN_TR_C = { k: key, v: out };
+  return out;
+}
+function knTrainRows() {
+  const tr = knTrain(), rows = [bwHd('Training this term <small class="bw-pl">study and workouts add up to +5 to each stat</small>')];
+  for (const [k, n, col] of [...MIND_STATS, ...BODY_STATS]) { const x = tr[k]; rows.push(bwRow(`<i class="bwdot" style="--c:${col}"></i>${n} <span class="kn-trbar"><u style="width:${Math.round(x.next * 100)}%;background:${col}"></u></span>`, x.n ? `+${x.n}${x.n >= KN_TRAIN.max ? ' max' : ''}` : '+0', x.n ? 'gold' : '')); }
+  return rows;
+}
+
+// the cape grows grander every 10 levels: trim at 10, double trim at 20, gold sun at 30, stars at 40, a shining crest at 50
+const knTier = (lv = typeof solisLevel === 'function' ? solisLevel().n : 1) => Math.min(5, Math.floor(lv / 10));
+const KN_TIER_TXT = ['', 'gold trim on your cape', 'a double gold trim', 'a gilded sun crest', 'stars stitched on your cape', 'a shining sun crest'];
+
+if (typeof BW_DEF === 'object' && BW_DEF.hall) {
+  const hall1 = BW_DEF.hall;
+  BW_DEF.hall = () => {
+    const d = hall1();
+    const me = d.tabs.find(t => t[0] === 'me');
+    if (me) { const f = me[2]; me[2] = () => { const c = f(), tier = knTier(), nx = Math.min(50, (tier + 1) * 10); c.list = [...(c.list || []), bwRow('🧥 Knight look', tier >= 5 ? 'all unlocked' : `level ${nx}: ${KN_TIER_TXT[tier + 1]}`, tier ? 'gold' : ''), ...knTrainRows()]; return c; }; }
+    d.tabs.push(['forge', 'Forge', () => {
+      const st = ftState(), worn = Object.values(st.wear || {}), w = cdWallet();
+      const list = st.gear.slice().sort((a, b) => worn.includes(b.id) - worn.includes(a.id) || knRarK(b) - knRarK(a));
+      const row = p => {
+        const f = +p.f || 0, c = knForgeCost(p), ok = w.lumen >= c.l && w.ember >= c.e;
+        return bwRow(`${ftGearChip(p)}${worn.includes(p.id) ? ' <span class="tag green">Wearing</span>' : ''}`,
+          f >= KN_FORGE.max ? '<b class="ftplus">+10 max</b>' : `<button type="button" class="btn small ${ok ? 'primary' : ''}" data-kn="forge" data-id="${p.id}" title="Each + raises its buffs by 10%">🔨 +${f + 1} · ${c.l} ${LUMEN} ${c.e} ${EMBER}</button>`);
+      };
+      return { k: 'Forge', v: list.length ? `${list.filter(p => p.f).length} of ${list.length} pieces forged` : 'No gear yet',
+        hint: `Each + makes a piece 10% stronger, up to +10. You have ${w.lumen.toLocaleString()} ${LUMEN} and ${w.ember.toLocaleString()} ${EMBER}`,
+        list: list.map(row), empty: 'Gear drops from boss fights, duels and spars. Bring it here to forge it stronger.' };
+    }]);
+    return d;
+  };
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-kn="forge"]'); if (b) { e.preventDefault(); knForge(b.dataset.id); } });

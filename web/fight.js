@@ -130,9 +130,11 @@ function ftAttempts() {
   return { left: Math.max(0, Math.min(FT_WEEK_ATT + extra - week, FT_DAY_ATT - day)), week, day, extra };
 }
 // total buffs from what you're wearing
+// 2.112: forging (knight.js) raises a piece's buffs by 10% per + (up to +10)
+function ftForged(p) { const f = Math.min(10, +p.f || 0); if (!f) return p.b; const o = {}; for (const [k, v] of Object.entries(p.b)) o[k] = k === 'hp' || k === 'rg' ? Math.round(v * (1 + .1 * f)) : Math.round(v * (1 + .1 * f) * 1000) / 1000; return o; }
 function ftGearBuffs(st = ftState(), wear = st.wear) {
   const g = {};
-  for (const id of Object.values(wear)) { const p = st.gear.find(x => x.id === id); if (p) for (const [k, v] of Object.entries(p.b)) g[k] = (g[k] || 0) + v; }
+  for (const id of Object.values(wear)) { const p = st.gear.find(x => x.id === id); if (p) for (const [k, v] of Object.entries(ftForged(p))) g[k] = (g[k] || 0) + v; }
   for (const { b } of ftSets(st, wear)) for (const [k, v] of Object.entries(b)) g[k] = (g[k] || 0) + v;
   if (typeof islBuffs === 'function') for (const [k, v] of Object.entries(islBuffs())) g[k] = (g[k] || 0) + v; // 2.49: island perks
   if (typeof knBuffs === 'function') for (const [k, v] of Object.entries(knBuffs())) g[k] = (g[k] || 0) + v; // 2.111: talents (knight.js)
@@ -153,7 +155,7 @@ function ftRollGear(minR = 0) {
   if (st.gear.length > 40) { const worn = Object.values(st.wear), old = st.gear.find(g => !worn.includes(g.id)); st.gear = st.gear.filter(g => g !== old); }
   return p;
 }
-const ftBuffText = b => Object.entries(b).map(([k, v]) => `${FT_BUFF[k][1]} ${FT_BUFF[k][2](v)}`).join(' · ');
+const ftBuffText = b => Object.entries(b).map(([k, v]) => FT_BUFF[k] ? `${FT_BUFF[k][1]} ${FT_BUFF[k][2](v)}` : typeof KN_BUFF_TXT === 'object' && KN_BUFF_TXT[k] ? `${KN_BUFF_TXT[k][0]} ${KN_BUFF_TXT[k][1](v)}` : '').filter(Boolean).join(' · ');
 
 // ---------- fighters ----------
 function ftMaxHp(s, g) { return Math.round(120 + s.end * 1.5 + s.str * .5 + (g.hp || 0)); }
@@ -183,7 +185,7 @@ function ftEnd(F, how) {
   }
   F.res = { how, out }; save();
 }
-function ftGearChip(p) { const R = ftRar(p.r); return `<span class="ftgear" style="--rc:${R[3]}">${p.e} ${esc(p.n)}</span> <span class="muted small-text">${ftBuffText(p.b)}</span>`; }
+function ftGearChip(p) { const R = ftRar(p.r); return `<span class="ftgear ${(+p.f || 0) >= 5 ? 'forged' : ''}" style="--rc:${R[3]}">${p.e} ${esc(p.n)}${p.f ? ` <b class="ftplus">+${p.f}</b>` : ''}</span> <span class="muted small-text">${ftBuffText(ftForged(p))}</span>`; }
 
 // ---------- the Build card on the Character page ----------
 function ftBuildHtml(noGear) {
@@ -200,7 +202,7 @@ function ftBuildHtml(noGear) {
       ${own ? (on ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-ft="equip" data-id="${s.id}">Equip</button>`) : legGone ? `<span class="muted small-text">Legendary taken this term (${esc(st.leg[cdTerm()])})</span>` : `<button class="btn small ${bal >= s.c ? 'primary' : ''}" data-ft="buy" data-id="${s.id}" ${bal >= s.c ? '' : 'disabled'}>${cur} ${s.c}</button>`}</div>`;
   }).join('');
   const bag = [...st.gear].sort((a, b) => FT_RAR.findIndex(x => x[0] === b.r) - FT_RAR.findIndex(x => x[0] === a.r));
-  const gearSlots = FT_GEAR_SLOTS.map(([k, n, e]) => { const p = st.gear.find(x => x.id === st.wear[k]); return `<div class="ftgslot" ${p ? `style="--rc:${ftRar(p.r)[3]}" title="${esc(ftBuffText(p.b))}"` : ''}><small class="muted">${n}</small>${p ? `<span>${p.e}</span><b>${esc(p.n)}</b><button class="iconbtn" data-ft="unwear" data-k="${k}" title="Take off">✕</button>` : `<span class="muted">${e}</span><small class="muted">Empty</small>`}</div>`; }).join('');
+  const gearSlots = FT_GEAR_SLOTS.map(([k, n, e]) => { const p = st.gear.find(x => x.id === st.wear[k]); return `<div class="ftgslot" ${p ? `style="--rc:${ftRar(p.r)[3]}" title="${esc(ftBuffText(ftForged(p)))}"` : ''}><small class="muted">${n}</small>${p ? `<span>${p.e}</span><b>${esc(p.n)}</b><button class="iconbtn" data-ft="unwear" data-k="${k}" title="Take off">✕</button>` : `<span class="muted">${e}</span><small class="muted">Empty</small>`}</div>`; }).join('');
   return `<div class="card ftbuild"><div class="row" style="justify-content:space-between"><h3>⚔️ Build</h3><span class="muted small-text">❤️ ${me.max} health${Object.keys(g).length ? ' · ' + ftBuffText(Object.fromEntries(Object.entries(g).filter(([k]) => k !== 'hp'))) : ''}</span></div>
     <p class="muted small-text">New spells and moves unlock as you level up (what they do is hidden until then), and rare, epic and legendary gear can be worn from levels ${FT_GEAR_LV.rare}, ${FT_GEAR_LV.epic} and ${FT_GEAR_LV.legendary}. Equip up to ${FT_SPELLS} spells (Mind) and ${FT_MOVES} moves (Body). Each one scales with the stat shown, so your cards matter. Your two class skills are always in. Change your build any time outside a fight.</p>
     <div class="ftslots"><div><div class="ftlbl">🧠 Spells</div>${[0, 1, 2].map(i => slot('spell', i)).join('')}</div><div><div class="ftlbl">💪 Moves</div>${[0, 1, 2].map(i => slot('move', i)).join('')}</div>
@@ -212,7 +214,7 @@ function ftBuildHtml(noGear) {
     <div class="seg"><button class="${tab === 'spell' ? 'on' : ''}" data-ft="tab" data-v="spell">Spells (${LUMEN} Lumen)</button><button class="${tab === 'move' ? 'on' : ''}" data-ft="tab" data-v="move">Moves (${EMBER} Ember)</button></div>
     <div class="ftshop">${shop}</div></div>`;
 }
-const ftScrap = p => [10, 25, 60, 150][FT_RAR.findIndex(x => x[0] === p.r)] || 10;
+const ftScrap = p => ([10, 25, 60, 150][FT_RAR.findIndex(x => x[0] === p.r)] || 10) + (typeof knForgeRefund === 'function' ? knForgeRefund(p) : 0); // 2.112: plus part of what forging it cost
 // the boss panel on the House page
 function ftHouseHtml() {
   const b = hsBoss(mondayOf(today())), B = FT_BOSS[b.n], a = ftAttempts(), wk = mondayOf(today()), tb = bossWeek(wk) === 'term';
