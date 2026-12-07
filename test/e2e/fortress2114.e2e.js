@@ -1,4 +1,4 @@
-// 2.113 (roadmap R5 leftovers): the house fortress grows in tiers with the house level, and the trophy hall
+// 2.114 (roadmap R5 leftovers): the house fortress grows in tiers with the house level, and the trophy hall
 // shows every beaten boss as a gold statue. The house document API is mocked, so no sign-in is needed.
 // Usage: build into DIR/LifePlanner (go build -tags noseed) with DIR/data, then: node test/e2e/fortress2113.e2e.js DIR
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs');

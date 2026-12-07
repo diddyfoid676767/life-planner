@@ -118,7 +118,7 @@ function knLevelCheck() {
 }
 setInterval(knLevelCheck, 4000);
 
-// ---------- the Talents tab in the Hall ----------
+// ---------- the Talents section of the Hall (profile.js) ----------
 function knTalHtml() {
   const pts = knPoints(), k = knS(), cls = typeof cdClassInfo === 'function' ? cdClassInfo() : null;
   const col = B => {
@@ -141,22 +141,7 @@ function knTalHtml() {
     <div class="kn-grid">${KN_BR.map(col).join('')}</div>
     ${Object.keys(tot).length ? `<p class="muted small-text kn-sum"><b>All your talents:</b> ${esc(knBuffTxt(tot))}. They count in every fight, on top of your gear.</p>` : ''}</div>`;
 }
-if (typeof BW_DEF === 'object' && BW_DEF.hall) {
-  const hall0 = BW_DEF.hall;
-  BW_DEF.hall = () => {
-    const d = hall0();
-    d.tabs.splice(1, 0, ['tal', 'Talents', () => {
-      const L = solisLevel(), pts = knPoints(), dx = knDailyXpToday();
-      return { k: `Level ${L.n}`, v: pts ? `${pts} talent point${pts === 1 ? '' : 's'} to spend` : L.max ? 'Top level' : `${(L.need - L.into).toLocaleString()} XP to level ${L.n + 1}`,
-        hint: `XP comes from every Lumen and Ember you earn, plus your Daily list${dx ? ` (+${dx} today)` : ''}`, html: knTalHtml(), list: [] };
-    }]);
-    // the Character tab says when there are points waiting
-    const me = d.tabs.find(t => t[0] === 'me');
-    if (me) { const f = me[2]; me[2] = () => { const c = f(), pts = knPoints(); if (pts) (c.list = c.list || []).unshift(bwRow(`🌟 Talent points <button type="button" class="btn small primary" data-kn="open">Spend</button>`, String(pts), 'gold')); return c; }; }
-    return d;
-  };
-}
-function knOpen() { document.getElementById('knlv')?.remove(); if (typeof bwOpen === 'function') bwOpen('hall', 'tal'); }
+function knOpen() { document.getElementById('knlv')?.remove(); if (typeof hallGo === 'function') hallGo('tal'); } // 2.113: Talents is a section of the Hall page
 
 // ---------- events ----------
 document.addEventListener('click', e => {
@@ -180,7 +165,7 @@ document.addEventListener('keydown', e => {
 }, true);
 
 // ---------- 2.112 Grow your knight, part 2 ----------
-/* Forging: any gear piece goes +1 to +10 at the Hall's Forge tab. Each + raises its buffs by 10%
+/* Forging: any gear piece goes +1 to +10, from the Hall's Gear section (2.113; it was a Forge tab). Each + raises its buffs by 10%
    (fight.js ftForged). It costs mostly Ember, more for rarer pieces and higher +. Scrapping a forged
    piece gives back 40% of what forging it cost (fight.js ftScrap). The + lives on the piece (p.f). */
 const KN_FORGE = { max: 10, e: 18, l: 6, back: .4 };
@@ -218,35 +203,9 @@ function knTrain() {
   KN_TR_C = { k: key, v: out };
   return out;
 }
-function knTrainRows() {
-  const tr = knTrain(), rows = [bwHd('Training this term <small class="bw-pl">study and workouts add up to +5 to each stat</small>')];
-  for (const [k, n, col] of [...MIND_STATS, ...BODY_STATS]) { const x = tr[k]; rows.push(bwRow(`<i class="bwdot" style="--c:${col}"></i>${n} <span class="kn-trbar"><u style="width:${Math.round(x.next * 100)}%;background:${col}"></u></span>`, x.n ? `+${x.n}${x.n >= KN_TRAIN.max ? ' max' : ''}` : '+0', x.n ? 'gold' : '')); }
-  return rows;
-}
-
 // the cape grows grander every 10 levels: trim at 10, double trim at 20, gold sun at 30, stars at 40, a shining crest at 50
 const knTier = (lv = typeof solisLevel === 'function' ? solisLevel().n : 1) => Math.min(5, Math.floor(lv / 10));
 const KN_TIER_TXT = ['', 'gold trim on your cape', 'a double gold trim', 'a gilded sun crest', 'stars stitched on your cape', 'a shining sun crest'];
 
-if (typeof BW_DEF === 'object' && BW_DEF.hall) {
-  const hall1 = BW_DEF.hall;
-  BW_DEF.hall = () => {
-    const d = hall1();
-    const me = d.tabs.find(t => t[0] === 'me');
-    if (me) { const f = me[2]; me[2] = () => { const c = f(), tier = knTier(), nx = Math.min(50, (tier + 1) * 10); c.list = [...(c.list || []), bwRow('🧥 Knight look', tier >= 5 ? 'all unlocked' : `level ${nx}: ${KN_TIER_TXT[tier + 1]}`, tier ? 'gold' : ''), ...knTrainRows()]; return c; }; }
-    d.tabs.push(['forge', 'Forge', () => {
-      const st = ftState(), worn = Object.values(st.wear || {}), w = cdWallet();
-      const list = st.gear.slice().sort((a, b) => worn.includes(b.id) - worn.includes(a.id) || knRarK(b) - knRarK(a));
-      const row = p => {
-        const f = +p.f || 0, c = knForgeCost(p), ok = w.lumen >= c.l && w.ember >= c.e;
-        return bwRow(`${ftGearChip(p)}${worn.includes(p.id) ? ' <span class="tag green">Wearing</span>' : ''}`,
-          f >= KN_FORGE.max ? '<b class="ftplus">+10 max</b>' : `<button type="button" class="btn small ${ok ? 'primary' : ''}" data-kn="forge" data-id="${p.id}" title="Each + raises its buffs by 10%">🔨 +${f + 1} · ${c.l} ${LUMEN} ${c.e} ${EMBER}</button>`);
-      };
-      return { k: 'Forge', v: list.length ? `${list.filter(p => p.f).length} of ${list.length} pieces forged` : 'No gear yet',
-        hint: `Each + makes a piece 10% stronger, up to +10. You have ${w.lumen.toLocaleString()} ${LUMEN} and ${w.ember.toLocaleString()} ${EMBER}`,
-        list: list.map(row), empty: 'Gear drops from boss fights, duels and spars. Bring it here to forge it stronger.' };
-    }]);
-    return d;
-  };
-}
-document.addEventListener('click', e => { const b = e.target.closest('[data-kn="forge"]'); if (b) { e.preventDefault(); knForge(b.dataset.id); } });
+// 2.113: in the capture phase, so a Wear click that redraws the Hall's gear list can't land on the forge button that takes its place
+document.addEventListener('click', e => { const b = e.target.closest('[data-kn="forge"]'); if (b) { e.preventDefault(); knForge(b.dataset.id); } }, true);

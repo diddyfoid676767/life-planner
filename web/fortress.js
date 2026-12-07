@@ -1,5 +1,5 @@
 'use strict';
-/* House fortress tiers and the trophy hall (2.113, roadmap R5 leftovers; feedback-16nov/plan-2.md section 14).
+/* House fortress tiers and the trophy hall (2.114, roadmap R5 leftovers; feedback-16nov/plan-2.md section 14).
    The house island STARTS SMALL and grows in tiers as the house levels up (existing houses start at the tier
    their level already earns, so nobody loses anything):
      Camp (house level 1-2): a wooden palisade round the great hall, a campfire with tents, a wooden watchtower.

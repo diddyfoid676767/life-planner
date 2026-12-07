@@ -210,7 +210,7 @@ document.addEventListener('click', async e => {
   HX3.sig = ''; render();
 });
 // extra pieces on the island when it's a fortress (called from hhDress): crags round the coast and a keep
-function sgFortDress(W, add, rnd, col, LK = sgHLook(), L = hhLand(), R = HH_R + 1, keep = true, push = 0) { // push: crags this much further out (2.113: past the Castle's curtain wall)
+function sgFortDress(W, add, rnd, col, LK = sgHLook(), L = hhLand(), R = HH_R + 1, keep = true, push = 0) { // push: crags this much further out (2.114: past the Castle's curtain wall)
   if (!LK?.crag) return;
   const low = hxLow(), r2 = seeded('sg-fort');
   // a ring of grey crags along the shore

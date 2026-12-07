@@ -10,10 +10,15 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
-  { v: '2.113.0', notes: [
+  { v: '2.114.0', notes: [
     { t: 'Your house fortress now grows with the house: it starts as a Camp, then becomes a Stronghold (level 3), a Castle with walls round the island (level 6) and a Citadel (level 9)', k: 'new' },
     { t: 'New Trophy hall on the house island: every boss your house has beaten stands there as a gold statue. Tap it to see the list', k: 'new' },
     { t: 'The great hall shows your fortress size and when it grows next', k: 'new' },
+  ] },
+  { v: '2.113.0', notes: [
+    { t: 'The Hall is now one big page: your knight on the left, and gear, stats, talents, spells, looks, class, records and account all on the right. No more hopping between windows and tabs', k: 'new' },
+    { t: 'A bar along the top jumps to any section, and bright buttons tell you when something is waiting, like talent points to spend', k: 'new' },
+    { t: 'Forge your gear straight from the Gear list: click a slot, then the 🔨 button', k: 'new' },
   ] },
   { v: '2.112.0', notes: [
     { t: 'The Forge: a new tab in the Hall. Spend Lumen and Ember to make any gear piece stronger, +1 at a time up to +10', k: 'new' },

@@ -193,14 +193,6 @@ function ftBuildHtml(noGear) {
   const slot = (k, i) => { const id = st.eq[k][i], s = id && ftSkill(id); return `<button class="ftslot ${k}" data-ft="unequip" data-k="${k}" data-i="${i}" title="${s ? esc(s.d) + ' (click to take off)' : 'Empty: equip one from your collection below'}">${s ? `<span>${s.e}</span><b>${esc(s.n)}</b><small>${CD_STAT[s.st][1]}</small>` : '<span class="muted">+</span><small class="muted">Empty</small>'}</button>`; };
   const csk = ftClassSkills(cls);
   const lvN = solisLevel(w).n;
-  const shop = FT_SKILLS.filter(s => s.k === tab).sort((a, b) => ftSkillLv(a) - ftSkillLv(b) || a.c - b.c).map(s => {
-    const need = ftSkillLv(s);
-    if (lvN < need && !st.own.includes(s.id)) return `<div class="ftitem locked"><span class="fti-e">🔒</span><div><b>???</b><div class="muted small-text">A ${s.k === 'spell' ? 'Mind spell' : 'Body move'}${s.r ? ' · ' + ftRar(s.r)[1] : ''}. What it does stays hidden until you unlock it.</div></div><span class="tag">Level ${need}</span></div>`;
-    const own = st.own.includes(s.id), on = st.eq[s.k].includes(s.id), cur = s.k === 'spell' ? LUMEN : EMBER, bal = s.k === 'spell' ? w.lumen : w.ember, R = ftRar(s.r);
-    const legGone = s.r === 'legendary' && !own && st.leg[cdTerm()];
-    return `<div class="ftitem ${own ? 'own' : ''}" style="--rc:${R[3]}"><span class="fti-e">${s.e}</span><div><b>${esc(s.n)}</b>${s.r ? ` <span class="ftrar">${R[1]}</span>` : ''}<div class="muted small-text">${CD_STAT[s.st][1]} · ${s.pw ? `power ${s.pw}${s.hits ? '×' + s.hits : ''}` : ''}${s.cd ? ` · cooldown ${s.cd}` : ''}${s.t ? ` · ${s.t}` : ''}</div><div class="small-text">${esc(s.d)}</div></div>
-      ${own ? (on ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-ft="equip" data-id="${s.id}">Equip</button>`) : legGone ? `<span class="muted small-text">Legendary taken this term (${esc(st.leg[cdTerm()])})</span>` : `<button class="btn small ${bal >= s.c ? 'primary' : ''}" data-ft="buy" data-id="${s.id}" ${bal >= s.c ? '' : 'disabled'}>${cur} ${s.c}</button>`}</div>`;
-  }).join('');
   const bag = [...st.gear].sort((a, b) => FT_RAR.findIndex(x => x[0] === b.r) - FT_RAR.findIndex(x => x[0] === a.r));
   const gearSlots = FT_GEAR_SLOTS.map(([k, n, e]) => { const p = st.gear.find(x => x.id === st.wear[k]); return `<div class="ftgslot" ${p ? `style="--rc:${ftRar(p.r)[3]}" title="${esc(ftBuffText(ftForged(p)))}"` : ''}><small class="muted">${n}</small>${p ? `<span>${p.e}</span><b>${esc(p.n)}</b><button class="iconbtn" data-ft="unwear" data-k="${k}" title="Take off">✕</button>` : `<span class="muted">${e}</span><small class="muted">Empty</small>`}</div>`; }).join('');
   return `<div class="card ftbuild"><div class="row" style="justify-content:space-between"><h3>⚔️ Build</h3><span class="muted small-text">❤️ ${me.max} health${Object.keys(g).length ? ' · ' + ftBuffText(Object.fromEntries(Object.entries(g).filter(([k]) => k !== 'hp'))) : ''}</span></div>
@@ -211,8 +203,21 @@ function ftBuildHtml(noGear) {
     ${noGear ? '' : bag.length ? `<details class="ftbag"><summary>Gear bag (${bag.length})</summary>${bag.map(p => { const on = st.wear[p.slot] === p.id; const gl = ftGearLv(p); if (!on && lvN < gl) return `<div class="ftbagrow"><span class="ftgear" style="--rc:${ftRar(p.r)[3]}">${p.e} ${ftRar(p.r)[1]} ${FT_GEAR_SLOTS.find(s => s[0] === p.slot)[1].toLowerCase()} piece</span> <span class="muted small-text">buffs hidden</span><span class="tag">🔒 Wear at level ${gl}</span><button class="iconbtn" data-ft="scrap" data-id="${p.id}" title="Scrap for ${ftScrap(p)} ${LUMEN} and ${EMBER}">♻️</button></div>`;
       return `<div class="ftbagrow">${ftGearChip(p)} <small class="muted">${FT_GEAR_SLOTS.find(s => s[0] === p.slot)[1]}</small>${on ? '<span class="tag">Wearing</span>' : `<button class="btn small" data-ft="wear" data-id="${p.id}">Wear</button><button class="iconbtn" data-ft="scrap" data-id="${p.id}" title="Scrap for ${ftScrap(p)} ${LUMEN} and ${EMBER}">♻️</button>`}</div>`; }).join('')}</details>` : '<p class="muted small-text">Gear drops from Warband fights, spars and duels. Beating the weekly Warband as a house gives everyone who fought a rare or better piece.</p>'}
     <div class="ftlbl" style="margin-top:12px">🛒 Shop</div>
-    <div class="seg"><button class="${tab === 'spell' ? 'on' : ''}" data-ft="tab" data-v="spell">Spells (${LUMEN} Lumen)</button><button class="${tab === 'move' ? 'on' : ''}" data-ft="tab" data-v="move">Moves (${EMBER} Ember)</button></div>
-    <div class="ftshop">${shop}</div></div>`;
+    ${ftShopHtml()}</div>`;
+}
+// 2.113: the spells and moves shop on its own, so the Hall can show it in its Spells & moves section
+function ftShopHtml() {
+  const st = ftState(), w = cdWallet(), tab = ui.ftTab || 'spell', lvN = solisLevel(w).n;
+  const shop = FT_SKILLS.filter(s => s.k === tab).sort((a, b) => ftSkillLv(a) - ftSkillLv(b) || a.c - b.c).map(s => {
+    const need = ftSkillLv(s);
+    if (lvN < need && !st.own.includes(s.id)) return `<div class="ftitem locked"><span class="fti-e">🔒</span><div><b>???</b><div class="muted small-text">A ${s.k === 'spell' ? 'Mind spell' : 'Body move'}${s.r ? ' · ' + ftRar(s.r)[1] : ''}. What it does stays hidden until you unlock it.</div></div><span class="tag">Level ${need}</span></div>`;
+    const own = st.own.includes(s.id), on = st.eq[s.k].includes(s.id), cur = s.k === 'spell' ? LUMEN : EMBER, bal = s.k === 'spell' ? w.lumen : w.ember, R = ftRar(s.r);
+    const legGone = s.r === 'legendary' && !own && st.leg[cdTerm()];
+    return `<div class="ftitem ${own ? 'own' : ''}" style="--rc:${R[3]}"><span class="fti-e">${s.e}</span><div><b>${esc(s.n)}</b>${s.r ? ` <span class="ftrar">${R[1]}</span>` : ''}<div class="muted small-text">${CD_STAT[s.st][1]} · ${s.pw ? `power ${s.pw}${s.hits ? '×' + s.hits : ''}` : ''}${s.cd ? ` · cooldown ${s.cd}` : ''}${s.t ? ` · ${s.t}` : ''}</div><div class="small-text">${esc(s.d)}</div></div>
+      ${own ? (on ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-ft="equip" data-id="${s.id}">Equip</button>`) : legGone ? `<span class="muted small-text">Legendary taken this term (${esc(st.leg[cdTerm()])})</span>` : `<button class="btn small ${bal >= s.c ? 'primary' : ''}" data-ft="buy" data-id="${s.id}" ${bal >= s.c ? '' : 'disabled'}>${cur} ${s.c}</button>`}</div>`;
+  }).join('');
+  return `<div class="seg"><button class="${tab === 'spell' ? 'on' : ''}" data-ft="tab" data-v="spell">Spells (${LUMEN} Lumen)</button><button class="${tab === 'move' ? 'on' : ''}" data-ft="tab" data-v="move">Moves (${EMBER} Ember)</button></div>
+    <div class="ftshop">${shop}</div>`;
 }
 const ftScrap = p => ([10, 25, 60, 150][FT_RAR.findIndex(x => x[0] === p.r)] || 10) + (typeof knForgeRefund === 'function' ? knForgeRefund(p) : 0); // 2.112: plus part of what forging it cost
 // the boss panel on the House page
@@ -230,7 +235,7 @@ function ftHouseKill(wk) {
   if (bossWeek(wk) === 'term') { // 2.63: a Term Boss kill is the main way to get the term's legendary
     const p = ftRollGear(3); ftAddCurrency(100, 100); toast('👑 Term Boss reward', `You fought, so you get ${p.e} ${p.n}, plus 100 Lumen and 100 Ember.`);
   } else { const p = ftRollGear(1); toast('🎁 Boss reward', `You fought, so you get ${p.e} ${p.n}.`); }
-  if (Math.random() < CD_RESPEC_DROP) { const c = cdState(); c.respec = (c.respec || 0) + 1; setTimeout(() => toast('📜 Respec Scroll!', 'A very rare drop. Use it on the You page to change your class once.'), 1500); }
+  if (Math.random() < CD_RESPEC_DROP) { const c = cdState(); c.respec = (c.respec || 0) + 1; setTimeout(() => toast('📜 Respec Scroll!', 'A very rare drop. Use it in the Class section of the Hall to change your class once.'), 1500); }
 }
 
 document.addEventListener('click', e => {

@@ -131,7 +131,7 @@ function hhWorld() {
     key, R: HH_R, seed: h, col: hxCol(), ac: H.col || '#ffd43b', noClear: true, house: true,
     land: () => hhLand(h), item: hhItem, look: hhLook, dress: hhDress, sig: hhSig, base: () => typeof sgFortBase === 'function' ? sgFortBase() : null,
     free: [{ id: 'ghall', n: `${H.name} great hall`, e: H.e, m: 'building_castle', make: () => hhHallModel(H.col || '#ffd43b'), at: '0,0', rot: 0, s: 1.15 + Math.min(11, hl - 1) * .035 },
-      // 2.113: the trophy hall (fortress.js), on the nearest open grass to the great hall, facing it
+      // 2.114: the trophy hall (fortress.js), on the nearest open grass to the great hall, facing it
       ...(typeof hhTrophyModel === 'function' ? [{ id: 'trophy', n: 'Trophy hall', e: '🏆', m: 'building_church', make: () => hhTrophyModel(H.col || '#ffd43b'), at: null, rot: 0, s: 1 }] : [])],
   });
 }
@@ -152,7 +152,7 @@ function hhStOf(d, ops = []) {
   // 2.88: the shape of the land (siege.js), and strokes being painted right now
   const st = { b, road, clr: [], tf: JSON.parse(JSON.stringify(d.b?._sg?.tf || {})), __occ: occ, __w: hhWorld(), __d: d };
   for (const [t, k, id] of ops) if (t === 'tf' && typeof sgTfPlan === 'function') { const pl = sgTfPlan(k, id, st); if (pl.nx) { if (Object.keys(pl.nx).length) st.tf[k] = pl.nx; else delete st.tf[k]; } }
-  // 2.113: the trophy hall takes the nearest open grass to the great hall (it faces south, the way the camera looks)
+  // 2.114: the trophy hall takes the nearest open grass to the great hall (it faces south, the way the camera looks)
   const th = st.__w.free[1]; if (th) th.at = hhTrophySpot(st);
   return st;
 }
@@ -246,8 +246,8 @@ function hhHallModel(hc = '#ffd43b') {
 // flags round the great hall and the boss trophies floating by the coast
 function hhDress(W, add, rnd, col) {
   const T = typeof hhTierOf === 'function' ? hhTierOf() : 0;
-  if (typeof sgFortDress === 'function') sgFortDress(W, add, rnd, col, undefined, undefined, undefined, typeof hhFortDress !== 'function', T >= 2 ? 1.9 : 0); // 2.88: the Stone fortress look (2.113: the keep is the tiers' now)
-  if (typeof hhFortDress === 'function') { hhFortDress(W, add, rnd, col, hhSt()); hhTierCheck(); } // 2.113: the fortress grows in tiers; the boss trophies moved into the trophy hall
+  if (typeof sgFortDress === 'function') sgFortDress(W, add, rnd, col, undefined, undefined, undefined, typeof hhFortDress !== 'function', T >= 2 ? 1.9 : 0); // 2.88: the Stone fortress look (2.114: the keep is the tiers' now)
+  if (typeof hhFortDress === 'function') { hhFortDress(W, add, rnd, col, hhSt()); hhTierCheck(); } // 2.114: the fortress grows in tiers; the boss trophies moved into the trophy hall
   const fr = 1.08 * (hhWorld().free[0].s || 1) + .08; // 2.101: just outside the great hall's plinth
   if (T >= 1) for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6, g = hxModel('flag_' + col, col); g.position.set(Math.cos(a) * fr, 0, Math.sin(a) * fr); g.rotation.y = -a; g.scale.setScalar(2.2); W.add(g); }
 }

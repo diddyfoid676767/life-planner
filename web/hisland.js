@@ -232,7 +232,7 @@ function viewHouseIsland() {
   else if (pn === 'leaders') extra += isPanel(`👑 House roles · ${cdTermName(hiTerm().id)}`, hiLeadHtml(d, L));
   else if (pn === 'vote') extra += isPanel('🗳️ House vote', hiVoteHtml(d, pr, lead));
   else if (pn && pn.startsWith('sg') && typeof sgPanel === 'function') extra += sgPanel(pn, d);
-  else if (pn === 'trophy' && typeof hhTrophyHtml === 'function') extra += isPanel('🏆 Trophy hall', hhTrophyHtml()).replace('class="ispanel"', `class="ispanel hhpanel" style="--hc:${h.col}"`); // 2.113 (fortress.js)
+  else if (pn === 'trophy' && typeof hhTrophyHtml === 'function') extra += isPanel('🏆 Trophy hall', hhTrophyHtml()).replace('class="ispanel"', `class="ispanel hhpanel" style="--hc:${h.col}"`); // 2.114 (fortress.js)
   else if (pn === 'perks' || pn === 'hall') {
     const pk = hiPerks(), sl = hhSlots(hl), ring = hhRingOf(d), off = lk ? hiKeys(d).filter(k => !lk.has(k) && hiCond(k) && hiCond(k) !== 'build').length : 0;
     const slots = `<p class="small-text">🛡️ Defence space at house level ${hl}: ${hhSlotUsed(d, 'wall')}/${sl.wall} wall hexes · ${hhSlotUsed(d, 'tower')}/${sl.tower} towers · ${hhSlotUsed(d, 'trap')}/${sl.trap} traps · ${hhSlotUsed(d, 'guard')}/${sl.guard} guard posts</p>`;

@@ -133,7 +133,7 @@ function faIsle(f, low) {
     const st = kit && typeof hhSaved === 'function' && HI.doc ? (() => { try { return hhSaved(); } catch (e) { return null; } })() : null;
     if (!(st && faReal(g, st, r / 21.5, max, rnd))) { M('building_tower_A', col, 2.6, 1, .6); M('building_tower_A', col, -2.5, 1.3, .6); M('building_tower_A', col, .3, -2.7, .6); }
     // a wall round it, with towers on the corners: it's a fortress
-    // 2.113: as big as the house's fortress tier (fortress.js): a camp has tents, a stronghold towers, a castle walls too
+    // 2.114: as big as the house's fortress tier (fortress.js): a camp has tents, a stronghold towers, a castle walls too
     const T = HI.doc && typeof hhTierOf === 'function' ? hhTierOf() : 2;
     if (!low && T >= 2) faWalls(g, r * .8, fort ? '#7a7682' : '#c9c2b5', rnd);
     if (kit && T >= 1) for (let i = 0; i < 6; i += T >= 3 ? 1 : 2) { const a = i / 6 * Math.PI * 2; M(T >= 3 ? 'building_tower_B' : 'building_tower_A', col, Math.cos(a) * r * .8, Math.sin(a) * r * .8, .42); }
