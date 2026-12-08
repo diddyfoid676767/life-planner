@@ -245,7 +245,7 @@ function islBuffs(d = today()) {
     const it = hxItem(st.b[k].id), m = hxPerkM(k, st, net, d); if (!m) continue;
     for (const [kk, v] of Object.entries(it.b || {})) if (typeof FT_BUFF === 'object' && FT_BUFF[kk]) g[kk] = (g[kk] || 0) + (kk === 'hp' || kk === 'rg' ? Math.round(v * m) : v * m);
   }
-  if (hxRingClosed(st)) for (const [kk, v] of Object.entries(HX_RING)) g[kk] = (g[kk] || 0) + v;
+  if (hxRingClosed(st)) for (const [kk, v] of Object.entries(HX_RING)) g[kk] = (g[kk] || 0) + (kk === 'dr' && typeof i2WallLv === 'function' ? i2lv(I2.wallR, i2WallLv(st)) : v); // 2.133: wall levels
   if (st.fed) g.hp = (g.hp || 0) + st.fed; // a harvest: extra health until your next boss fight
   return g;
 }
@@ -336,8 +336,9 @@ function viewHexHome() {
     else if (s.up) t = `⬆️ ${isTimeLeft(s.up.r)}`;
     else if (c === 'broken') t = '🔴 Repair';
     else if (c === 'worn') t = '🟠 Worn';
-    else if (!hxLinked(k, net)) t = '🛣️ No road';
+    else if (!it.noRoad && !hxLinked(k, net)) t = '🛣️ No road';
     else if ((it.b.lp && sto.l) || (it.b.ep && sto.e)) return `<button class="isbub collect" data-b="${k}" data-hx="collect">${it.b.lp && sto.l ? `${LUMEN} ${sto.l}` : ''}${it.b.lp && it.b.ep && sto.l && sto.e ? ' · ' : ''}${it.b.ep && sto.e ? `${EMBER} ${sto.e}` : ''}</button>`;
+    if (!t && typeof i2Bubble === 'function') { const bb = i2Bubble(it, k); if (bb) return bb; } // 2.133: the Study Garden's harvest
     return t ? `<button class="isbub" data-b="${k}" data-hx="sel" data-k="${k}">${t}</button>` : '';
   }).join('');
   const tool = P && (P.id === 'road' || P.id === 'wall' || P.id === 'erase');
@@ -368,6 +369,7 @@ function viewHexHome() {
       <li>The other islands float in the distance: your house's fortress, this week's boss island and your housemates' islands further out. Hover one to see what's there and click it to fly over.</li>
       <li>You have ${IS_BUILDERS} builders. Buildings go to level ${IS_MAXLV}, wear after ${IS_WEAR} active days and break after ${IS_BREAK}; holidays and exam days don't count.</li></ul>
       ${typeof guideStart === 'function' ? '<button class="btn small" data-act="guideStart" data-v="hexmove">🧭 Show me how</button>' : ''}`);
+  else if (ui.isPanel && String(ui.isPanel).startsWith('i2') && typeof i2Panel === 'function') extra += i2Panel(ui.isPanel); // 2.133 (isle2.js)
   else if (ui.hxSel) extra += hxPopHtml(ui.hxSel, st, w, lv, busy, net, sto);
   if (ui.hxRefund) { const [l, x] = ui.hxRefund; extra += `<div class="ispanel iscentre"><div class="ispanel-h"><h3>🏝️ Your new hex island</h3></div><div class="ispanel-b"><p>Your island has been rebuilt on hexagons. Everything you spent on your old buildings is back in your wallet: <b>${hxCost(l, x)}</b>.</p><button class="btn primary" data-hx="refundok">Let's build</button></div></div>`; }
   return isFrame('personal', hud, extra);
@@ -401,10 +403,10 @@ const HX_SOON = [{ id: 'camp', n: 'War Camp', e: '⛺', u: 6, d: 'Room for a big
 // what you could buy right now, by tab (for the dots on the Build button and tabs)
 function hxCanBuy(st = hxState(), lv = hxLv(), busy = hxBusyN(st)) {
   const out = new Set();
-  for (const it of HX_ITEMS) { if (it.wall) continue; const own = hxOwned(it.id, st); if (own < (it.max || 1) && lv >= it.u && hxCan(it.l, it.x) && (it.field || busy < IS_BUILDERS)) out.add(HX_TAB[it.id] || 'eco'); }
+  for (const it of HX_ITEMS) { if (it.wall) continue; const own = hxOwned(it.id, st); if (own < (it.max || 1) && lv >= it.u && hxCan(it.l, it.x) && (it.field || busy < IS_BUILDERS)) out.add(it.tab || HX_TAB[it.id] || 'eco'); }
   return out;
 }
-const hxPerkLine = it => it.field ? `Harvest: +${HX_FED_HP} health until your next boss fight` : isBuffText(it.b) + (it.near ? ` · ${HX_NEAR[it.near][1]}` : '') + (it.need ? ` · must touch the ${it.need}` : '') + (it.fields ? ' · +1% each per touching field' : '');
+const hxPerkLine = it => it.pk ? it.pk(1) : it.field ? `Harvest: +${HX_FED_HP} health until your next boss fight` : isBuffText(it.b) + (it.near ? ` · ${HX_NEAR[it.near][1]}` : '') + (it.need ? ` · must touch the ${it.need}` : '') + (it.fields ? ' · +1% each per touching field' : '');
 // the best next thing: the cheapest upgrade or new building you can afford now
 function hxSuggest2(st, lv, busy) {
   if (busy >= IS_BUILDERS) return null;
@@ -413,23 +415,22 @@ function hxSuggest2(st, lv, busy) {
     const it = hxItem(s.id); if (!it || it.field || it.wall || s.up || hxCond(k) === 'build') continue;
     const cur = hxLvOn(s), nx = cur + 1; if (nx > IS_MAXLV || lv < isNeedLv(it, nx)) continue;
     const f = IS_UPC[nx - 1]; if (!hxCan(it.l * f, it.x * f)) continue;
-    opts.push({ k, c: (it.l + it.x) * f, t: `Upgrade ${it.e} <b>${esc(it.n)}</b> to level ${nx}: ${isBuffText(it.b, IS_LVM[nx - 1] - IS_LVM[cur - 1])} more` });
+    opts.push({ k, c: (it.l + it.x) * f, t: `Upgrade ${it.e} <b>${esc(it.n)}</b> to level ${nx}: ${it.pk ? it.pk(nx) : isBuffText(it.b, IS_LVM[nx - 1] - IS_LVM[cur - 1]) + ' more'}` });
   }
-  for (const it of HX_ITEMS) if (!it.wall && !it.field && !hxOwned(it.id, st) && lv >= it.u && hxCan(it.l, it.x)) opts.push({ id: it.id, c: it.l + it.x, t: `Build a ${it.e} <b>${esc(it.n)}</b>: ${isBuffText(it.b)}` });
+  for (const it of HX_ITEMS) if (!it.wall && !it.field && !hxOwned(it.id, st) && lv >= it.u && hxCan(it.l, it.x)) opts.push({ id: it.id, c: it.l + it.x, t: `Build a ${it.e} <b>${esc(it.n)}</b>: ${hxPerkLine(it)}` });
   return opts.sort((a, b) => a.c - b.c)[0] || null;
 }
 function hxShopHtml(st, w, lv, busy) {
   const col = hxCol(), can = hxCanBuy(st, lv, busy), tab = ui.btTab?.personal || 'eco';
   let cards = '';
   if (tab === 'decor') cards = Object.entries(HX_TF.deco).map(([id, d]) => lvCard({ pic: lvPic('d', id, 1, col, d.e), n: esc(d.n), d: esc(d.d || 'Just for looks'), cost: [d.l, d.x], can: { l: hxCan(d.l, 0), x: hxCan(0, d.x) }, time: 'instant', attrs: `data-lv="deco" data-v="${id}" role="button" tabindex="0"`, cls: hxCan(d.l, d.x) ? 'canbuy' : '' })).join('');
-  else if (tab === 'army') cards = HX_SOON.map(it => lvCard({ pic: `<div class="lvpic"><span>${it.e}</span></div>`, n: it.n, d: it.d, lock: `Coming with troops · level ${it.u}`, cls: 'soon' })).join('');
-  else cards = HX_ITEMS.filter(it => (HX_TAB[it.id] || 'eco') === tab).map(it => {
+  else cards = HX_ITEMS.filter(it => (it.tab || HX_TAB[it.id] || 'eco') === tab).map(it => {
     const own = hxOwned(it.id, st), max = it.max || 1, lock = lv < it.u, full = !it.wall && own >= max, ok = !full && !lock && hxCan(it.l, it.x) && (it.field || it.wall || busy < IS_BUILDERS);
     if (it.wall) return lvCard({ pic: lvPic('b', it.id, 1, col, it.e), n: it.n, d: 'Close a ring round your hall for −3% damage taken. Drag to lay a line.', cost: [it.l, it.x], can: { x: hxCan(0, it.x) }, time: 'instant', lock: lock && `Unlocks at level ${it.u}`, attrs: lock ? '' : 'data-hx="tool" data-v="wall" role="button" tabindex="0"', cls: lock ? '' : 'canbuy' });
     return lvCard({ pic: lvPic('b', it.id, 1, col, lock ? '🔒' : it.e), n: it.n, d: lock ? 'A new building for your island' : hxPerkLine(it), cost: [it.l, it.x], can: { l: hxCan(it.l, 0), x: hxCan(0, it.x) }, time: lvDays(it.days), count: max > 1 ? `${own}/${max}` : full ? '✓ Built' : '', lock: lock && `Unlocks at level ${it.u}`,
       act: full ? '' : lock ? '' : `<button class="btn small ${ok ? 'primary' : ''}" data-hx="buy" data-id="${it.id}" ${ok ? '' : 'disabled'} title="${!it.field && busy >= IS_BUILDERS ? 'All builders are busy' : 'Or drag the card onto your island'}">${ok ? 'Build' : !it.field && busy >= IS_BUILDERS ? 'Builders busy' : 'Not enough'}</button>`,
       attrs: ok ? `data-hx="buy" data-id="${it.id}" role="button" tabindex="0"` : '', cls: `${ok ? 'canbuy' : ''} ${full ? 'owned' : ''}`, drag: ok ? it.id : '' });
-  }).join('');
+  }).join('') + (tab === 'army' ? HX_SOON.map(it => lvCard({ pic: `<div class="lvpic"><span>${it.e}</span></div>`, n: it.n, d: it.d, lock: `Coming with troops · level ${it.u}`, cls: 'soon' })).join('') : '');
   const sg = hxSuggest2(st, lv, busy);
   const sugg = sg ? `<button class="bt-sugg" ${sg.k ? `data-hx="sel" data-k="${sg.k}"` : `data-hx="buy" data-id="${sg.id}"`}><i>💡</i><span><small>Suggested</small>${sg.t}</span><b>${sg.k ? 'Open' : 'Build'} ›</b></button>` : '';
   return lvTray({ title: '🛒 Build on your island', sub: `Level ${lv} · ${IS_BUILDERS - busy} of ${IS_BUILDERS} builders free · tap a card or drag it onto the island`, tabs: HX_TABS.map(([id, n]) => [id, n, can.has(id)]), tab, cards, sugg, close: 'data-hx="close"', island: 'personal' });
@@ -448,10 +449,10 @@ function hxPopHtml(k, st, w, lv, busy, net, sto) {
   if (a.kind === 'road') return pop(a.bridge ? '🌉' : '🛣️', a.bridge ? 'Bridge' : 'Road', '', 'Joins buildings to your hall.', `<button class="btn small ghost" data-hx="unroad" data-k="${k}">Remove (refund)</button>`);
   if (a.kind !== 'b') return '';
   const s = a.s, it = a.it, c = hxCond(k);
-  if (it.wall) return pop(it.e, it.n, '', hxRingClosed(st) ? 'Part of a closed ring round your hall: −3% damage taken.' : 'Close a ring of wall round your hall for −3% damage taken.', `<button class="btn small ghost" data-hx="unwall" data-k="${k}">Remove</button>`);
+  if (it.wall) return pop(it.e, it.n, '', hxRingClosed(st) ? 'Part of a closed ring round your hall: −3% damage taken.' : 'Close a ring of wall round your hall for −3% damage taken.', `${typeof i2WallHtml === 'function' ? i2WallHtml(false) : ''}<button class="btn small ghost" data-hx="unwall" data-k="${k}">Remove</button>`);
   if (it.field) return pop(it.e, it.n, `<span class="tag">${c === 'ripe' ? '🌾 Ripe' : '🌱 Growing'}</span>`, c === 'ripe' ? `Harvest for +${HX_FED_HP} health until your next boss fight (it replants itself).` : `Ripe in ${isTimeLeft(s.ready)}. Fields touching a windmill boost it.`, `${c === 'ripe' ? `<button class="btn small primary" data-hx="harvest" data-k="${k}">🌾 Harvest</button>` : ''}<button class="btn small ghost" data-hx="move" data-k="${k}">✥ Move</button>`);
   // 2.132: the new building popup (bldlv.js): level stars, this level against the next, the next look
-  const cur = hxLvOn(s), nx = cur + 1, m = IS_LVM[cur - 1], linked = hxLinked(k, net), bonus = hxBonus(it, k, st), col = hxCol(), upping = s.up && today() < s.up.r;
+  const cur = hxLvOn(s), nx = cur + 1, m = IS_LVM[cur - 1], linked = it.noRoad || hxLinked(k, net), bonus = hxBonus(it, k, st), col = hxCol(), upping = s.up && today() < s.up.r;
   let acts = '', collect = '', next = null;
   if (c === 'build') acts = `<span class="muted small-text">👷 Ready in ${isTimeLeft(s.ready)}</span>`;
   else if (upping) acts = `<span class="muted small-text">👷 Upgrading to level ${s.up.lv}, ready in ${isTimeLeft(s.up.r)}</span>`;
@@ -467,8 +468,8 @@ function hxPopHtml(k, st, w, lv, busy, net, sto) {
   }
   acts += `<button class="btn small ghost" data-hx="move" data-k="${k}">✥ Move</button>`;
   const left = c === 'ok' && !s.up ? hxWearLeft(k) : 0;
-  const info = [`<b>Level ${cur} look:</b> ${LV_LOOK[cur - 1].toLowerCase()}.`, isBuffText(it.b, m) && `<b>Now:</b> ${isBuffText(it.b, m)}${bonus ? (it.fields ? `, +${Math.round(bonus * 100)}% from fields` : `, +${Math.round(bonus * 100)}% from the ${it.near === 'hill' ? 'hill' : 'forest'}`) : ''}.`, linked ? 'Joined to your hall by road.' : 'Needs a road to your hall to work.', left > 0 ? `Wears in ${left} active day${left === 1 ? '' : 's'} (holidays and exam days don't count).` : '', `Built by your builders; it goes up to level ${IS_MAXLV}.`].filter(Boolean).map(t => `<p>${t}</p>`).join('');
-  return lvPop({ e: it.e, pic: lvPic('b', it.id, cur, col, it.e), n: esc(it.n), lv: cur, max: IS_MAXLV, close: 'data-hx="close"', tags: `<span class="tag">${IS_LABEL[c] || ''}</span>${linked ? '' : ' <span class="tag hxbad">🛣️ Needs a road to your hall</span>'}${left > 0 && left <= 5 ? ` <span class="tag">wears in ${left}d</span>` : ''}`, collect, rows: lvRows(it.b, cur, nx <= IS_MAXLV ? nx : 0), nx: next, acts, info });
+  const info = [`<b>Level ${cur} look:</b> ${LV_LOOK[cur - 1].toLowerCase()}.`, it.pk ? `<b>Now:</b> ${it.pk(cur)}` : isBuffText(it.b, m) && `<b>Now:</b> ${isBuffText(it.b, m)}${bonus ? (it.fields ? `, +${Math.round(bonus * 100)}% from fields` : `, +${Math.round(bonus * 100)}% from the ${it.near === 'hill' ? 'hill' : 'forest'}`) : ''}.`, it.noRoad ? 'Works without a road.' : linked ? 'Joined to your hall by road.' : 'Needs a road to your hall to work.', left > 0 ? `Wears in ${left} active day${left === 1 ? '' : 's'} (holidays and exam days don't count).` : '', `Built by your builders; it goes up to level ${IS_MAXLV}.`].filter(Boolean).map(t => `<p>${t}</p>`).join('');
+  return lvPop({ e: it.e, pic: lvPic('b', it.id, cur, col, it.e), n: esc(it.n), lv: cur, max: IS_MAXLV, close: 'data-hx="close"', tags: `<span class="tag">${IS_LABEL[c] || ''}</span>${linked ? '' : ' <span class="tag hxbad">🛣️ Needs a road to your hall</span>'}${left > 0 && left <= 5 ? ` <span class="tag">wears in ${left}d</span>` : ''}`, collect, rows: it.st ? i2Rows(it.st, cur, nx <= IS_MAXLV ? nx : 0) : lvRows(it.b, cur, nx <= IS_MAXLV ? nx : 0), nx: next, acts: (c !== 'build' && c !== 'broken' && typeof i2PopActs === 'function' ? i2PopActs(it, k, cur) : '') + acts, info });
 }
 // the page buildings open their page
 function hxOpen(id) {
@@ -724,7 +725,7 @@ function hxBuild() {
     if (f.id === 'hall') { const o = is3mesh(new THREE.IcosahedronGeometry(.42, 1), '#ffb347', 0, 4.65, 0, g, true); HX3.anim.push({ o, orb: 1 }); const ring = is3mesh(new THREE.TorusGeometry(.7, .04, 4, 20), '#ffe8a3', 0, 4.65, 0, g, true); HX3.anim.push({ o: ring, ring: 1 }); }
   });
   if (W0.dress) W0.dress(W, add, rnd, col);
-  if (W0.home) tfDecos(W, st, col); else if (st.tf) tfPaths(W, st); // 2.88: paths on the house island
+  if (W0.home || W0.house) tfDecos(W, st, col); else if (st.tf) tfPaths(W, st); // 2.88: paths on the house island
   // the buildings, by stage
   const net = hxLinks(st);
   const walls = new Set(Object.entries(st.b).filter(([, s]) => W0.item(s.id)?.wall).map(([k]) => k));
@@ -738,6 +739,7 @@ function hxBuild() {
       if (it.gate) { const i = Math.max(0, ns.findIndex(n => walls.has(n))); const g = add('wall_straight_gate', k, i); g.position.x += Math.cos(i * Math.PI / 3) * .5; g.position.z += Math.sin(i * Math.PI / 3) * .5; g.userData.hk = k; continue; }
       ns.forEach((n, i) => { if (walls.has(n) && i < 3) { any = true; const g = add('wall_straight', k, i); g.position.x += Math.cos(i * Math.PI / 3); g.position.z += Math.sin(i * Math.PI / 3); g.userData.hk = k; } });
       if (!any || ns.some((n, i) => walls.has(n) && i >= 3)) add('wall_corner_A_outside', k, 0, 0, .55).userData.hk = k;
+      if (typeof i2WallDress === 'function') { const wd = i2WallDress(W, x, hxHt(k, st), z, i2WallLvFor(W0, st), col, HX3.anim); if (wd) wd.userData.hk = k; } // 2.133: wall levels
       continue;
     }
     if (it.field) { const g = add('building_grain', k, rot); if (c === 'grow') g.scale.set(1, Math.min(1, Math.max(.15, lk.p)), 1); IS3.marks[mk] = [x, 1, z]; continue; }

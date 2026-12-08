@@ -90,7 +90,11 @@ function sgTfPlan(k, id, st) {
     const a = hxAt(k, st);
     return { why: a.kind === 'tree' || a.kind === 'rock' ? 'The island\'s own woods and rocks stay' : a.kind === 'b' || a.kind === 'free' ? 'There\'s a building or wall here' : a.kind === 'road' ? 'There\'s a road here' : a.kind === 'hill' || a.kind === 'mount' ? 'The island\'s own hills stay' : '-' };
   }
-  if (id === 'up') { if ((cur.h || 0) >= HX_TF.hMax) return { why: 'As high as it goes' }; if (cur.t === 'water') return { why: 'Fill the moat in first (Clear)' }; nx.h = (cur.h || 0) + 1; }
+  if (b.deco) { // 2.133: house decorations (isle2.js)
+    if (b.deco === '-') { if (!cur.d) return { why: 'No decoration here' }; delete nx.d; delete nx.r; }
+    else { if (cur.t === 'water') return { why: 'Not on a moat' }; if (cur.d === b.deco) return { why: '-' }; nx.d = b.deco; nx.r = cur.r || 0; }
+  }
+  else if (id === 'up') { if ((cur.h || 0) >= HX_TF.hMax) return { why: 'As high as it goes' }; if (cur.t === 'water') return { why: 'Fill the moat in first (Clear)' }; nx.h = (cur.h || 0) + 1; }
   else if (id === 'down') { if (!cur.h) return { why: '-' }; nx.h = cur.h - 1; if (nx.h < 2) delete nx.c; }
   else if (id === 'cliff') { if (cur.c && cur.h >= 2) return { why: '-' }; if (cur.t === 'water') return { why: 'Fill the moat in first (Clear)' }; nx.c = 1; nx.h = Math.max(cur.h || 0, 2); }
   else {
@@ -109,6 +113,7 @@ function sgTfCost(a = {}, b = {}) {
   if (b.t && b.t !== a.t) add(SG.tf[b.t === 'path' && b.ps === 'stone' ? 'pstone' : b.t]);
   for (let h = (a.h || 0) + 1; h <= (b.h || 0); h++) add(h >= 2 ? SG.hiStep : SG.tf.up);
   if (b.c && !a.c) add(SG.tf.cliff);
+  if (b.d && b.d !== a.d && SG.tf['d:' + b.d]) add(SG.tf['d:' + b.d]); // 2.133: house decorations
   return [l, x];
 }
 
@@ -162,7 +167,7 @@ function sgTfBar(P) {
   const spent = (P.ops || []).filter(o => o[0] === 'tf').reduce((t, o) => [t[0] + o[3], t[1] + o[4]], [0, 0]);
   const btn = k => { const b = SG.tf[k]; return `<button class="tfb ${k === id ? 'on' : ''}" data-sg="brush" data-v="${k}" title="${esc(b.n)}: ${esc(b.d)}"><span>${b.e}</span>${esc(b.n)}<i>${b.l || b.x ? hxCost(b.l, b.x) : 'Free'}</i></button>`; };
   return `<div class="ishud is-bc isplace hxbar tfbar sgbar hhbar" style="--hc:${hsHouse(hhHid())?.col || '#ffd43b'}"><span class="hhchip">🏰 House land · paid from the house pool</span>
-    <div class="tfitems">${SG.tfOrder.map(btn).join('')}</div>
+    <div class="tfitems">${(P.deco && typeof I2 === 'object' ? [...I2.hdeco.map(x => 'd:' + x).filter(x => SG.tf[x]), 'd:-'] : SG.tfOrder).map(btn).join('')}</div>
     <div class="tfrow"><span id="tfhint"><b>${SG.tf[id].e} ${esc(SG.tf[id].n)}</b> · ${esc(SG.tf[id].d)}. Drag over the island, paid from the house pool.${P.n ? ` <b class="tfstroke">${P.n} done${spent[0] || spent[1] ? ' · ' + hxCost(spent[0], spent[1]) : ''}</b>` : ''} ${P.why ? `<b class="hxwhy bad">${esc(P.why)}</b>` : ''}</span>
     ${sgWarLeft() != null ? `<span class="tag hxbad" title="A war has been declared on the house">🔒 War lock: ${Math.max(0, sgWarLeft() - (P.ops || []).filter(o => o[0] === 'tf').length)}/${SGW.lock.n} changes left, ${SGW.lock.k}× price</span>` : ''}<span class="tag" title="Moats and anything raised 2+ steps">🧗 Strong terrain ${n}/${mx}</span><button class="btn small primary" data-hx="cancel">✔ Done</button></div></div>`;
 }
@@ -235,17 +240,18 @@ function sgWorld(d = HI.doc) {
   const lvm = lv => SG.lvm[Math.max(0, Math.min(SG.lvm.length - 1, (lv || 1) - 1))];
   const push = s => { s.i = S.length; S.push(s); for (const k of s.hexes) own[k] = s.i; return s; };
   const [hx, hz] = hxPos(0, 0);
+  const wlm = typeof i2HWallLv === 'function' ? lvm(i2HWallLv(d)) : 1, gh = typeof i2HLv === 'function' ? i2HLv('gatehouse', d) : 0, mh = typeof i2HLv === 'function' ? i2HLv('messhall', d) : 0; // 2.133: wall levels, Gatehouse, Mess Hall
   push({ id: 'hall', kind: 'hall', n: 'Great hall', e: '🏰', hexes: ['0,0'], k: '0,0', x: hx, z: hz, hp: SG.hp.hall, lv: 1 });
   for (const [k, s] of Object.entries(st.b)) {
     const it = W.item(s.id); if (!it) continue;
-    if (it.wall) { push({ id: k, kind: it.gate ? 'gate' : 'wall', n: it.gate ? 'Gate' : 'Wall', e: it.gate ? '🚪' : '🧱', hexes: [k], k, x: hxPos(...hxQR(k))[0], z: hxPos(...hxQR(k))[1], hp: SG.hp[it.gate ? 'gate' : 'wall'], lv: 1 }); continue; }
+    if (it.wall) { push({ id: k, kind: it.gate ? 'gate' : 'wall', n: it.gate ? 'Gate' : 'Wall', e: it.gate ? '🚪' : '🧱', hexes: [k], k, x: hxPos(...hxQR(k))[0], z: hxPos(...hxQR(k))[1], hp: SG.hp[it.gate ? 'gate' : 'wall'] * wlm * (it.gate && gh ? I2.gate[gh - 1] : 1), lv: 1 }); continue; }
     const c = hiCond(s.key, day, st.__d || d || {}); if (!c || c === 'build' || c === 'broken') continue;
-    const lv = hiLvOn(st.__d?.b?.[s.key] || d?.b?.[s.key], day), m = lvm(lv) * (c === 'worn' ? .75 : 1) * Math.max(.4, typeof sgDmgM === 'function' ? sgDmgM(s.key, st.__d || d) : 1), [x, z] = hxMid(it, k), base = hiBase(s.key);
+    const lv = hiLvOn(st.__d?.b?.[s.key] || d?.b?.[s.key], day), m = lvm(lv) * (c === 'worn' ? .75 : 1) * Math.max(.4, typeof sgDmgM === 'function' && !(mh && it.slot === 'guard') ? sgDmgM(s.key, st.__d || d) : 1), [x, z] = hxMid(it, k), base = hiBase(s.key);
     if (it.slot === 'trap') { traps[k] = { id: s.key, kind: base, n: it.n, e: it.e, k, x, z, lvm: lvm(lv) }; continue; }
     const kind = it.slot === 'tower' ? 'tower' : it.slot === 'guard' ? 'guard' : 'bld';
     const hp = (kind === 'tower' ? SG.hp.tower : kind === 'guard' ? SG.hp.guard : it.hz > 1 ? SG.hp.big : SG.hp.bld) * m;
     const o = push({ id: s.key, kind, base, n: it.n, e: it.e, hexes: hxFoot(it, k), k, x, z, hp, lv, m, h: st.tf?.[k]?.h || 0 });
-    if (kind === 'guard') { const fo = sgTerr(k, st).forest || hxNb(k).some(n => sgTerr(n, st).forest); o.guard = { hp: SG.guardU.hp * m, max: SG.guardU.hp * m, dps: SG.guardU.dps * m, forest: fo, out: false, x, z }; }
+    if (kind === 'guard') { const fo = sgTerr(k, st).forest || hxNb(k).some(n => sgTerr(n, st).forest); o.guard = { hp: SG.guardU.hp * m * (mh ? I2.mess[mh - 1] : 1), max: SG.guardU.hp * m * (mh ? I2.mess[mh - 1] : 1), dps: SG.guardU.dps * m, forest: fo, out: false, x, z, see: SG.guardU.see + (gh ? I2.see[gh - 1] : 0) }; }
   }
   for (const s of S) s.max = s.hp;
   if (typeof sgGuardsFor === 'function') sgGuardsFor(d || {}, S, day); // 2.89: housemates standing guard
@@ -327,7 +333,7 @@ function sgRun(d, ch, A, seed = 'test') {
       for (const hk of s.hexes) for (const n of hxNb(hk)) { if (s.hexes.includes(n)) continue; const c = R.cost.get(n); if (c != null && c < best) { best = c; at = n; } }
       if (s.hexes.includes(F.k)) { best = 0; at = F.k; }
       if (at == null) continue;
-      const hidden = s.kind === 'guard' && s.guard?.forest && !s.guard.out && dist(F.x, F.z, s.x, s.z) > SG.guardU.see;
+      const hidden = s.kind === 'guard' && s.guard?.forest && !s.guard.out && dist(F.x, F.z, s.x, s.z) > (s.guard.see || SG.guardU.see);
       const pr = ch.prio, isDef = s.kind === 'tower' || (s.kind === 'guard' && !hidden), isBank = ['lbank', 'ebank', 'vault', 'treasury'].includes(s.base);
       let pen = 0;
       if (s.kind === 'wall' || s.kind === 'gate') pen += 400; // walls only when they're in the way
@@ -382,7 +388,7 @@ function sgRun(d, ch, A, seed = 'test') {
     for (const g of guards) {
       const G = g.guard; if (G.hp <= 0 || g.hp <= 0 && !G.out) continue;
       const dd = dist(F.x, F.z, G.x, G.z);
-      if (!G.out && dist(F.x, F.z, g.x, g.z) <= (G.forest ? SG.guardU.seeForest : SG.guardU.see)) { G.out = true; G.first = G.forest; E('guard', { id: g.id, forest: G.forest }); }
+      if (!G.out && dist(F.x, F.z, g.x, g.z) <= (G.forest ? SG.guardU.seeForest : G.see || SG.guardU.see)) { G.out = true; G.first = G.forest; E('guard', { id: g.id, forest: G.forest }); }
       if (!G.out) continue;
       if (dd > 1.05) { const sp = SG.guardU.sp * 2 * dt / Math.max(.01, dd * 2); G.x += (F.x - G.x) * Math.min(1, sp); G.z += (F.z - G.z) * Math.min(1, sp); G.act = 'walk'; }
       else { G.act = 'hit'; hurt(G.dps * dt * (G.first ? SG.guardU.ambush : 1), 'Guard', false); if (G.first) { G.firstT = (G.firstT || 0) + dt; if (G.firstT > 1.5) G.first = false; } if (!F.fight) F.fight = g.i; }

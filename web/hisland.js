@@ -233,6 +233,7 @@ function viewHouseIsland() {
   else if (pn === 'leaders') extra += isPanel(`👑 House roles · ${cdTermName(hiTerm().id)}`, hiLeadHtml(d, L));
   else if (pn === 'vote') extra += isPanel('🗳️ House vote', hiVoteHtml(d, pr, lead));
   else if (pn && pn.startsWith('sg') && typeof sgPanel === 'function') extra += sgPanel(pn, d);
+  else if (pn === 'i2heroes' && typeof i2HeroesHtml === 'function') extra += isPanel('🗿 Hall of Heroes', i2HeroesHtml(d));
   else if (pn === 'trophy' && typeof hhTrophyHtml === 'function') extra += isPanel('🏆 Trophy hall', hhTrophyHtml()).replace('class="ispanel"', `class="ispanel hhpanel" style="--hc:${h.col}"`); // 2.114 (fortress.js)
   else if (pn === 'perks' || pn === 'hall') {
     const pk = hiPerks(), sl = hhSlots(hl), ring = hhRingOf(d), off = lk ? hiKeys(d).filter(k => !lk.has(k) && hiCond(k) && hiCond(k) !== 'build').length : 0;
@@ -264,7 +265,7 @@ document.addEventListener('click', e => {
 }, true);
 // 2.132 (island upgrade I1): the house build tray and building popup use the same pieces as your own island (bldlv.js)
 const HI_TABS = [['proj', '🏗️ Projects'], ['def', '🛡️ Defence'], ['bank', '🏦 Banks'], ['war', '⚔️ War'], ['decor', '🌸 Decor']];
-const hiTabOf = it => it.slot ? 'def' : it.d ? 'bank' : 'proj';
+const hiTabOf = it => it.tab || (it.slot ? 'def' : it.d ? 'bank' : 'proj');
 function hiShopHtml(d, pool, lead, pr, hl, busy) {
   const sl = hhSlots(hl), col = hxCol(), tab = ui.btTab?.house || 'proj', h = hsHouse(hhHid()) || {};
   const canPay = it => pool.l >= it.l && pool.e >= it.x;
@@ -284,10 +285,10 @@ function hiShopHtml(d, pool, lead, pr, hl, busy) {
       attrs: go ? `data-hi="start" data-id="${it.id}" role="button" tabindex="0"` : '', cls: `${go ? 'canbuy' : ''} ${s ? 'owned' : ''}`, drag: go ? it.id : '' });
   };
   let cards = '';
-  if (tab === 'def') cards = (hl >= HH_WALL_LV ? [['wall', '🧱', 'Walls', 'Drag to lay. Close a ring round the great hall to keep the Friday raid out.', HH_WALL], ['gate', '🚪', 'Gates', 'Walls your side can walk through.', HH_GATE]] : []).map(([id, e, n, dd, c]) => lvCard({ pic: `<div class="lvpic"><span>${e}</span></div>`, n, d: dd, cost: [c.l, c.x], can: { x: pool.e >= c.x }, time: 'instant', count: `${hhSlotUsed(d, 'wall')}/${sl.wall} hexes`, attrs: lead ? `data-hi="tool" data-v="${id}" role="button" tabindex="0"` : '', cls: lead ? 'canbuy' : '', act: lead ? '' : '<span class="muted small-text">The Warlord lays walls</span>' })).join('') + HI_ITEMS.filter(x => x.slot).map(card).join('');
+  if (tab === 'def') cards = (hl >= HH_WALL_LV ? [['wall', '🧱', 'Walls', 'Drag to lay. Close a ring round the great hall to keep the Friday raid out.', HH_WALL], ['gate', '🚪', 'Gates', 'Walls your side can walk through.', HH_GATE]] : []).map(([id, e, n, dd, c]) => lvCard({ pic: `<div class="lvpic"><span>${e}</span></div>`, n, d: dd, cost: [c.l, c.x], can: { x: pool.e >= c.x }, time: 'instant', count: `${hhSlotUsed(d, 'wall')}/${sl.wall} hexes`, attrs: lead ? `data-hi="tool" data-v="${id}" role="button" tabindex="0"` : '', cls: lead ? 'canbuy' : '', act: lead ? '' : '<span class="muted small-text">The Warlord lays walls</span>' })).join('') + (hl >= HH_WALL_LV && typeof i2WallHtml === 'function' ? lvCard({ pic: '<div class="lvpic"><span>🧱</span></div>', n: 'Wall levels', d: 'Every wall and gate goes up a level together', act: i2WallHtml(true), cls: 'i2wcard' }) : '') + HI_ITEMS.filter(x => x.slot || x.tab === 'def').map(card).join('');
   else if (tab === 'bank') cards = HI_ITEMS.filter(x => hiTabOf(x) === 'bank').map(card).join('');
-  else if (tab === 'war') cards = lvCard({ pic: '<div class="lvpic"><span>⚔️</span></div>', n: 'War room', d: 'Sieges: scout, declare war and lead an army', attrs: 'data-hi="panel" data-v="sgwar" role="button" tabindex="0"', cls: 'canbuy' }) + lvCard({ pic: '<div class="lvpic"><span>🎯</span></div>', n: 'Test defences', d: 'A practice siege on your own island', attrs: 'data-hi="panel" data-v="sgtest" role="button" tabindex="0"', cls: 'canbuy' }) + lvCard({ pic: '<div class="lvpic"><span>🏛️</span></div>', n: 'War Room building', d: 'Needed to call sieges, cheaper war chests', lock: 'Coming in the next update', cls: 'soon' });
-  else if (tab === 'decor') cards = lvCard({ pic: '<div class="lvpic"><span>⛰️</span></div>', n: 'Shape the land', d: 'Forest, hills, cliffs and moats, paid from the pool', attrs: lead ? 'data-sg="shape" role="button" tabindex="0"' : '', cls: lead ? 'canbuy' : '', act: lead ? '' : '<span class="muted small-text">Leaders shape the land</span>' }) + lvCard({ pic: '<div class="lvpic"><span>🏮</span></div>', n: 'House decorations', d: 'Banners, statues and lanterns', lock: 'Coming in the next update', cls: 'soon' });
+  else if (tab === 'war') cards = lvCard({ pic: '<div class="lvpic"><span>⚔️</span></div>', n: 'Go to war', d: 'Sieges: scout, declare war and lead an army', attrs: 'data-hi="panel" data-v="sgwar" role="button" tabindex="0"', cls: 'canbuy' }) + lvCard({ pic: '<div class="lvpic"><span>🎯</span></div>', n: 'Test defences', d: 'A practice siege on your own island', attrs: 'data-hi="panel" data-v="sgtest" role="button" tabindex="0"', cls: 'canbuy' }) + HI_ITEMS.filter(x => x.tab === 'war').map(card).join('');
+  else if (tab === 'decor') cards = lvCard({ pic: '<div class="lvpic"><span>⛰️</span></div>', n: 'Shape the land', d: 'Forest, hills, cliffs and moats, paid from the pool', attrs: lead ? 'data-sg="shape" role="button" tabindex="0"' : '', cls: lead ? 'canbuy' : '', act: lead ? '' : '<span class="muted small-text">Leaders shape the land</span>' }) + HI_ITEMS.filter(x => x.tab === 'decor').map(card).join('') + (typeof i2HDecoCards === 'function' ? `<div class="bt-sep">🏮 Decorations · paid from the pool, placed by the Architect or Warlord</div>` + i2HDecoCards(hhCanEdit(), pool) : '');
   else cards = HI_ITEMS.filter(x => hiTabOf(x) === 'proj' && !x.ch).map(card).join('') + Object.entries(HI_CHAINS).map(([cid, ch]) => `<div class="bt-sep">⛓️ ${ch.n} chain · when complete: ${hiBuffText(ch.b)}</div>${HI_ITEMS.filter(x => x.ch === cid).map(card).join('')}`).join('');
   // dots: something a leader could start right now
   const dots = new Set(); if (lead && busy < HI_MAX_BUILDING) for (const it of HI_ITEMS) if (hl >= it.u && canPay(it) && !hiBig(it) && (it.slot ? hhSlotUsed(d, it.slot) < sl[it.slot] : !d.b?.[it.id]) && (!it.req || hiCond(it.req))) dots.add(hiTabOf(it));
@@ -313,11 +314,12 @@ function hiPopHtml(key, d, pool, lead, hl, busy) {
     if (c === 'worn' || c === 'broken') { const f = IS_REPAIR[c], ok = pool.l >= Math.round(it.l * f) && pool.e >= Math.round(it.x * f); acts += hiCanRepair() ? `<button class="btn small ${ok ? 'primary' : ''}" data-hi="repair" data-id="${key}" ${ok ? '' : 'disabled'}>🔧 Repair · ${hiCost(it, f)}</button>` : `<span class="muted small-text">Leaders can repair (${hiCost(it, f)})</span>`; }
   }
   if (typeof sgRepairHtml === 'function') acts = sgRepairHtml(key, d, pool) + acts; // 2.89: siege damage
+  if (c !== 'build' && typeof i2HPopActs === 'function') acts = i2HPopActs(it, key) + acts; // 2.133 (isle2.js)
   if (lead) acts += `<button class="btn small ghost" data-hi="move" data-id="${key}">✥ Move</button>`;
   const hh = hhItem(hiBase(key)), off = lk && !lk.has(key) && c !== 'build', N = nx <= HI_MAXLV ? nx : 0;
   const row = (n, f) => ({ n, now: f(cur), next: N ? f(N) : '', f: +String(f(cur)).replace(/[^\d.]/g, '') / +String(f(HI_MAXLV)).replace(/[^\d.]/g, ''), fn: N ? +String(f(N)).replace(/[^\d.]/g, '') / +String(f(HI_MAXLV)).replace(/[^\d.]/g, '') : 0 });
   const rows = it.bank ? [row('Interest on up to', v => (HH_BANK.cap * v).toLocaleString())] : it.id === 'treasury' ? [row('Vault space', v => (HH_VAULT * v).toLocaleString())]
-    : it.slot && typeof SG === 'object' ? [row('Defence strength', v => '×' + SG.lvm[Math.min(SG.lvm.length - 1, v - 1)])] : lvRows(it.b || it.alone, cur, N);
+    : it.st ? i2Rows(it.st, cur, N, HI_MAXLV) : it.slot && typeof SG === 'object' ? [row('Defence strength', v => '×' + SG.lvm[Math.min(SG.lvm.length - 1, v - 1)])] : lvRows(it.b || it.alone, cur, N);
   const info = [`<b>Level ${cur} look:</b> ${LV_LOOK[cur - 1].toLowerCase()}.`, `<b>What it does:</b> ${hiPerkM(it, IS_LVM[cur - 1])}.`, it.bank ? `Earned so far: ${it.bank === 'l' ? LUMEN : EMBER} ${Math.round(+s.i || 0).toLocaleString()}.` : '', it.id === 'vault' ? `Space now: ${hhVaultSpace(d).toLocaleString()}${hhVaultSpace(d) ? '' : ' (build a Treasury)'}.` : '', `Built by ${esc(s.by || '?')}. House buildings go up to level ${HI_MAXLV}.`].filter(Boolean).map(t => `<p>${t}</p>`).join('');
   return lvPop({ e: it.e, pic: lvPic('h', hiBase(key), cur, col, it.e), n: esc(it.n), lv: cur, max: HI_MAXLV, close: 'data-is="close"', tags: `<span class="tag">${IS_LABEL[c]}</span>${off ? ` <span class="tag hxbad">${hh.need ? '🌊 Must touch the water' : '🛣️ Needs a road to the great hall'}</span>` : ''}`, rows, nx: next, acts, info });
 }

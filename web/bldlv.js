@@ -48,6 +48,7 @@ function lvDress(W, it, lv, x, y, z, rot, col, model, anim) {
     for (const i of [1, 3, 5]) { const [cx, cz] = at(i), c = mesh(new THREE.OctahedronGeometry(.21, 0), gc, cx * .85, .42, cz * .85, true); c.scale.y = 1.8; if (anim) anim.push({ o: c, spin: .9 + i * .1 }); }
     const r = mesh(new THREE.RingGeometry(R * 1.18, R * 1.3, 6), gc, 0, .02, 0, true); r.rotation.set(-Math.PI / 2, 0, Math.PI / 6); r.castShadow = false;
   }
+  if (it.lvx) it.lvx(g, lv, col, anim); // 2.133: each new building's own level parts (isle2.js)
   return g;
 }
 
