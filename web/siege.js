@@ -288,6 +288,7 @@ function sgReach(st, from) { // can you walk from here to the hall?
 }
 // run a whole siege: returns { stars, pct, t, frames, ev, sum }. ch = { side, prio, when }
 function sgRun(d, ch, A, seed = 'test') {
+  if (ch?.army && typeof sgArmyRun === 'function') return sgArmyRun(d, ch, A, seed, ''); // 2.122: an army siege
   const Wd = sgWorld(d), { st, S, own, traps } = Wd, rnd = sgRnd(seed + '|' + JSON.stringify(ch)), T = new Map();
   const terr = k => { if (!T.has(k)) T.set(k, sgTerr(k, st)); return T.get(k); };
   const H = k => hxHt(k, st), pos = k => hxPos(...hxQR(k)), dist = (x1, z1, x2, z2) => Math.hypot(x1 - x2, z1 - z2) / 2; // in hexes
@@ -461,7 +462,8 @@ function sgTestHtml(d) {
     <div class="ftlbl">Lands on the</div><div class="row wrap" style="gap:6px">${sides}</div>
     <div class="ftlbl">Goes for</div><div class="row wrap" style="gap:6px">${btns(SG_PRIO, 'prio', B.prio)}</div>
     <div class="ftlbl">Uses ${esc(sk[0])} ${cls ? `(${cls.n})` : ''}</div><div class="row wrap" style="gap:6px">${btns(SG_WHEN, 'when', B.when)}</div>
-    <div class="row wrap" style="gap:8px;margin-top:12px"><button class="btn primary" data-sg="go">⚔️ Watch the attack</button><button class="btn primary" data-sg="play" title="Walk onto the island and fight it yourself">🎮 Play it yourself</button><span class="muted small-text">Watch plays at 2× speed. Playing uses your own character, whoever is picked above.</span></div>`;
+    <div class="row wrap" style="gap:8px;margin-top:12px"><button class="btn primary" data-sg="go">⚔️ Watch the attack</button><button class="btn primary" data-sga="go" title="Clash style: look down on the island, drop your army on the coast and watch them fight">🪖 Lead an army</button><button class="btn" data-sg="play" title="Walk onto the island and fight it yourself">🎮 Play it yourself</button><span class="muted small-text">Watch plays at 2× speed. Playing uses your own character, whoever is picked above.</span></div>
+    ${typeof sgaPickHtml === 'function' ? sgaPickHtml(sgAttacker()) : ''}`;
 }
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-sg="b"],[data-sg="go"],[data-sg="skip"],[data-sg="speed"],[data-sg="again"],[data-sg="close"],[data-sg="follow"]'); if (!el) return;
@@ -517,7 +519,8 @@ function sgReplayStart() {
   const tick = now => {
     SGR.raf = 0; const R2 = ui.sgRun; if (!R2 || view !== 'islands' || ui.isTab !== 'house') { sgReplayStop(); return; }
     const dt = Math.min(.1, (now - SGR.last) / 1000); SGR.last = now;
-    if (!R2.done) R2.rt += dt * R2.speed;
+    if (R2.army && R2.live && !R2.done) { if (typeof sgaAdvance === 'function') sgaAdvance(R2, dt); } // 2.122: a played army siege runs its sim as it goes
+    else if (!R2.done) R2.rt += dt * R2.speed;
     sgReplayStep(R2, dt);
     is3draw();
     SGR.raf = requestAnimationFrame(tick);
@@ -525,8 +528,10 @@ function sgReplayStart() {
   SGR.raf = requestAnimationFrame(tick);
 }
 function sgReplayStop(keep) {
+  if (!keep && typeof SGA_P !== 'undefined' && SGA_P && !SGA_P.ending) { const R = ui.sgRun; ui.sgRun = null; sgaEnd('left'); ui.sgRun = R && !R.army ? R : null; } // 2.122: left an army siege another way
   if (SGR.raf) cancelAnimationFrame(SGR.raf); SGR.raf = 0;
-  if (SGR.g) { IS3.scene?.remove(SGR.g); SGR.H?.dispose?.(); for (const gg of Object.values(SGR.gs)) gg.H?.dispose?.(); SGR.g = null; }
+  if (SGR.g) { IS3.scene?.remove(SGR.g); SGR.H?.dispose?.(); for (const gg of Object.values(SGR.gs)) gg.H?.dispose?.(); for (const u of Object.values(SGR.us || {})) u.H?.dispose?.(); SGR.g = null; }
+  SGR.us = {}; SGR.bars = {};
   if (SGR.hid && Object.keys(SGR.hid).length) { for (const os of Object.values(SGR.hid)) for (const o of os) o.visible = true; SGR.hid = {}; }
   if (SGR.rub) { for (const r of SGR.rub) IS3.world?.remove(r); SGR.rub = null; }
   if (!keep && IS3.tgt0) { IS3.tgt = IS3.tgt0; IS3.dist = IS3.dist0 || IS3.dist; IS3.tgt0 = null; is3draw(); }
@@ -535,7 +540,7 @@ function sgReplayStep(R, dt) {
   const res = R.res, fr = res.frames, i = Math.min(fr.length - 1, Math.floor(R.rt / SG.dt)), f = fr[i], f2 = fr[Math.min(fr.length - 1, i + 1)], p = Math.min(1, (R.rt / SG.dt) - i);
   if (!f) return;
   const H = SGR.H, x = f[0] + (f2[0] - f[0]) * p, y = f[1] + (f2[1] - f[1]) * p, z = f[2] + (f2[2] - f[2]) * p;
-  H.root.position.set(x, y, z); SGR.ring.position.set(x, y + .08, z); SGR.ring.visible = f[4] !== 'dead';
+  H.root.position.set(x, y, z); SGR.ring.position.set(x, y + .08, z); SGR.ring.visible = f[4] !== 'dead' && f[4] !== 'wait'; H.root.visible = f[4] !== 'wait'; // 2.122: an army's hero waits offshore until dropped
   let dy = f[5] - H.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); H.root.rotation.y += dy * Math.min(1, dt * 10);
   const act = f[4], sp = R.speed;
   H.play(act === 'dead' ? 'Death_A' : act === 'hit' ? '2H_Melee_Attack_Chop' : act === 'walk' ? 'Running_A' : act === 'root' ? 'Hit_A' : 'Idle', { loop: act !== 'dead' });
@@ -549,6 +554,7 @@ function sgReplayStep(R, dt) {
     G.H.play(ghp <= 0 ? 'Death_A' : gact === 'hit' ? '1H_Melee_Attack_Slice_Diagonal' : 'Running_A', { loop: ghp > 0 }); G.H.speed?.(sp * .6); G.H.update(dt);
   }
   for (const [gi, G] of Object.entries(SGR.gs)) if (!seen.has(+gi)) G.H.root.visible = false;
+  if (f.length > 8 && typeof sgaDraw === 'function') sgaDraw(R, f, f2, p, dt); // 2.122: the army and health bars
   // camera follows the attacker
   if (R.follow && IS3.tgt) { IS3.tgt = [IS3.tgt[0] + (x - IS3.tgt[0]) * Math.min(1, dt * 2.5), IS3.tgt[1] + (z - IS3.tgt[1]) * Math.min(1, dt * 2.5)]; }
   // events up to now
@@ -605,10 +611,19 @@ function sgHudUpdate(R, f) {
 function sgRunHtml() {
   const R = ui.sgRun; if (!R) return '';
   if (!R.done) return `<div class="ishud is-tc sghud" id="sghud"><div class="sg-top"><b class="sg-t">3:00</b><span class="sg-st"></span><span class="sg-pc">0%</span></div><div class="sg-who">⚔️ ${esc(R.A.n)} <span class="sg-hp"><i></i></span></div><div class="sg-log"></div></div>
-    ${R.live ? '<div class="ishud is-tr sgctl sglive"><button class="btn small" data-sg="retreat" title="End the run now and keep the stars you have">🏳️ Retreat</button></div>' : `<div class="ishud is-bc sgctl"><button class="btn small ${R.follow ? 'on' : ''}" data-sg="follow" title="The camera follows the attacker">🎥 Follow</button><button class="btn small" data-sg="speed">⏩ ${R.speed}×</button><button class="btn small primary" data-sg="skip">⏭ Skip</button></div>`}`;
+    ${R.army && R.live ? `<div class="ishud is-bc sgabar" id="sgabar">${typeof sgaHudHtml === 'function' ? sgaHudHtml() : ''}</div>` : R.live ? '<div class="ishud is-tr sgctl sglive"><button class="btn small" data-sg="retreat" title="End the run now and keep the stars you have">🏳️ Retreat</button></div>' : `<div class="ishud is-bc sgctl"><button class="btn small ${R.follow ? 'on' : ''}" data-sg="follow" title="The camera follows the attacker">🎥 Follow</button><button class="btn small" data-sg="speed">⏩ ${R.speed}×</button><button class="btn small primary" data-sg="skip">⏭ Skip</button></div>`}`;
   const res = R.res, by = Object.entries(res.sum.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const how = res.live ? (R.why === 'retreat' ? 'retreated' : null) : null; // 2.119: a played run
   const verdict = res.stars >= 3 ? 'The island fell completely.' : res.stars === 2 ? 'The attacker would have won this siege.' : res.stars === 1 ? 'A close one: one star isn\'t a win (a siege needs an average of 1.5).' : 'The island held!';
+  if (res.army2) { // 2.122: an army siege
+    const who = R.why === 'retreat' ? `You retreated after ${Math.round(res.t)} seconds` : res.dead ? `Your whole army fell after ${Math.round(res.t)} seconds` : res.pct >= 100 ? `Your army destroyed everything in ${Math.round(res.t)} seconds` : 'Time ran out';
+    const sent = Object.entries(res.sum.sent || {}).map(([t, n]) => `${t === 'hero' ? '🦸' : SGA.types[t].e} ${n}${res.sum.lost?.[t] ? ` (${res.sum.lost[t]} fell)` : ''}`).join(' · ');
+    return isPanel(`${res.stars >= 2 ? '🏳️' : '🛡️'} ${R.real ? 'Siege run' : R.watch ? 'Replay' : 'Test result'}: ${'★'.repeat(res.stars)}${'☆'.repeat(3 - res.stars)}`, `<p><b>${verdict}</b> ${who}, with ${res.pct}% of the island destroyed${res.sum.walls ? ` and ${res.sum.walls} wall hex${res.sum.walls === 1 ? '' : 'es'} broken` : ''}.</p>
+    <p class="small-text">🪖 ${res.live ? 'Led by hand' : 'Auto-battle'} · sent ${sent || 'nobody'}.</p>
+    ${by.length ? `<div class="ftlbl">What hurt the army most</div><p class="small-text">${by.map(([n, v]) => `${esc(n)}: ${Math.round(v)}`).join(' · ')}</p>` : ''}
+    <p class="small-text">🪤 Traps sprung: ${res.sum.trapsHit} · spotted and disarmed: ${res.sum.trapsSpot} · 🛡️ guards beaten: ${res.sum.guardsBeat}</p>
+    ${R.saving ? '<p class="small-text">Saving the result…</p>' : (R.real || R.watch) && typeof sgRunBtns === 'function' ? sgRunBtns(R) : '<div class="row wrap" style="gap:8px"><button class="btn primary" data-sga="go">🪖 Play again</button><button class="btn" data-sg="rewatch">▶ Watch it back</button><button class="btn" data-sg="again">⚔️ Change plan</button><button class="btn ghost" data-sg="close">Done</button></div>'}`).replace('class="ispanel"', 'class="ispanel sgres"');
+  }
   return isPanel(`${res.stars >= 2 ? '🏳️' : '🛡️'} ${R.real ? 'Siege run' : R.watch ? 'Replay' : 'Test result'}: ${'★'.repeat(res.stars)}${'☆'.repeat(3 - res.stars)}`, `<p><b>${verdict}</b> ${esc(R.A.n)} ${how ? `${how} after ${Math.round(res.t)} seconds` : res.dead ? `fell after ${Math.round(res.t)} seconds` : res.pct >= 100 ? `destroyed everything in ${Math.round(res.t)} seconds` : 'ran out of time'}, with ${res.pct}% of the island destroyed${res.sum.walls ? ` and ${res.sum.walls} wall hex${res.sum.walls === 1 ? '' : 'es'} broken` : ''}.</p>
     <p class="small-text">Landed on the ${SG_SIDES[R.B.side].toLowerCase()} side · ${res.live ? '🎮 played by hand' : `went for ${SG_PRIO.find(p => p[0] === R.B.prio)[2].toLowerCase()}`}.</p>
     ${by.length ? `<div class="ftlbl">What hurt them most</div><p class="small-text">${by.map(([n, v]) => `${esc(n)}: ${Math.round(v)}`).join(' · ')} (of ${res.max} health)</p>` : '<p class="small-text">Nothing on the island hurt them. Towers, traps and guard posts fight back.</p>'}

@@ -446,8 +446,9 @@ function sgMarchHtml() {
     <div class="ftlbl">Land on the</div><div class="row wrap" style="gap:6px">${SG_SIDES.map((n, i) => `<button class="btn small ${B.side === i ? 'primary' : ''}" data-sg="b" data-k="side" data-v="${i}">${n}</button>`).join('')}</div>
     <div class="ftlbl">Go for</div><div class="row wrap" style="gap:6px">${btns(SG_PRIO, 'prio', B.prio)}</div>
     <div class="ftlbl">Use ${esc(sk[0])} ${cls ? `(${cls.n})` : ''}</div><div class="row wrap" style="gap:6px">${btns(SG_WHEN, 'when', B.when)}</div>
-    <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" data-sg="play" ${left > 0 ? '' : 'disabled'} title="Walk onto their island and fight it yourself: WASD, hold left click to swing, 1 for your class skill">🎮 Play it yourself</button><button class="btn" data-sg="attack" ${left > 0 ? '' : 'disabled'} title="Your character fights on its own with the plan above, and you watch">⚔️ Auto-battle</button><button class="btn ghost" data-sg="home">🏠 Back</button></div>
-    <p class="muted small-text">Both score the same way. The run counts as soon as it starts. Played by hand, the side matters but the plan is yours.</p>`;
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" data-sga="go" ${left > 0 ? '' : 'disabled'} title="Clash style: look down on their island, drop your army on the coast and watch them fight">🪖 Lead an army</button><button class="btn" data-sg="play" ${left > 0 ? '' : 'disabled'} title="Walk onto their island and fight it yourself: WASD, hold left click to swing, 1 for your class skill">🎮 Play it yourself</button><button class="btn" data-sg="attack" ${left > 0 ? '' : 'disabled'} title="Your character fights on its own with the plan above, and you watch">⚔️ Auto-battle</button><button class="btn ghost" data-sg="home">🏠 Back</button></div>
+    ${typeof sgaPickHtml === 'function' ? sgaPickHtml(sgAttacker()) : ''}
+    <p class="muted small-text">All three score the same way. The run counts as soon as it starts. Leading an army, you choose where to land on the coast.</p>`;
 }
 let SG_ATTACKING = false;
 async function sgAttack() {
@@ -490,7 +491,7 @@ async function sgWatch(id, u, i) {
   if (!snap) { toast('Replay', 'That replay isn\'t kept any more (replays are kept for the last 3 wars).'); return; }
   sgVisit(h, JSON.parse(JSON.stringify(snap)), 'watch');
   const res = run.tr != null && typeof sgLiveRun === 'function' ? sgLiveRun(HI.doc, run.ch, run.A, run.sd, run.tr) : sgRun(HI.doc, run.ch, run.A, run.sd); // 2.119: a played run replays from its track
-  ui.sgRun = { res, A: { ...run.A, n: run.n }, B: { side: run.ch.side, prio: run.ch.prio, when: run.ch.when }, rt: 0, speed: 2, follow: true, done: false, watch: true };
+  ui.sgRun = { res, A: { ...run.A, n: run.n }, B: { side: run.ch.side, prio: run.ch.prio, when: run.ch.when }, rt: 0, speed: 2, follow: !run.ch.army, done: false, watch: true, army: !!run.ch.army };
   render(); sgReplayStart();
 }
 // the house island while visiting

@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.122.0', notes: [
+    { t: 'Sieges can now be played Clash style: press 🪖 Lead an army in Test defences or when you march in a war', k: 'new' },
+    { t: 'Pick your army (swordsmen, archers, brutes, healers), then tap or drag along the glowing coast to drop them. They fight on their own', k: 'new' },
+    { t: 'Tap a building to send your hero at it, press 1 for your class skill, and watch health bars over everything that\'s being hit', k: 'new' },
+  ] },
   { v: '2.121.0', notes: [
     { t: 'Grades import now brings in each SAC\'s weighting from myWestbourne, so your averages, study scores and ATAR estimate count big SACs more', k: 'new' },
     { t: 'New quickest way: make a "Solis grades" bookmark once (📥 Import shows how), click it on myWestbourne, press Copy, and paste. No more Load more', k: 'new' },
