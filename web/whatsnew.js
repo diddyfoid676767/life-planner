@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.119.0', notes: [
+    { t: 'Sieges are now playable: in Test defences or when you march in a war, press 🎮 Play it yourself to walk onto the island and fight it yourself', k: 'new' },
+    { t: 'Hold left click (or F) to smash walls, towers, guards and the great hall, press 1 for your class skill, and roll to dodge arrows', k: 'new' },
+    { t: 'Played runs score the same stars and rewards as the auto-battle, and anyone can watch the exact replay from the War room', k: 'new' },
+  ] },
   { v: '2.118.0', notes: [
     { t: 'Grades import now only takes this year\'s results, and tells you how many older ones it skipped', k: 'fix' },
     { t: 'The Grades tile has a new picker: see your average for the whole year, either semester, any term, or dates you choose, with each subject\'s average for that time', k: 'new' },
