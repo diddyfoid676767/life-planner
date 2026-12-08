@@ -125,15 +125,8 @@ func main() {
 	})
 	mux.HandleFunc("/api/backups", handleBackups)
 	mux.HandleFunc("/api/feed", handleFeed)
-	mux.HandleFunc("/api/inbox", handleInbox)
-	mux.HandleFunc("/api/inbox/dismissed", handleInboxDismissed)
-	mux.HandleFunc("/api/portal", handlePortal)
 	mux.HandleFunc("/api/browser/activities", handleBrowserActivities)
 	mux.HandleFunc("/api/browser/health", handleBrowserHealth)
-	mux.HandleFunc("/api/claudelink", handleClaudeLink)
-	mux.HandleFunc("/api/ai", handleAI)
-	mux.HandleFunc("/api/ai/chat", handleAIChat)
-	mux.HandleFunc("/api/mail", handleMail)
 	mux.HandleFunc("/api/account", handleAccount)
 	mux.HandleFunc("/api/account/profile", handleAccountProfile)
 	mux.HandleFunc("/api/account/email", handleAccountEmail)
@@ -158,38 +151,6 @@ func main() {
 	mux.HandleFunc("/api/intervals/wellness", handleIntervalsWellness)
 	mux.HandleFunc("/api/downloads/activities", handleDownloadsActivities)
 	mux.HandleFunc("/strava/callback", handleStravaCallback)
-	mux.HandleFunc("/api/brainfm", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		custom := strings.TrimSpace(r.URL.Query().Get("path"))
-		if custom != "" && !strings.EqualFold(filepath.Ext(custom), ".exe") && !strings.EqualFold(filepath.Ext(custom), ".lnk") {
-			custom = ""
-		}
-		target := findBrainfm(custom)
-		if r.Method == http.MethodPost {
-			if target == "" {
-				http.Error(w, `{"ok":false}`, http.StatusNotFound)
-				return
-			}
-			if err := launchApp(target); err != nil {
-				http.Error(w, `{"ok":false}`, http.StatusInternalServerError)
-				return
-			}
-		}
-		json.NewEncoder(w).Encode(map[string]any{"ok": true, "found": target})
-	})
-	mux.HandleFunc("/api/claude", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		path := r.URL.Query().Get("path")
-		if r.Method != http.MethodPost || !strings.HasPrefix(path, "/") || strings.ContainsAny(path, "\"&|<>^% ") {
-			http.Error(w, `{"ok":false}`, http.StatusBadRequest)
-			return
-		}
-		if !openClaude(path) {
-			http.Error(w, `{"ok":false}`, http.StatusNotFound)
-			return
-		}
-		json.NewEncoder(w).Encode(map[string]any{"ok": true})
-	})
 	mux.HandleFunc("/api/seed", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(seedJSON)
@@ -211,7 +172,6 @@ func main() {
 	go watchIdle()
 	go cleanupOld()
 	go watchGitHub()
-	// 2.55: Missed info was removed, so the email check no longer runs (mailLoop)
 	log.Printf("Solis running at %s, data in %s", url, dataDir)
 	go func() { log.Fatal(http.Serve(ln, localOnly(mux))) }()
 	// The planner's own window (WebView2) runs here on the main thread; the
@@ -508,49 +468,6 @@ func handleFeed(w http.ResponseWriter, r *http.Request) {
 	w.Write(b)
 }
 
-// handleInbox serves data/missed-info.json, an email summary that Claude (or
-// anything else) drops into the data folder, plus what the browser
-// extension sent from the school portal.
-func handleInbox(w http.ResponseWriter, r *http.Request) {
-	b, err := os.ReadFile(filepath.Join(dataDir, "missed-info.json"))
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	if err != nil || !json.Valid(b) {
-		b = nil
-	}
-	if b = withPortal(b); b == nil {
-		w.Write([]byte("null"))
-		return
-	}
-	w.Write(b)
-}
-
-// handleInboxDismissed saves the emails the user crossed off to
-// data/missed-dismissed.json ({updated, ids, subjects}), which the hourly email
-// check reads so it never brings them back or mentions them again.
-func handleInboxDismissed(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	if r.Method != http.MethodPut {
-		writeErr(w, http.StatusMethodNotAllowed, "method")
-		return
-	}
-	var in struct {
-		Updated  string   `json:"updated"`
-		IDs      []string `json:"ids"`
-		Subjects []string `json:"subjects"`
-	}
-	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad request")
-		return
-	}
-	b, _ := json.MarshalIndent(in, "", "  ")
-	os.MkdirAll(dataDir, 0o755)
-	if err := os.WriteFile(filepath.Join(dataDir, "missed-dismissed.json"), b, 0o644); err != nil {
-		writeErr(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	json.NewEncoder(w).Encode(map[string]any{"ok": true})
-}
 
 // takeOverOtherCopy asks a LifePlanner already running on our port to quit if
 // it is a different copy (another folder or another version), so the copy the
