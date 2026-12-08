@@ -1,4 +1,4 @@
-// 2.125 the Library and the Training hall as one full-screen page each (declutter C2 and C3), like the 2.113 Hall.
+// 2.126 the Library and the Training hall as one full-screen page each (declutter C2 and C3), like the 2.113 Hall.
 // Usage: build the app into DIR/LifePlanner (go build -tags noseed) with a planner in DIR/data, then: node test/e2e/rooms2125.e2e.js DIR [shots dir]
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs');
 const S = process.argv[2], SH = process.argv[3]; const sleep = ms => new Promise(r => setTimeout(r, ms));

@@ -1,5 +1,5 @@
 'use strict';
-/* 2.125 (declutter C2 and C3): the Library and the Training hall are each ONE page now, in the style of
+/* 2.126 (declutter C2 and C3): the Library and the Training hall are each ONE page now, in the style of
    the 2.113 Hall. Before, each building opened a small window with two tabs, and a ⋯ menu led on to
    the old full Study or Fitness page, and the Hall had a second copy of grades and PRs. Now the
    building opens one full-screen page: on the left the thing you do most (the study timer, or this

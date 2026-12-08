@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.126.0', notes: [
+    { t: 'The 📚 Library is now one page: the study timer and your next SACs on the left, and This week, SACs & exams, Grades, Trends, Term goals and Subjects in one scroll, with a bar at the top to jump to any of them', k: 'new' },
+    { t: 'The 💪 Training hall is one page too: Start a workout on the left, and This week, Gym, PRs, Runs, Team sports, Events and Health in one scroll', k: 'new' },
+    { t: 'Grades now live only in the Library and PRs only in the Training hall. The Hall\'s Records shows a short summary with links to them', k: 'tweak' },
+  ] },
   { v: '2.125.0', notes: [
     { t: 'The search box (Ctrl+K) is now also quick add: type "Biology SAC Thursday 9am" and press Enter on the Add row', k: 'new' },
     { t: 'Settings tabs are now Account, Look & sound, Reminders & calendars and Data & updates, and Send feedback lives at the top of Settings', k: 'tweak' },
