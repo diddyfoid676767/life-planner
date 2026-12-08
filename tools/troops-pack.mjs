@@ -5,7 +5,8 @@
    - KayKit Adventurers Character Pack 1.0 by Kay Lousberg (github.com/KayKit-Game-Assets/
      KayKit-Character-Pack-Adventures-1.0, LICENSE.txt: CC0): Knight (swordsman), Rogue_Hooded (archer),
      Barbarian (brute), Mage (healer), with their weapons, hats and capes, and the pack's animations.
-   - Quaternius Ultimate Monsters (quaternius.com, CC0): Mushnub (the Scamp) and Green Spiky Blob (the Boomcap),
+   - Quaternius Ultimate Monsters (quaternius.com, CC0): Mushnub (the Scamp) and Green Spiky Blob (the Boomcap);
+     2.137 (troop stage T3): Yeti (the Stoneback), Dino (the Charger) and the Wizard blob (the Lumen Mage),
      taken from the CC0 copies in the npm package @netforge/asset-library-files 0.2.0 (its NOTICE and
      manifest list each model's Poly Pizza page by Quaternius as Public Domain, CC0).
 
@@ -13,11 +14,11 @@
    - "K": the KayKit rig. The four characters share it (same bones and bind pose), so each body is joined into one
      skinned mesh "body_<type>" on that one skeleton, and the props hang off its bones as "<type>__<prop>".
      Clips "K|<name>" (only the ones the sieges play).
-   - "M_scamp", "M_boom": the two monster rigs, bones prefixed so names never clash. Clips "<type>|<name>".
+   - "M_scamp", "M_boom", "M_stone", "M_charger", "M_lmage": the monster rigs, bones prefixed so names never clash. Clips "<type>|<name>".
    Textures go to 256 px (KayKit's atlas is a gradient strip, so nothing is lost), meshes quantized.
 
    Usage (npm i @gltf-transform/core@3.10.1 @gltf-transform/functions@3.10.1 @gltf-transform/extensions@3.10.1 sharp@0.33 meshoptimizer@0.22):
-   node tools/troops-pack.mjs <dir with Knight.glb Barbarian.glb Mage.glb Rogue_Hooded.glb mushroom_imp.glb slime_spiky.glb> web/hero */
+   node tools/troops-pack.mjs <dir with Knight.glb Barbarian.glb Mage.glb Rogue_Hooded.glb mushroom_imp.glb slime_spiky.glb yeti.glb dino.glb blob_wizard.glb> web/hero */
 import { NodeIO, PropertyType } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, resample, dedup, quantize, joinPrimitives } from '@gltf-transform/functions';
@@ -29,11 +30,11 @@ await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 
 const KAY = { sword: 'Knight', archer: 'Rogue_Hooded', brute: 'Barbarian', healer: 'Mage' };
-const MON = { scamp: ['mushroom_imp', 'mu_'], boom: ['slime_spiky', 'sp_'] };
+const MON = { scamp: ['mushroom_imp', 'mu_'], boom: ['slime_spiky', 'sp_'], stone: ['yeti', 'st_'], charger: ['dino', 'ch_'], lmage: ['blob_wizard', 'lm_'] }; // 2.137: tier 2
 const CLIPS = ['Idle', 'Walking_A', 'Walking_C', 'Running_A', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Stab',
   '1H_Melee_Attack_Chop', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Slice', '2H_Melee_Idle', '1H_Ranged_Shoot', '1H_Ranged_Aiming', '2H_Ranged_Shoot', '2H_Ranged_Aiming',
   'Spellcast_Raise', 'Spellcast_Shoot', 'Spellcasting', 'Hit_A', 'Death_A', 'Cheer'];
-const MCLIPS = ['Idle', 'Walk', 'Bite_Front', 'Death', 'HitRecieve', 'Jump', 'Yes', 'Dance'];
+const MCLIPS = ['Idle', 'Walk', 'Bite_Front', 'Death', 'HitRecieve', 'Jump', 'Yes', 'Dance', 'Run', 'Punch', 'HitReact']; // the last three: the biped monsters (yeti, dino)
 
 // ---------- the base: the Knight's file, its rig becomes "K" ----------
 const base = await io.read(`${src}/Knight.glb`), R = base.getRoot(), scene = R.listScenes()[0];

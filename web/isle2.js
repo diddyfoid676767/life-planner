@@ -190,7 +190,7 @@ const I2_LVX = {
 // the troops in the Critter Pen: your real troops once the character models have loaded, little stand-ins until then
 let I2_HERO_WAIT = false;
 function i2PenTroops(g, n, from = 0, anim) {
-  const order = typeof SGA === 'object' ? SGA.order : ['sword', 'archer', 'brute', 'healer'], A = anim || HX3.anim, L = typeof trLevels === 'function' ? trLevels() : {};
+  const order = typeof sgaOpen === 'function' ? sgaOpen() : typeof SGA === 'object' ? SGA.order : ['sword', 'archer', 'brute', 'healer'], A = anim || HX3.anim, L = typeof trLevels === 'function' ? trLevels() : {};
   for (let i = from; i < n; i++) {
     const t = order[i % order.length], C = typeof SGA === 'object' ? SGA.types[t] : null, w = new THREE.Group(); g.add(w);
     let H = null;
