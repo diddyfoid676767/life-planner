@@ -90,13 +90,6 @@ function settleComp() {
   }
   save();
 }
-function compCard() {
-  const wk = mondayOf(today()), [icon, name, , fmt] = compFor(wk), rows = compRows(wk), lw = addDays(wk, -7), won = (D.comp?.won || []).length;
-  const left = 7 - ((new Date().getDay() + 6) % 7);
-  return `<div class="card comp"><div class="card-head"><h2>${icon} This week: ${esc(name)}</h2><span class="muted small-text">${left === 1 ? 'ends tonight' : `${left} days left`}</span></div>
-    <ol class="lbath">${rows.slice(0, 8).map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="lbpos">${['🥇', '🥈', '🥉'][i] || i + 1}</span>${safeBadge(r.av, 28)}<b>${esc(r.name)}</b><span style="flex:1"></span><b class="lbv">${fmt(r.v)}</b></li>`).join('')}</ol>
-    <p class="muted small-text" style="margin:6px 0 0">A new event every Monday. Last week was ${compFor(lw)[0]} ${esc(compFor(lw)[1].toLowerCase())}.${won ? ` You've won ${won} week${won === 1 ? '' : 's'} 🏆` : ''}</p></div>`;
-}
 function seasonCard() {
   const S = seasonOf(), y = today().slice(0, 4), tab = ui.seasonTab || 'season', mine = seasonStats();
   const fr = allFriendRows().filter(f => f.user);

@@ -353,7 +353,7 @@ function tvRank() {
     <p class="hnote">Resets every Monday. The boss damage ranking is on the boss island.</p>`;
 }
 function viewTavern() {
-  if (typeof ONLINE !== 'undefined' && ONLINE) return viewFriends();
+  if (typeof ONLINE !== 'undefined' && ONLINE) return '<div class="card"><p>Friends live in the PC app. Open Solis on your computer to see them.</p></div>';
   if (typeof acctLoaded !== 'undefined' && !acctLoaded && typeof loadAccount === 'function') loadAccount().then(() => { if (view === 'friends') render(); });
   const rows = bwTry(() => allFriendRows().filter(f => f.user), []), on = rows.filter(f => bwTry(() => friendStatus(f).on, false)).length;
   const cs = bwTry(() => shownChats(), []) || [], un = cs.reduce((s, c) => s + (+c.unread || 0), 0), n = bwTry(() => friendsCount(), 0);

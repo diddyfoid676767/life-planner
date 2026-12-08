@@ -15,6 +15,10 @@ const CHANGELOG = [
     { t: 'Troops look tougher as you level them in the Drill Yard: shields, helmets, hats, bigger weapons and capes, then gold at level 5', k: 'new' },
     { t: 'Each troop fights its own way: sword cuts, crossbow shots, axe chops, spells and bites. The Critter Pen shows them too', k: 'new' },
   ] },
+  { v: '2.135.0', notes: [
+    { t: 'Behind-the-scenes tidy-up: removed the old hidden sidebar and the old Today, Calendar, Study, Fitness, Friends and Leaderboard pages that the one-page buildings replaced', k: 'tweak' },
+    { t: 'Nothing you use has moved: every building, the Menu ring, Q to add, Ctrl+K search and Settings work as before', k: 'tweak' },
+  ] },
   { v: '2.134.0', notes: [
     { t: 'New ⛺ War Camp (level 6): room for a bigger army, from 12 up to 44 space, and a second camp from level 18', k: 'new' },
     { t: 'New 🎯 Drill Yard (level 7): level up each troop type to level 5 for more health and damage, one at a time', k: 'new' },

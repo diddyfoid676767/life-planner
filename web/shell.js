@@ -7,8 +7,13 @@
    feedback and the Steward (settings). The running timer bar sits under it.
    Also here: the Today card that pops up when Solis opens, the map with its
    fly-over travel, the 2D map for slow computers, and the short Steward list
-   at the top of Settings. The old page names still work (VIEW_ALIAS in
-   places.js), so links, saved state and Ctrl+K all land in the right place. */
+   at the top of Settings. The old page names still work (VIEW_ALIAS below),
+   so links, saved state and Ctrl+K all land in the right place.
+   2.132: the hidden 2.55 sidebar (places.js, menu.js, mobilenav.js) is gone; its quick-add
+   menu (Q, and Add in the Menu ring) and the old-name map moved here. */
+
+// old page names still work (links, saved state, building ids)
+const VIEW_ALIAS = { day: 'today', plan: 'today', inbox: 'today', personal: 'today', todo: 'today', school: 'today', chats: 'friends', character: 'profile', forest: 'islands', arena: 'islands', house: 'islands', training2: 'training', world: 'islands', map: 'islands', home: 'islands', island: 'islands', noticeboard: 'today', notice: 'today', steward: 'settings', lodge: 'settings', rankings: 'board', rank: 'board', library: 'study', tavern: 'friends', hall: 'profile', fitness: 'training', you: 'profile' };
 
 // the building that holds each page, as the HUD and the panel header name it
 const SHELL_HOME = [
@@ -26,8 +31,8 @@ const SHELL = { tab: null };
 // ---------- the world behind and the panel over it (called from render) ----------
 function shellWorld() {
   const w = document.getElementById('world'); if (!w) return;
-  if (ui.isTab === 'rank') { ui.isTab = SHELL.tab && SHELL.tab !== 'rank' ? SHELL.tab.replace(/\+v|2d/g, '') : 'personal'; if (typeof rmJumpSet === 'function') { view = 'friends'; rmJumpSet('friends', 'rank'); } else { view = 'bw'; ui.bw = { id: 'tavern', tab: 'rank' }; } } // 2.84: Rankings is a Tavern tab (2.131: a section of the Tavern page)
-  if (typeof VIEW_ALIAS === 'object' && VIEW_ALIAS[view]) view = VIEW_ALIAS[view];
+  if (ui.isTab === 'rank') { ui.isTab = SHELL.tab && SHELL.tab !== 'rank' ? SHELL.tab.replace(/\+v|2d/g, '') : 'personal'; view = 'friends'; rmJumpSet('friends', 'rank'); } // 2.84: Rankings is a Tavern tab (2.131: a section of the Tavern page)
+  if (VIEW_ALIAS[view]) view = VIEW_ALIAS[view];
   const only = view === 'islands', cl = document.body.classList;
   cl.add('world-on'); cl.toggle('world-only', only); cl.toggle('shp-card', view === 'todaycard'); cl.toggle('hall-on', ['profile', 'study', 'training', 'today', 'friends'].includes(view)); // 2.127: so do the Library and Training hall, 2.131 the Notice Board and Tavern // 2.113: the Hall fills the screen
   // 2.78: a window slides in from the right; the island moves left so it stays in view
@@ -101,10 +106,27 @@ function shellInit() {
   const fb = document.getElementById('focusBar'); if (fb) document.body.appendChild(fb); // the running timer: a pill at the bottom
   const ph = document.createElement('div'); ph.className = 'shp-h'; ph.id = 'shph';
   ph.innerHTML = '<button type="button" class="shp-bk" data-shell="bw" hidden title="Back to the building\'s window">‹ Back</button><span class="shp-t"></span><span class="shp-sub"></span><span class="shp-sp"></span><button type="button" class="shp-x" data-shell="home" title="Back to your island (Esc)">✕</button>';
-  content.prepend(ph); const sub = document.getElementById('subnav'); if (sub) ph.querySelector('.shp-sub').appendChild(sub);
-  const qa = document.getElementById('gqa'); if (qa) document.body.appendChild(qa);
+  content.prepend(ph);
+  shellQuickAdd();
   if (typeof D === 'object' && D) shellHud();
   setInterval(shellHud, 5000);
+}
+// the quick-add menu: a task, a workout, a SAC or an event (Q, or Add something in the Menu ring)
+function shellQuickAdd() {
+  const qa = document.createElement('div'); qa.id = 'gqa';
+  qa.innerHTML = '<button type="button" class="gqa-btn" title="Add something (Q)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add</span><kbd>Q</kbd></button><div class="gqa-menu" hidden>'
+    + [['todo', '✅', 'Task'], ['workout', '🏃', 'Workout'], ['assessment', '📝', 'SAC or exam'], ['event', '📆', 'Event']].map(([k, ic, l]) => `<button type="button" data-act="new" data-kind="${k}"><span>${ic}</span>${l}</button>`).join('')
+    + '</div>';
+  document.body.appendChild(qa);
+  const menu = qa.querySelector('.gqa-menu'), openQa = on => { menu.hidden = !on; qa.classList.toggle('open', on); };
+  qa.querySelector('.gqa-btn').addEventListener('click', () => openQa(menu.hidden));
+  menu.addEventListener('click', () => setTimeout(() => openQa(false), 0));
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('#gqa')) openQa(false); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !menu.hidden) { openQa(false); return; }
+    const t = e.target; if (e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+    if (e.key.toLowerCase() === 'q' && !document.getElementById('modal')?.open) { e.preventDefault(); openQa(menu.hidden); }
+  });
 }
 
 // ---------- the Today card (pops up when Solis opens; the full Notice Board has everything) ----------

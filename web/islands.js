@@ -66,7 +66,6 @@ function viewIslands() {
   if (tab === 'house') return viewHouseIsland();
   if (tab === 'boss') return viewBossIsland();
   if (tab === 'plaza' && typeof viewPlaza === 'function') return viewPlaza(); // 2.107: the Plaza (plaza.js)
-  if (tab === 'rank') return `<div class="rankpage"><div class="rank-sw">${isSwitch(tab).replace(/^<div class="ishud is-tc">|<\/div>$/g, '')}</div>${viewLeaderboard()}</div>`;
   return viewHexHome();
 }
 document.addEventListener('click', e => {
