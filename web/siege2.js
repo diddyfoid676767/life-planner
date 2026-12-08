@@ -22,7 +22,7 @@
 
 const SGW = {
   chest: { l: 150, x: 150 }, voteH: 24, declH: 24, winH: 48, lateH: 24, shieldD: 5,
-  minAct: 3, actD: 14, minVol: 3, best: 5, win: 1.5, runs: [2, 1], runsUnder: 6,
+  minAct: 3, actD: 14, minVol: 3, best: 5, win: 1.5, tieP: 50, runs: [2, 1], runsUnder: 6,
   rew: [20, 40, 70, 100], hold: { l: 200, x: 200 }, guardRew: { l: 30, x: 30 },
   loot: [[0, 0], [1, .05], [2, .15], [3, .2]], lootMax: .2, mint: .1, rev: 1.2,
   // much weaker, weaker, even, stronger (target power / ours)
@@ -49,7 +49,8 @@ function sgLeft(ms) {
 function sgHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 const sgR2 = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
 const sgRoundA = A => Object.fromEntries(Object.entries(A).map(([k, v]) => [k, sgR2(v)]));
-const sgMyPow = () => { try { const A = sgAttacker(); return Math.round(A.body + A.mind); } catch { return 0; } };
+// 2.134: your power is your character's strength times your army's (troop levels and War Camp space, troops.js)
+const sgMyPow = () => { try { const A = sgAttacker(); return Math.round((A.body + A.mind) * (typeof trArmyK === 'function' ? trArmyK() : 1)); } catch { return 0; } };
 // members who've opened the house island in the last 14 days
 const sgAct = d => Object.entries(sgDoc(d).mb || {}).filter(([, m]) => m && m.d >= addDays(today(), -SGW.actD));
 const sgPow = d => { const a = sgAct(d); return a.length ? Math.round(a.reduce((s, [, m]) => s + (+m.p || 0), 0) / a.length) : 0; };
@@ -157,14 +158,17 @@ function sgTargets() {
     return { h: x.id, x, ok: !why.length, why: why.join(' · '), act, pow, M, rev, rt: sgRt(d) };
   });
 }
+// 2.133: the War Room takes 10% off the war chest a level (isle2.js)
+const sgChestOf = d => typeof i2Chest === 'function' ? i2Chest(d) : { ...SGW.chest };
 function sgCallWhy() {
   const d = sgHome(), g = sgDoc(d), wk = mondayOf(today());
   const off = sgOffWhy(); if (off) return off;
+  if (typeof i2HLv === 'function' && !i2HLv('warroom', d)) return 'Build a ⚔️ War Room on the house island first (house level 3)'; // 2.133
   if (g.vt && !g.vt.done) return 'A siege vote is already open';
   if (g.war) return 'The house is already at war';
   if (sgWars().some(w => w.from === sgMyH() && sgWeekOf(w.decl) === wk)) return 'The house has already gone to war this week';
   if (sgAct(d).length < SGW.minAct) return `A house needs ${SGW.minAct} active members to go to war (members count once they open the house island)`;
-  const p = hiPool(d); if (p.l < SGW.chest.l || p.e < SGW.chest.x) return `The war chest needs ${hxCost(SGW.chest.l, SGW.chest.x)} in the pool`;
+  const ch = sgChestOf(d), p = hiPool(d); if (p.l < ch.l || p.e < ch.x) return `The war chest needs ${hxCost(ch.l, ch.x)} in the pool`;
   return '';
 }
 // wars against us that are declared and not over yet
@@ -236,7 +240,9 @@ function sgCloseVote(d) {
 function sgScore(W) {
   const all = Object.values(W.runs || {}).flat(), best = [...all].sort((a, b) => b.s - a.s || b.p - a.p).slice(0, SGW.best);
   const nv = Math.max(1, Math.min(SGW.best, Object.keys(W.vol || {}).length)), avg = best.reduce((s, r) => s + r.s, 0) / nv;
-  return { all, best, avg: Math.round(avg * 100) / 100, win: avg >= SGW.win };
+  // 2.134: a tie on the win line goes to destruction: exactly 1.5 stars wins only with 50%+ destroyed on average
+  const pct = Math.round(best.reduce((s, r) => s + (+r.p || 0), 0) / nv), win = avg > SGW.win + 1e-9 || (Math.abs(avg - SGW.win) < 1e-9 && pct >= SGW.tieP);
+  return { all, best, avg: Math.round(avg * 100) / 100, pct, win };
 }
 function sgFinish(d) {
   const g = sgG(d), W = g.war, td = SGS.docs[W?.tgt]?.doc; if (!W || !td) return false;
@@ -251,7 +257,7 @@ function sgFinish(d) {
   }
   const rtA = sc.win ? Math.round(SGW.rt.win * K) : SGW.rt.lose, rtD = sc.win ? SGW.rt.fell : SGW.rt.hold;
   g.rt = sgRt(d) + rtA;
-  const L = { id: W.id, as: 'att', h: W.tgt, decl: W.decl, open: W.open, end: W.end, at: Date.now(), avg: sc.avg, win: sc.win ? 1 : 0, K: W.K, mN: W.mN, rev: W.rev, loot, dmg, rtA, rtD, vol: W.vol, runs: sc.all, sn: W.sn || {} };
+  const L = { id: W.id, as: 'att', h: W.tgt, decl: W.decl, open: W.open, end: W.end, at: Date.now(), avg: sc.avg, pct: sc.pct, win: sc.win ? 1 : 0, K: W.K, mN: W.mN, rev: W.rev, loot, dmg, rtA, rtD, vol: W.vol, runs: sc.all, sn: W.sn || {} };
   g.log = [L, ...(g.log || [])].slice(0, SGW.logN);
   g.log.forEach((x, i) => { if (i >= 3) { delete x.sn; for (const r of x.runs || []) delete r.tr; } }); // replays are kept for the last 3 wars
   delete g.war;
@@ -365,8 +371,8 @@ function sgWarHtml(d) {
   else {
     const why = sgCallWhy();
     const last = g.vt?.done === 'fail' && now - sgVoteEnd(g.vt) < 3 * 24 * SG_HR ? `<p class="small-text">🗳️ The last siege vote failed: ${esc(g.vt.why || '')}. The war chest went back to the pool.</p>` : '';
-    parts.push(`<div class="sgcard"><h4>🗳️ Go to war</h4><p class="small-text">The Champion calls a siege vote and pays a war chest of ${hxCost(SGW.chest.l, SGW.chest.x)} from the pool (back if the vote fails). Members have ${SGW.voteH} hours to vote, pick a target and say if they'll fight. If it passes, war is declared and the siege window opens ${SGW.declH} hours later.</p>${last}
-      ${champ ? `<button class="btn ${why ? '' : 'primary'}" data-sg="call" ${why ? 'disabled' : ''}>⚔️ Call a siege vote · ${hxCost(SGW.chest.l, SGW.chest.x)}</button>${why ? ` <span class="muted small-text">${esc(why)}</span>` : ''}` : `<span class="muted small-text">Only the Champion can call a siege vote.${why ? ' ' + esc(why) + '.' : ''}</span>`}</div>`);
+    parts.push(`<div class="sgcard"><h4>🗳️ Go to war</h4><p class="small-text">The Champion calls a siege vote and pays a war chest of ${hxCost(sgChestOf(d).l, sgChestOf(d).x)} from the pool (back if the vote fails). Members have ${SGW.voteH} hours to vote, pick a target and say if they'll fight. If it passes, war is declared and the siege window opens ${SGW.declH} hours later.</p>${last}
+      ${champ ? `<button class="btn ${why ? '' : 'primary'}" data-sg="call" ${why ? 'disabled' : ''}>⚔️ Call a siege vote · ${hxCost(sgChestOf(d).l, sgChestOf(d).x)}</button>${why ? ` <span class="muted small-text">${esc(why)}</span>` : ''}` : `<span class="muted small-text">Only the Champion can call a siege vote.${why ? ' ' + esc(why) + '.' : ''}</span>`}</div>`);
   }
   // the other houses
   const myP = sgPow(d);
@@ -374,7 +380,7 @@ function sgWarHtml(d) {
   // history
   const log = (g.log || []).filter(L => L.as !== 'cx');
   if (log.length) parts.push(`<div class="ftlbl">📜 War log</div>${log.map(L => sgLogHtml(L)).join('')}`);
-  parts.push(`<p class="muted small-text">Power is the average strength of members active in the last ${SGW.actD} days. Even matches pay best; much weaker houses pay ×${SGW.match[0][1]}. A siege is won at ${SGW.win}+ stars averaged over the best ${SGW.best} runs. After a siege the target gets a ${SGW.shieldD}-day shield. No sieges in the holidays, Weeks 1 to 3, or Term Boss week. Personal islands, balances and gear are never at risk.</p>`);
+  parts.push(`<p class="muted small-text">Power is the average strength of members active in the last ${SGW.actD} days: their character, plus their army (troop levels and War Camp space). Even matches pay best; much weaker houses pay ×${SGW.match[0][1]}. A siege is won at ${SGW.win}+ stars averaged over the best ${SGW.best} runs. After a siege the target gets a ${SGW.shieldD}-day shield. No sieges in the holidays, Weeks 1 to 3, or Term Boss week. Personal islands, balances and gear are never at risk.</p>`);
   return parts.join('');
 }
 function sgVoteCard(vt, d, T) {
@@ -395,7 +401,7 @@ function sgWarCard(W, d) {
   const runs = Object.entries(W.runs || {}).flatMap(([u, rs]) => rs.map((r, i) => ({ ...r, i, u }))).sort((a, b) => b.at - a.at);
   return `<div class="sgcard"><h4>⚔️ War on ${esc(sgHn(W.tgt))} <span class="tag">${esc(W.mN || '')}${W.rev ? ' · 🔥 revenge' : ''}</span></h4>
     <p>${now < W.open ? `The siege window opens in <b>${sgLeft(W.open - now)}</b>. Get ready: gear, spells and moves all count. ${SGW.lateH}h of late joining after it opens.` : open ? `The siege is on: <b>${sgLeft(W.end - now)}</b> left. Each volunteer gets ${per} run${per === 1 ? '' : 's'}.` : 'The siege is over. The result is being counted.'}</p>
-    <p class="small-text">⚔️ Volunteers: ${Object.values(W.vol || {}).map(esc).join(', ') || 'none'} · Score so far: <b>${sc.avg}</b> stars average (${SGW.win} wins)</p>
+    <p class="small-text">⚔️ Volunteers: ${Object.values(W.vol || {}).map(esc).join(', ') || 'none'} · Score so far: <b>${sc.avg}</b> stars average, ${sc.pct}% destroyed (over ${SGW.win} wins; exactly ${SGW.win} needs ${SGW.tieP}%+ destroyed)</p>
     ${runs.length ? `<div class="sgruns">${runs.map(r => `<div>${esc(r.n)}: ${'★'.repeat(r.s)}${'☆'.repeat(3 - r.s)} ${r.p}% <button class="btn tiny ghost" data-sg="watch" data-w="${W.id}" data-u="${r.u}" data-i="${r.i}">▶ Watch</button></div>`).join('')}</div>` : ''}
     <div class="row wrap" style="gap:8px">${act}</div>${off && !SGS.cfg?.paused ? '' : ''}</div>`;
 }
@@ -403,7 +409,7 @@ function sgLogHtml(L) {
   const att = L.as === 'att', when = fmtDate(sgDay(L.at)), won = att ? L.win : !L.win;
   const runs = (L.runs || []).map((r, i) => `<div>${esc(r.n)}: ${'★'.repeat(r.s)}${'☆'.repeat(3 - r.s)} ${r.p}% ${(att ? L.sn : 1) ? `<button class="btn tiny ghost" data-sg="watch" data-w="${L.id}" data-i="${i}">▶ Watch</button>` : ''}</div>`).join('');
   const what = att ? (L.win ? `Won: ${hxCost(Math.round(L.loot.l * (1 + SGW.mint)), Math.round(L.loot.e * (1 + SGW.mint)))} loot` : 'They held') : (L.win ? `Lost ${hxCost(L.loot.l, L.loot.e)}${L.dmg?.length ? ', ' + L.dmg.map(x => `${x.n} (${SGW.dmgN[x.to] || 'damaged'})`).join(', ') : ''}` : `Held! ${hxCost(SGW.hold.l, SGW.hold.x)} reward`);
-  return `<details class="sglog ${won ? 'good' : 'bad'}"><summary>${won ? '🏆' : '🏳️'} ${when} · ${att ? 'We besieged' : 'Besieged by'} ${esc(sgHn(L.h))} · ${L.avg}★ · ${what}</summary><div class="sgruns">${runs || '<span class="muted small-text">No attacks were made.</span>'}</div></details>`;
+  return `<details class="sglog ${won ? 'good' : 'bad'}"><summary>${won ? '🏆' : '🏳️'} ${when} · ${att ? 'We besieged' : 'Besieged by'} ${esc(sgHn(L.h))} · ${L.avg}★${L.pct != null ? ` ${L.pct}%` : ''} · ${what}</summary><div class="sgruns">${runs || '<span class="muted small-text">No attacks were made.</span>'}</div></details>`;
 }
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-sg="call"],[data-sg="vote"],[data-sg="join"],[data-sg="guard"],[data-sg="march"],[data-sg="watch"],[data-sg="home"]'); if (!el) return;
@@ -414,8 +420,8 @@ document.addEventListener('click', async e => {
   if (a === 'call') {
     if (!hiHas('champion')) return;
     await sgScan(true); const why = sgCallWhy(); if (why) { toast('Siege vote', why); render(); return; }
-    if (!confirm(`Call the house to war? ${hxCost(SGW.chest.l, SGW.chest.x)} goes from the pool into the war chest (back if the vote fails). Everyone gets ${SGW.voteH} hours to vote.`)) return;
-    const ok = await hiWrite(d => { const g = sgG(d), p = hiPool(d); if ((g.vt && !g.vt.done) || g.war || p.l < SGW.chest.l || p.e < SGW.chest.x) return false; g.vt = { id: sgMyH() + '-' + Date.now().toString(36), by: HI.user, at: Date.now(), chest: { ...SGW.chest }, v: {} }; d.sp = { l: (+d.sp?.l || 0) + SGW.chest.l, e: (+d.sp?.e || 0) + SGW.chest.x }; });
+    if (!confirm(`Call the house to war? ${hxCost(sgChestOf(HI.doc).l, sgChestOf(HI.doc).x)} goes from the pool into the war chest (back if the vote fails). Everyone gets ${SGW.voteH} hours to vote.`)) return;
+    const ok = await hiWrite(d => { const g = sgG(d), p = hiPool(d), ch = sgChestOf(d); if ((g.vt && !g.vt.done) || g.war || p.l < ch.l || p.e < ch.x) return false; g.vt = { id: sgMyH() + '-' + Date.now().toString(36), by: HI.user, at: Date.now(), chest: ch, v: {} }; d.sp = { l: (+d.sp?.l || 0) + ch.l, e: (+d.sp?.e || 0) + ch.x }; });
     if (ok) { if (typeof sfx === 'function') sfx('start'); toast('🗳️ Siege vote called', 'Your house has 24 hours to vote.'); }
   } else if (a === 'vote') {
     const k = el.dataset.k, v = el.dataset.v;
@@ -467,7 +473,7 @@ async function sgWatch(id, u, i) {
   if (run.tr != null && !run.ch?.army) { toast('Replay', 'That run was played by hand in an older version, so it can\'t be replayed any more.'); return; }
   sgVisit(h, JSON.parse(JSON.stringify(snap)), 'watch');
   const res = run.ch?.army && run.tr != null ? sgArmyRun(HI.doc, run.ch, run.A, run.sd, run.tr) : sgRun(HI.doc, run.ch, run.A, run.sd); // an army run replays from its orders
-  ui.sgRun = { res, A: { ...run.A, n: run.n }, B: { side: run.ch.side, prio: run.ch.prio, when: run.ch.when }, rt: 0, speed: 2, follow: !run.ch.army, done: false, watch: true, army: !!run.ch.army };
+  ui.sgRun = { res, A: { ...run.A, n: run.n }, B: { side: run.ch.side, prio: run.ch.prio, when: run.ch.when }, rt: 0, speed: 2, follow: !run.ch.army, done: false, watch: true, army: !!run.ch.army, ch: run.ch };
   render(); sgReplayStart();
 }
 // the house island while visiting

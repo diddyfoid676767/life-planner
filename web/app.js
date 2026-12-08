@@ -1114,9 +1114,11 @@ function renderFocusBar() {
 function studyStreak() {
   const byDay = {}; for (const l of D.focusLogs) byDay[l.date] = (byDay[l.date] || 0) + l.mins;
   let n = 0, d = today();
+  const F = typeof i2Ftn === 'function' ? i2Ftn() : null, used = {}; // 2.133: the Streak Fountain saves a missed day (isle2.js)
   if (!(byDay[d] >= 30)) d = addDays(d, -1); // today still counts if you study later
   for (;;) {
     if (byDay[d] >= 30) { n++; d = addDays(d, -1); }
+    else if (F && d >= F.from && byDay[addDays(d, -1)] >= 30 && (used[mondayOf(d)] || 0) < F.n) { used[mondayOf(d)] = (used[mondayOf(d)] || 0) + 1; d = addDays(d, -1); }
     else if ((isHoliday(d) || isRestDay(d)) && d >= addDays(today(), -60)) d = addDays(d, -1); // holidays and rest days don't break it
     else break;
   }

@@ -4582,3 +4582,30 @@ body.world-on:has(#trackp:not([hidden])) .isfull .bt-tray { width: min(1080px, c
 body.world-on:has(#trackp:not([hidden])) .isfull .ispop.bp { width: min(640px, calc(100% - var(--tkw) - 40px)); }
 .bp-cmp.one { grid-template-columns: 1fr; }
 .isfull .ishud.bbar, body.world-on #world .isfull .ishud.bbar { top: 66px; }
+
+/* 2.133 new island buildings (isle2.js) */
+.i2dock { display: flex; flex-wrap: wrap; gap: 6px; }
+.i2wall { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; font-size: 12.5px; }
+.i2wall .lvstars { margin-right: 4px; }
+.bt-card.i2wcard .i2wall { flex-direction: column; align-items: stretch; }
+.i2troops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.i2troops > div { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.i2troops small { opacity: .75; }
+.i2heroes { margin: 6px 0 0; padding-left: 22px; }
+.i2heroes li { margin: 4px 0; }
+.i2heroes li span { opacity: .7; font-size: 12px; margin-left: 6px; }
+/* 2.134 troop stage T1 (troops.js): the Drill Yard, saved armies, locked troops */
+.sga-tr.off { opacity: .5; grid-template-columns: 26px 1fr; }
+.sga-lv { font-style: normal; font-size: 10px; font-weight: 800; padding: 0 5px; border-radius: 6px; background: rgba(255, 212, 59, .18); color: #ffd43b; margin-left: 4px; }
+
+.tr-svs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 6px; }
+.tr-sv { display: inline-flex; gap: 1px; }
+.tr-list { display: grid; gap: 6px; }
+.tr-row { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.tr-row.off { opacity: .55; }
+.tr-e { font-size: 24px; text-align: center; }
+.tr-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tr-main small { font-size: 11px; opacity: .8; }
+.tr-act { text-align: right; }
+.tr-up { position: relative; display: inline-block; overflow: hidden; padding: 6px 12px; border-radius: 10px; border: 1px solid #ffe8a3; background: rgba(255, 201, 77, .12); font-size: 12px; font-weight: 700; }
+.tr-up i { position: absolute; left: 0; bottom: 0; height: 3px; background: #ffd43b; }
