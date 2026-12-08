@@ -38,11 +38,17 @@ jobs:
         if: steps.v.outputs.new == 'yes'
         run: |
           npm i --no-save --silent javascript-obfuscator@4.1.1
+          # each file gets its own name prefix: the scrambler's global helper names are random, and two files
+          # that drew the same one broke the app (2.116.0 showed a blank scene)
           for f in web/*.js; do
+            b=$(basename "$f" .js | tr -c 'a-zA-Z0-9\n' '_')
             npx javascript-obfuscator "$f" --output "$f" --compact true --simplify true \
               --string-array true --string-array-encoding base64 --string-array-threshold 0.75 \
-              --identifier-names-generator hexadecimal --rename-globals false --self-defending false
+              --identifier-names-generator hexadecimal --rename-globals false --self-defending false \
+              --identifiers-prefix "p_$b"
           done
+          dup=$(grep -oh "function [A-Za-z0-9_]*_0x[0-9a-f]*" web/*.js | sort | uniq -d)
+          if [ -n "$dup" ]; then echo "scrambled helper names collide:"; echo "$dup"; exit 1; fi
       - name: Build
         if: steps.v.outputs.new == 'yes'
         run: |
