@@ -148,11 +148,12 @@ function tkGrades() {
   for (const a of D.assessments) {
     const p = scorePct(a.score); if (p == null || !(a.date || '').startsWith(y)) continue;
     const w = +(/(\d+(?:\.\d+)?)\s*%?/.exec(a.weight || '') || [])[1] || 1;
-    (by[a.subjectId] = by[a.subjectId] || { w: 0, t: 0, c: 0 }); by[a.subjectId].w += w; by[a.subjectId].t += p * w; by[a.subjectId].c++;
+    (by[a.subjectId] = by[a.subjectId] || { w: 0, t: 0, c: 0, e: 0 }); by[a.subjectId].w += w; by[a.subjectId].t += p * w; by[a.subjectId].c++;
+    if (typeof gradeEst === 'function' && gradeEst(a.score)) by[a.subjectId].e++;
   }
   const subs = Object.entries(by).filter(([id]) => D.subjects.some(s => s.id === id)).map(([id, b]) => {
     const s = subj(id), avg = b.t / b.w, ss = tkSS(avg), key = tkSubjKey(s.name);
-    return { id, s, avg, n: b.c, ss, lo: Math.max(15, Math.round(ss - 2)), hi: Math.min(50, Math.round(ss + 2)), key, eng: TK_ENG.includes(key) };
+    return { id, s, avg, n: b.c, est: b.e, ss, lo: Math.max(15, Math.round(ss - 2)), hi: Math.min(50, Math.round(ss + 2)), key, eng: TK_ENG.includes(key) };
   });
   // ATAR: best English + next 3 best scaled + 10% of the 5th and 6th
   const agg = off => {
@@ -279,13 +280,13 @@ function tkPrTile() {
 }
 function tkGradeTile() {
   const g = tkGrades(), avg = g.subs.length ? g.subs.reduce((a, x) => a + x.avg, 0) / g.subs.length : null;
-  const body = g.subs.length ? `<div class="tk-list">${g.subs.sort((a, b) => b.avg - a.avg).map(x => `<div class="tk-row"><span class="dot" style="background:${x.s.color}"></span><span class="tk-nm">${esc(x.s.name)}</span><span class="tk-v">${x.avg.toFixed(1)}%</span><small title="Rough study score estimate from ${x.n} result${x.n === 1 ? '' : 's'}">SS ~${x.lo}–${x.hi}</small></div>`).join('')}</div>
+  const body = g.subs.length ? `<div class="tk-list">${g.subs.sort((a, b) => b.avg - a.avg).map(x => `<div class="tk-row"><span class="dot" style="background:${x.s.color}"></span><span class="tk-nm">${esc(x.s.name)}</span><span class="tk-v" ${x.est ? `title="${x.est} of ${x.n} result${x.n === 1 ? ' is' : 's are'} estimated from a letter (middle of its band)"` : ''}>${x.est ? '~' : ''}${x.avg.toFixed(1)}%</span><small title="Rough study score estimate from ${x.n} result${x.n === 1 ? '' : 's'}">SS ~${x.lo}–${x.hi}</small></div>`).join('')}</div>
       <div class="tk-atar">${g.atar ? `<b>ATAR estimate ~${tkAtarTxt(g.atar[0])}–${tkAtarTxt(g.atar[1])}</b>` : `<b>ATAR estimate</b> <small>${g.hasEng ? 'needs results in 4 or more subjects' : 'needs an English result and 4+ subjects'}</small>`}</div>
-      <p class="tk-note">Estimates only, from your SAC average and the VTAC 2025 scaling and ATAR tables. Real scores depend on the exam and moderation, and the tables change every year.</p>`
-    : '<p class="tk-note">Add a SAC result (like 42/50 or 84%) and its weighting to see your averages, a study score estimate and an ATAR estimate.</p>';
-  const form = TK.add === 'grades' ? `<form class="tk-form" data-tkf="grades"><select name="s">${D.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><input name="sc" placeholder="Score, e.g. 42/50" required size="9"><input name="w" type="number" min="0" max="100" step="0.5" placeholder="Weight %" title="Weighting (% of the study score)"><button class="btn primary small">Save</button></form>` : '';
+      ${g.subs.some(x => x.est) ? '<p class="tk-note">~ means some results are only a letter, so they count as the middle of the letter\'s band.</p>' : ''}<p class="tk-note">Estimates only, from your SAC average and the VTAC 2025 scaling and ATAR tables. Real scores depend on the exam and moderation, and the tables change every year.</p>`
+    : '<p class="tk-note">Press 📥 Import to bring in your results from myWestbourne, or add a SAC result (like 42/50 or 84%) and its weighting to see your averages, a study score estimate and an ATAR estimate.</p>';
+  const form = TK.add === 'grades' ? `<form class="tk-form" data-tkf="grades"><select name="s">${D.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><input name="sc" placeholder="e.g. 42/50, 84%, B+" required size="9"><input name="w" type="number" min="0" max="100" step="0.5" placeholder="Weight %" title="Weighting (% of the study score)"><button class="btn primary small">Save</button></form>` : '';
   return tkTile('grades', '🎓', 'Grades', avg == null ? '–' : `${avg.toFixed(1)}%`, 'average this year', body,
-    `<button class="btn primary" data-tk="add" data-k="grades">＋ SAC result</button><button class="btn" data-shell="bw" data-v="library">All SACs</button>`, form);
+    `<button class="btn primary" data-tk="add" data-k="grades">＋ SAC result</button><button class="btn" data-mwopen="1" title="Paste your results from myWestbourne">📥 Import</button><button class="btn" data-shell="bw" data-v="library">All SACs</button>`, form);
 }
 function tkToday() {
   const t = today(), bits = [];
@@ -388,7 +389,7 @@ document.addEventListener('submit', e => {
     tkS().lastMins = m; TK.add = null; save(); render();
     toast(`📚 ${fmtMins(m)} of ${subj(v.s).name} added`, d === today() ? 'Counted in this week\'s study.' : `For ${fmtDate(d)}.`);
   } else if (f.dataset.tkf === 'grades') {
-    if (scorePct(v.sc) == null) { toast('Score like 42/50 or 84%', ''); return; }
+    if (scorePct(v.sc) == null) { toast('Score like 42/50, 84% or B+', ''); return; }
     const w = +v.w > 0 ? `${+v.w}%` : '', n = D.assessments.filter(a => a.subjectId === v.s && /sac/i.test(a.type || '') && (a.date || '').startsWith(today().slice(0, 4))).length + 1;
     upsert('assessments', null, { subjectId: v.s, type: 'SAC', title: `SAC ${n}`, date: today(), time: '', weight: w, score: String(v.sc).trim(), notes: '', done: true, remind: [] });
     TK.add = null; save(); render();

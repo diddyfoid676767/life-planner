@@ -4667,3 +4667,25 @@ body.hall-on main#view, main#view:has(> .hall) { max-width: none; padding: 0; he
 .lkzoom { position: absolute; top: 12px; right: 12px; z-index: 3; cursor: pointer; }
 .lkbadge { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; }
 .lkbadge > summary { cursor: pointer; font-weight: 700; font-size: .9rem; padding: 4px 0; }
+
+/* 2.117 myWestbourne grade import */
+dialog#mwImp { width: min(820px, 96vw); max-height: 90vh; overflow: auto; }
+.mwimp-f { padding: 18px 20px; }
+.mwimp-f h2 { margin: 0 0 8px; }
+.mwimp-steps { margin: 0 0 10px; padding-left: 20px; line-height: 1.6; }
+.mwimp-steps kbd { padding: 0 5px; border: 1px solid var(--border); border-radius: 5px; font-size: 12px; }
+.mwimp-f textarea { width: 100%; min-height: 70px; height: 70px; box-sizing: border-box; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg, #fff); color: inherit; font: inherit; font-size: 13px; resize: vertical; }
+.mwimp-list { max-height: 46vh; overflow: auto; margin: 6px 0; border: 1px solid var(--border); border-radius: 10px; }
+.mwimp-list table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mwimp-list th { position: sticky; top: 0; background: var(--panel); text-align: left; padding: 6px; font-weight: 600; }
+.mwimp-list td { padding: 4px 6px; border-top: 1px solid var(--border); vertical-align: top; }
+.mwimp-list :is(input:not([type=checkbox]), select) { width: 100%; box-sizing: border-box; padding: 4px 6px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg, #fff); color: inherit; font: inherit; font-size: 13px; }
+.mwimp-list td small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+.mwimp-list tr.have { opacity: .55; }
+.mwimp-bands { margin: 8px 0; font-size: 13px; }
+.mwimp-bands summary { cursor: pointer; color: var(--muted); }
+.mwimp-bg { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 6px 0; }
+.mwimp-bg label { display: flex; align-items: center; gap: 4px; }
+.mwimp-bg b { width: 24px; }
+.mwimp-bg input { width: 48px; padding: 3px 4px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg, #fff); color: inherit; }
+.mwimp-bg small { color: var(--muted); }

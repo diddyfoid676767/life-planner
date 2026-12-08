@@ -680,7 +680,7 @@ function viewStudy() {
     const s = subj(a.subjectId), dd = diffDays(t, a.date);
     const tag = a.done ? '<span class="tag green">Done</span>' : dd < 0 ? '' : dd <= 7 ? `<span class="tag red">${relDays(dd)}</span>` : dd <= 21 ? `<span class="tag amber">${dd} days</span>` : `<span class="tag">${dd} days</span>`;
     return `<li class="aitem ${a.done ? 'done' : ''}" style="--c:${s.color}"><input type="checkbox" data-toggle="assessment" data-id="${a.id}" ${a.done ? 'checked' : ''} title="Mark done">
-      <div class="main" data-act="edit" data-kind="assessment" data-id="${a.id}"><div class="title">${esc(a.title)}</div><div class="meta">${esc(s.name)} · ${fmtDate(a.date)}${a.time ? ' ' + fmtTime(a.time) : ''}${a.score ? ' · ' + esc(a.score) : ''}</div></div>${tag}</li>`;
+      <div class="main" data-act="edit" data-kind="assessment" data-id="${a.id}"><div class="title">${esc(a.title)}</div><div class="meta">${esc(s.name)} · ${fmtDate(a.date)}${a.time ? ' ' + fmtTime(a.time) : ''}${a.score ? ' · ' + esc(a.score) + (typeof gradeEst === 'function' && gradeEst(a.score) ? ` (~${letterPct(a.score)}%, estimated from letter)` : '') : ''}</div></div>${tag}</li>`;
   }).join('');
 
   // studied this week, per subject
