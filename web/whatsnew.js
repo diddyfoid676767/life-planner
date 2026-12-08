@@ -10,6 +10,10 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.128.0', notes: [
+    { t: 'Boss fights run smoother on slow computers: Solis now spots a weak graphics card and shrinks the picture, drops shadows and extra lights, or draws every other frame if it needs to', k: 'new' },
+    { t: 'New Boss fights setting under Settings > Graphics: Auto (default), Full quality, or Fast for school computers', k: 'new' },
+  ] },
   { v: '2.127.0', notes: [
     { t: 'The 📚 Library is now one page: the study timer and your next SACs on the left, and This week, SACs & exams, Grades, Trends, Term goals and Subjects in one scroll, with a bar at the top to jump to any of them', k: 'new' },
     { t: 'The 💪 Training hall is one page too: Start a workout on the left, and This week, Gym, PRs, Runs, Team sports, Events and Health in one scroll', k: 'new' },

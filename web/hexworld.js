@@ -610,9 +610,9 @@ function hxModel(name, col, mat = HX3.kit.mat, shadow = true) {
   return g;
 }
 const HX_KCOL = ['blue', 'red', 'green', 'yellow'];
-const hxLow = () => !!(D.settings && D.settings.lowQuality);
+const hxLow = () => !!(D.settings && D.settings.lowQuality) || (typeof SO === 'object' && !!SO && !!SO.fast); // 2.125: a boss fight on fast quality counts as low too
 // 2.85: three graphics levels. Low is the old Low switch; Medium keeps the real sun but simpler
-const hxGfx = () => !D.settings ? 'high' : D.settings.lowQuality ? 'low' : D.settings.gfxMed ? 'medium' : 'high';
+const hxGfx = () => !D.settings ? 'high' : hxLow() ? 'low' : D.settings.gfxMed ? 'medium' : 'high';
 // mode 'hex' is your island, 'hexh' the shared house island (hxhouse.js); both are drawn by the same code
 function mountHex3D(mode = 'hex') {
   if (!hxKit()) return false;
