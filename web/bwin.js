@@ -24,8 +24,10 @@ function bwOpen(id, tab) {
   // 2.113: the Hall is one full-screen page now (profile.js), not a window
   if (id === 'hall') { if (typeof shellRing === 'function') shellRing(false); ui.bw = null; const sec = { tal: 'tal', gear: 'gear', forge: 'gear', look: 'looks' }[tab]; if (sec && typeof hallGo === 'function') { hallGo(sec); return; } view = 'profile'; window.scrollTo(0, 0); render(); return; }
   // 2.127: the Library and the Training hall are one full-screen page each too (rooms.js)
-  if ((id === 'library' || id === 'training') && typeof rmGo === 'function') {
-    const v = id === 'library' ? 'study' : 'training', sec = { study: 'week', sacs: 'sacs', grades: 'grades', work: 'week', ev: 'events', prs: 'prs', gym: 'gym' }[tab];
+  // 2.128: and so are the Notice Board and the Tavern
+  if ((id === 'library' || id === 'training' || id === 'notice' || id === 'tavern') && typeof rmGo === 'function') {
+    const v = { library: 'study', training: 'training', notice: 'today', tavern: 'friends' }[id];
+    const sec = (v === 'today' ? { today: 'day', cal: 'cal', daily: 'daily', todo: 'todo' } : v === 'friends' ? { friends: 'friends', house: 'house', rank: 'rank', chats: 'chats' } : { study: 'week', sacs: 'sacs', grades: 'grades', work: 'week', ev: 'events', prs: 'prs', gym: 'gym' })[tab];
     if (typeof shellRing === 'function') shellRing(false); ui.bw = null;
     if (sec) { rmGo(v, sec); return; }
     const same = view === v; view = v; window.scrollTo(0, 0); render(); if (!same && typeof sfx === 'function') try { sfx('open'); } catch (e) { } return;

@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.128.0', notes: [
+    { t: 'The 📜 Notice Board is now one page: next up, Start studying and your countdowns on the left, and Today, To-dos, Daily list and Calendar in one scroll, with a bar at the top to jump to any of them', k: 'new' },
+    { t: 'The 🍺 Tavern is one page too: your friends on the left, and Chats, Friends, House and Rankings in one scroll', k: 'new' },
+    { t: 'Rankings are the same as before, now as a section of the Tavern', k: 'tweak' },
+  ] },
   { v: '2.127.0', notes: [
     { t: 'The 📚 Library is now one page: the study timer and your next SACs on the left, and This week, SACs & exams, Grades, Trends, Term goals and Subjects in one scroll, with a bar at the top to jump to any of them', k: 'new' },
     { t: 'The 💪 Training hall is one page too: Start a workout on the left, and This week, Gym, PRs, Runs, Team sports, Events and Health in one scroll', k: 'new' },

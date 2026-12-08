@@ -193,6 +193,184 @@ function viewTrainHall() {
   return rmPage('training', chips, trLeft(), secs);
 }
 
+// ======================= the Notice Board (2.128, declutter C1) =======================
+// Today, to-dos, the daily list and the calendar on one page, instead of a window with four tabs and
+// the old Today and Calendar pages behind a ⋯ menu. The Today card on launch stays as the short version.
+RM.today = { id: 'notice', e: '📜', n: 'Notice Board', sub: 'Today, to-dos, daily list and calendar', col: '#fab005',
+  secs: [['day', '☀️', 'Today'], ['todo', '✅', 'To-dos'], ['daily', '🔁', 'Daily list', 'Daily'], ['cal', '📅', 'Calendar'], ['events', '⏰', 'Events & deadlines', 'Events'], ['classes', '🏫', 'Classes & timetable', 'Classes']], folded: ['events', 'classes'] };
+// the Tavern (2.128, declutter C4): chats, friends, your house and Rankings (kept as it was) on one page
+RM.friends = { id: 'tavern', e: '🍺', n: 'Tavern', sub: 'Friends, chats, your house and rankings', col: '#ff922b',
+  secs: [['chats', '💬', 'Chats'], ['friends', '👥', 'Friends'], ['house', '🏰', 'House'], ['rank', '🏆', 'Rankings']], folded: [] };
+// open a section without drawing (for old page names that arrive inside render)
+function rmJumpSet(v, id) { ui.rmSec = { ...(ui.rmSec || {}) }; ui.rmSec[v] = { ...(ui.rmSec[v] || {}), [id]: 1 }; ui.rmJump = id; }
+
+function ntLeft() {
+  const t = today(), now = new Date(), h = now.getHours(), nowT = now.toTimeString().slice(0, 5);
+  const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const todays = agenda(t, t), ck = todays.filter(e => e.checkable), dn = ck.filter(e => e.done).length;
+  const mins = D.focusLogs.filter(l => l.date === t).reduce((a, l) => a + l.mins, 0), goal = +D.settings.dailyGoal || 60, s = studyStreak();
+  const next = todays.find(e => e.time && e.time >= nowT && !e.done && e.kind !== 'todo');
+  const tl = typeof termLine === 'function' ? termLine(t) : '';
+  const edit = e => e.kind === 'feed' ? '' : `data-act="edit" data-kind="${e.kind === 'session' ? 'session' : e.kind}" data-id="${esc(e.id)}"`;
+  const nx = next ? `<button type="button" class="rm-next" style="--c:${next.color}" ${edit(next)}><span class="rm-cd"><b>${fmtTime(next.time).replace(/\s?[ap]m$/i, '')}</b><small>${/pm$/i.test(fmtTime(next.time)) ? 'pm' : /am$/i.test(fmtTime(next.time)) ? 'am' : ''}</small></span><span class="rm-nt"><small>Next up · ${esc(next.tag || '')}</small><b>${esc(next.title)}</b><em>${esc(next.sub || '')}</em></span></button>`
+    : `<p class="hnote nt-clear">${todays.length ? 'Nothing else with a time today.' : 'A clear day. Add a to-do or an event.'}</p>`;
+  const study = D.focus ? `<button type="button" class="btn primary big" data-act="focusStop">■ Stop and log</button>` : `<button type="button" class="btn primary big" data-act="focusNew">▶ Start studying</button>`;
+  const nA = nextOf(D.assessments, a => !a.done && a.date >= t), nE = nextOf(D.trainingEvents, e => e.date >= t);
+  const nD = agenda(t, addDays(t, 366)).find(e => !e.done && (e.tag === 'Deadline' || e.kind === 'todo'));
+  const up = (lbl, x, title, c, at) => { if (!x) return ''; const dd = diffDays(t, x.date);
+    return `<button type="button" class="rm-next sm ${dd <= 2 ? 'soon' : ''}" style="--c:${c}" ${at}><span class="rm-cd"><b>${dd === 0 ? '!' : dd}</b><small>${dd === 0 ? 'today' : dd === 1 ? 'day' : 'days'}</small></span><span class="rm-nt"><small>${lbl}</small><b>${esc(title)}</b><em>${fmtDate(x.date)}${x.time ? ' · ' + fmtTime(x.time) : ''}</em></span></button>`; };
+  const cls = typeof classNowCard === 'function' ? classNowCard() : '';
+  return `<div class="rm-big nt-big"><small>${fullDate(t)}${tl ? ' · ' + esc(tl) : ''}</small><b class="nt-greet">${greet}${D.settings.name ? ', ' + esc(D.settings.name) : ''}</b><span>${todays.length ? `${todays.length} thing${todays.length === 1 ? '' : 's'} on today` : 'Nothing planned today'}</span></div>
+    ${cls}${nx}
+    <div class="rm-btns">${study}${addMenu(t)}</div>
+    <div class="rm-stats"><div><b>${dn}/${ck.length}</b><small>ticked off</small></div><div><b>${fmtMins(mins) || '0m'}</b><small>of ${fmtMins(goal)} study</small></div><div><b>⚡ ${s}</b><small>day streak</small></div></div>
+    <div class="rm-lh">Coming up</div>
+    ${up('Next SAC or exam', nA, nA ? `${subj(nA.subjectId).name}: ${nA.title}` : '', nA ? subj(nA.subjectId).color : '', nA ? `data-act="edit" data-kind="assessment" data-id="${nA.id}"` : '')}
+    ${up('Next deadline', nD, nD?.title, nD ? nD.color : '', nD ? edit(nD) : '')}
+    ${up('Next race or event', nE, nE?.name, TEVENT_COLOR, nE ? `data-act="edit" data-kind="tevent" data-id="${nE.id}"` : '')}
+    ${!nA && !nD && !nE ? '<p class="hnote">Nothing coming up. Add SACs, deadlines and events to see countdowns here.</p>' : ''}`;
+}
+// Today: the week strip and the picked day's timeline (the old Today page's middle)
+function ntDay() {
+  const t = today(); if (!ui.daySel) ui.daySel = t;
+  const d = ui.daySel, isToday = d === t, items = agenda(d, d), wk = mondayOf(d);
+  const dCheck = items.filter(e => e.checkable), dDone = dCheck.filter(e => e.done).length;
+  const strip = Array.from({ length: 7 }, (_, i) => {
+    const x = addDays(wk, i), list = agenda(x, x), dt = parseYmd(x), c = list.filter(e => e.checkable), n = c.filter(e => e.done).length;
+    return `<button class="dpill ${x === d ? 'sel' : ''} ${x === t ? 'today' : ''}" data-act="daySel" data-date="${x}" title="${fullDate(x)}"><span class="dn">${DOW[dt.getDay()]} <b>${dt.getDate()}</b></span>
+      <span class="dots">${list.slice(0, 6).map(e => `<i style="background:${e.color}"></i>`).join('')}</span><span class="dbar"><i style="width:${c.length ? n / c.length * 100 : 0}%"></i></span></button>`;
+  }).join('');
+  return `${typeof sundayRecap === 'function' ? sundayRecap() : ''}${typeof examEveCard === 'function' ? examEveCard() : ''}
+    <div class="tweek"><div class="tweek-nav"><button class="btn small" data-act="dayNav" data-n="-7" title="Previous week">«</button><button class="btn small" data-act="dayNav" data-n="-1" title="Previous day">‹</button></div>
+      <div class="daystrip">${strip}</div>
+      <div class="tweek-nav"><button class="btn small" data-act="dayNav" data-n="1" title="Next day">›</button><button class="btn small" data-act="dayNav" data-n="7" title="Next week">»</button>${isToday ? '' : '<button class="btn small primary" data-act="dayNav" data-n="0">Today</button>'}</div></div>
+    <div class="card tday"><div class="card-head"><h3>${isToday ? 'Today' : esc(fullDate(d))}</h3><span class="muted small-text">${isToday ? '' : relDays(diffDays(t, d)) + ' · '}${dDone}/${dCheck.length} done</span><span style="flex:1"></span>${addMenu(d)}</div>
+      ${timelineHtml(items, { now: isToday, notes: true, empty: isToday ? 'Nothing on today. Press ＋ Add, or Q anywhere.' : 'Nothing planned for this day yet.' })}</div>`;
+}
+// To-dos: add box, filters, the list, and what's overdue (the to-do card's open view, minus the daily list, which has its own section)
+const NT_TFILT = [['all', 'All'], ['today', 'Today'], ['week', '7 days'], ['nodate', 'No date'], ['high', 'High'], ['done', 'Done']];
+function ntTodos() {
+  const t = today(), f = NT_TFILT.some(x => x[0] === ui.todoFilter) ? ui.todoFilter : 'all', q = (ui.todoQ || '').toLowerCase();
+  const list = D.todos.filter(x => todoMatches(x, f, t) && (!q || (x.text + ' ' + (x.notes || '') + ' ' + (x.list || '')).toLowerCase().includes(q))).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (+b.pri || 0) - (+a.pri || 0));
+  const opts = (arr, v) => arr.map(o => { const [val, lab] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(lab)}</option>`; }).join('');
+  const missed = agenda(addDays(t, -21), addDays(t, -1)).filter(e => e.checkable && !e.done && e.kind !== 'todo');
+  return `<div class="card ttasks"><div class="catchips">${NT_TFILT.map(([k, l]) => `<button class="cchip ${f === k ? 'on' : ''}" data-todo="filter" data-v="${k}">${l}</button>`).join('')}<input type="text" id="todoQ" placeholder="Search" value="${esc(ui.todoQ || '')}" data-todo-search style="max-width:150px;margin-left:auto"></div>
+    <form class="todo-add" data-form="todoAdd"><input type="text" name="text" placeholder="＋ Add a to-do and press Enter" maxlength="300" autocomplete="off">
+      <input type="date" name="due" title="Due date (optional)" value="${f === 'today' ? t : ''}"><select name="list" title="List"><option value="">No list</option>${opts(todoLists(), ui.todoLastList || '')}</select>
+      <select name="pri" title="Priority">${opts(TODO_PRI.map(([v, l]) => [v, l === 'None' ? 'Priority' : l]), f === 'high' ? '3' : '0')}</select><button class="btn primary">Add</button></form>
+    ${list.length ? `<ul class="todo-list">${list.map(todoRow).join('')}</ul>` : `<div class="empty">${q ? 'No to-dos match that search.' : f === 'done' ? 'Nothing ticked off yet.' : 'Nothing here. Add a to-do above, or press Q anywhere.'}</div>`}
+    ${f === 'done' && list.length ? '<button class="btn small" data-act="clearDone" style="margin-top:10px">Clear completed</button>' : ''}
+    ${missed.length ? `<details class="overdue"><summary><b>⚠ ${missed.length} missed in the last 3 weeks</b> <span class="muted small-text">SACs, study and workouts not ticked off</span></summary>${listHtml(missed, '', { showDate: true, move: true })}</details>` : ''}</div>`;
+}
+function ntEvents() {
+  return `<div class="card"><div class="card-head"><h3>Coming events and deadlines</h3><span style="flex:1"></span><button class="btn small primary" data-act="new" data-kind="event">＋ Add an event</button></div>${eventsListHtml('up')}</div>`;
+}
+function ntClasses() {
+  const on = typeof schoolCfg === 'function' && schoolCfg().on;
+  return `<div class="rm-acts"><button class="btn primary" data-act="editClasses">✏️ Classes &amp; calendars</button><button class="btn" data-act="new" data-kind="feed">＋ Connect a calendar</button></div>
+    ${on && typeof clsAllCard === 'function' ? clsAllCard() : '<p class="hnote">Set up your timetable in Classes &amp; calendars to see each period here and rate your effort.</p>'}`;
+}
+function viewNotice() {
+  const t = today(), open = D.todos.filter(x => !x.done), due = open.filter(x => x.due && x.due <= t), late = due.filter(x => x.due < t).length;
+  const dys = typeof dyToday === 'function' ? dyToday(t) : [], dyN = dys.filter(h => dyDone(h, t)).length;
+  const wk = agenda(t, addDays(t, 6)).filter(e => !e.done && e.kind !== 'todo'), sacs = wk.filter(e => e.kind === 'assessment');
+  const ev = agenda(t, addDays(t, 30)).filter(e => e.kind === 'event' && !e.done), todays = agenda(t, t), ck = todays.filter(e => e.checkable);
+  const chips = [];
+  if (late) chips.push(['todo', `⚠ ${late} overdue to-do${late === 1 ? '' : 's'}`]);
+  if (sacs.length) chips.push(['cal', `📝 ${sacs.length} SAC${sacs.length === 1 ? '' : 's'} this week`]);
+  if (dys.length && dyN < dys.length) chips.push(['daily', `🔁 ${dys.length - dyN} daily left`]);
+  const secs = [
+    rmSec('today', 'day', `${ck.filter(e => e.done).length}/${ck.length} ticked off${todays.length ? ` · ${todays.length} thing${todays.length === 1 ? '' : 's'} on` : ''}`, ntDay),
+    rmSec('today', 'todo', late ? `<span class="hhot">${late} overdue</span> · ${open.length} open` : due.length ? `${due.length} due today · ${open.length} open` : open.length ? `${open.length} open` : 'All done 🎉', ntTodos),
+    rmSec('today', 'daily', !dyList().length ? 'Habits that repeat every day' : dys.length ? (dyN === dys.length ? 'All done today 🎉' : `${dyN} of ${dys.length} done today`) : 'Nothing set for today', () => typeof dyManageHtml === 'function' ? dyManageHtml() : ''),
+    rmSec('today', 'cal', `${wk.length} thing${wk.length === 1 ? '' : 's'} in the next 7 days`, () => `<div class="nt-cal">${viewCalendar()}</div>`),
+    rmSec('today', 'events', ev.length ? `${ev.length} in the next 30 days` : 'Your own events and deadlines', ntEvents),
+    rmSec('today', 'classes', typeof schoolCfg === 'function' && schoolCfg().on ? 'Today\'s periods and effort ratings' : 'Timetable and connected calendars', ntClasses),
+  ];
+  return rmPage('today', chips, ntLeft(), secs);
+}
+
+// ======================= the Tavern =======================
+function tvLeft() {
+  const signed = typeof acct === 'object' && acct.signedIn, rows = bwTry(() => allFriendRows().filter(f => f.user), []);
+  const st = rows.map(f => [f, bwTry(() => friendStatus(f), { on: false, txt: '' })]).sort((a, b) => b[1].on - a[1].on), on = st.filter(x => x[1].on).length;
+  const cs = bwTry(() => shownChats(), []) || [], un = cs.reduce((s, c) => s + (+c.unread || 0), 0);
+  const me = bwTry(() => myBoardRow(), null);
+  const who = `<div class="rm-big tv-me">${me ? safeBadge(me.av, 96) : ''}<b class="nt-greet">${esc(D.settings.name || 'You')}</b><span>${signed ? atU(acct.username) : typeof acct === 'object' && acct.configured ? 'Not logged in' : 'Just you for now'}</span></div>`;
+  if (typeof acct === 'object' && acct.configured && !signed) return `${who}<p class="hnote">Log in to add friends, chat and fight with your house.</p>${bwTry(accountCard, '')}`;
+  const list = st.slice(0, 8).map(([f, s]) => `<button type="button" class="tv-fr" ${signed ? `data-chat="dm" data-u="${esc(f.user)}"` : ''} title="Message ${esc(f.name || f.user)}"><i class="bwon ${s.on ? 'on' : ''}"></i><b>${esc(f.name || f.user)}</b><small>${esc(s.txt || '')}</small></button>`).join('');
+  return `${who}
+    <div class="rm-btns"><button type="button" class="btn primary big" data-chat="new">✏️ New chat</button><button type="button" class="btn" data-rm="jump" data-v="friends">👥 Find friends</button></div>
+    <div class="rm-stats"><div><b>${on}</b><small>online now</small></div><div><b>${rows.length}</b><small>friend${rows.length === 1 ? '' : 's'}</small></div><div><b>${un}</b><small>unread</small></div></div>
+    ${tvHouseMini()}
+    <div class="rm-lh">Friends</div>
+    ${list || '<p class="hnote">No friends yet. Search for a name or school email in Friends, or send your invite link.</p>'}`;
+}
+// the house in one card: this week's boss and how far down it is
+function tvHouseMini() {
+  if (typeof hsState !== 'function' || (typeof plannerOnly === 'function' && plannerOnly())) return '';
+  const st = hsState(); if (!st.id) return `<button type="button" class="rm-next sm" style="--c:#845ef7" data-shell="travel" data-v="house"><span class="rm-cd"><b>🏰</b></span><span class="rm-nt"><small>Your house</small><b>Join your house</b><em>Your study and workouts hit a weekly boss</em></span></button>`;
+  const rest = bwTry(() => bossWeek() === 'rest', false), wk = mondayOf(today()), b = bwTry(() => hsBoss(wk), null), f = bwTry(() => hsFight(st.id), null);
+  if (rest || !b || !f) return `<button type="button" class="rm-next sm" style="--c:#845ef7" data-shell="travel" data-v="house"><span class="rm-cd"><b>🌴</b></span><span class="rm-nt"><small>Your house</small><b>The boss is resting</b><em>Fly to the house fortress</em></span></button>`;
+  const pct = Math.min(100, Math.round(f.dealt / f.hp * 100));
+  return `<button type="button" class="rm-next tv-boss" style="--c:#fa5252" data-shell="travel" data-v="boss"><span class="rm-cd"><b>${b.e}</b></span><span class="rm-nt"><small>This week's boss · ${pct}% down</small><b>${esc(hsBossName(b))}</b><em>${f.dead ? 'Defeated 🎉' : '⚔ Fight it'}</em><i class="tv-hp"><u style="width:${100 - pct}%"></u></i></span></button>`;
+}
+function tvChats() {
+  if (typeof ONLINE !== 'undefined' && ONLINE) return '<p class="hnote">Chats live in the PC app.</p>';
+  const c = typeof viewChats === 'function' ? viewChats(true) : '';
+  return c ? `<div class="social-chats tv-chats">${c}</div>` : '<p class="hnote">Log in to chat with your friends.</p>';
+}
+function tvFriends() {
+  const n = friendsCount(), signed = typeof acct === 'object' && acct.signedIn;
+  return `<div class="hduo"><div class="card"><div class="card-head"><h3>Friends</h3>${n ? `<span class="muted small-text">${n}</span>` : ''}<span style="flex:1"></span>${typeof onlineSummary === 'function' ? onlineSummary() : ''}</div>
+      ${signed ? friendSearchHtml().replace('<h3>👥 Friends', '<h3 hidden>').replace('class="friendbox"', 'class="friendbox flat"') : ''}
+      ${friendSuggestHtml()}
+      <details class="codes"><summary>${signed ? 'Friends without an account? Swap friend codes' : 'Swap friend codes (no account needed)'}</summary>${boardSetupHtml().replace('<h3>👥 Friends</h3>', '')}</details></div>
+    <div class="stack">${typeof inviteCard === 'function' ? inviteCard() : ''}</div></div>
+    ${friendCards() || '<p class="hnote">No friends yet. Search for a name or school email above, or send your invite link.</p>'}`;
+}
+function tvHouse() {
+  if (typeof plannerOnly === 'function' && plannerOnly()) return '<p class="hnote">Houses are for Westbourne students. Solis is in planner-only mode on this computer (Settings, Account).</p>';
+  const st = hsState();
+  if (!st.id) return `<div class="rm-acts"><button class="btn primary" data-shell="travel" data-v="house">🏰 Find your house</button><span class="hnote">Houses share a fortress and fight a boss each week.</span></div>`;
+  hsLoad();
+  const h = hsHouse(st.id), wk = mondayOf(today()), b = hsBoss(wk), f = hsFight(st.id), rest = bossWeek(wk) === 'rest';
+  const all = HS_HOUSES.map(x => ({ x, f: hsFight(x.id) })).sort((a, b) => b.f.dealt / b.f.hp - a.f.dealt / a.f.hp || b.f.dealt - a.f.dealt);
+  const medal = i => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
+  let visit = '';
+  if (typeof hxIsleOn === 'function' && hxIsleOn()) { hxIsleList(); const L = (HX_ISLE.list || []).filter(r => !r.me);
+    visit = `<div class="card"><div class="card-head"><h3>Visit a housemate's island</h3></div><div class="bw-list">${L.length ? L.map(r => `<div class="bw-it" data-hx="visit" data-v="${esc(r.uid)}"><span class="bw-l">🏝️ ${esc(r.n || 'Housemate')}</span><span class="bw-r">${r.ut ? 'updated ' + fmtDate(r.ut.slice(0, 10)) : ''}</span></div>`).join('') : `<p class="hnote">${HX_ISLE.list ? 'No housemates have shared an island yet.' : 'Finding your housemates\' islands…'}</p>`}</div></div>`; }
+  return `<div class="rm-acts"><button class="btn primary" data-shell="travel" data-v="${rest ? 'house' : 'boss'}">${rest ? '🏰 House fortress' : `⚔ Fight ${esc(hsBossName(b))}`}</button>${rest ? '' : '<button class="btn" data-shell="travel" data-v="house">🏰 House fortress</button>'}<span class="hnote">${typeof hsCrest === 'function' ? hsCrest(h, 16) : h.e} ${esc(h.name)} · ${st.wins} boss${st.wins === 1 ? '' : 'es'} beaten${st.mvp ? ` · ${st.mvp}× MVP` : ''}</span></div>
+    ${rest ? '<p class="hnote">School holidays: the Warband is resting.</p>' : `<div class="card tv-bosscard"><div class="card-head"><h3>${b.e} ${esc(hsBossName(b))}</h3><span class="muted small-text">every hit goes on the house's weekly bar</span></div>${hsBar(f)}</div>`}
+    <div class="hduo"><div class="card"><div class="card-head"><h3>${esc(h.name)} this week</h3></div><ol class="hslist">${f.rows.slice(0, 10).map((x, i) => `<li class="${x.me ? 'me' : ''}"><span class="hsm">${medal(i)}</span><span>${x.me ? 'You' : esc(x.name)}</span><b>${(x.d || 0).toLocaleString()}</b></li>`).join('')}</ol></div>
+      <div class="card"><div class="card-head"><h3>House ranking</h3></div><ol class="hsrank">${all.map(({ x, f }) => `<li class="${x.id === st.id ? 'me' : ''}"><span class="hsdot" style="background:${x.col}"></span><b>${x.e} ${x.name}</b><span class="muted small-text">${f.rows.length} player${f.rows.length === 1 ? '' : 's'}</span><span>${f.dead ? '☠️ ' : ''}${Math.min(100, Math.round(f.dealt / f.hp * 100))}%</span></li>`).join('')}</ol></div></div>
+    ${visit}`;
+}
+// Rankings stays exactly as the Tavern's Rankings tab had it (Eli: keep rankings where they are)
+function tvRank() {
+  if (typeof acctLoaded !== 'undefined' && !acctLoaded && typeof loadAccount === 'function') loadAccount().then(() => { if (view === 'friends') render(); });
+  return `${typeof acct === 'object' && acct.configured && !acct.signedIn && typeof accountCard === 'function' ? bwTry(accountCard, '') : ''}${bwTry(() => myWeekCard(), '')}${bwTry(() => viewBoard(), '<p class="hnote">Couldn\'t load the leaderboard.</p>')}
+    <p class="hnote">Resets every Monday. The boss damage ranking is on the boss island.</p>`;
+}
+function viewTavern() {
+  if (typeof ONLINE !== 'undefined' && ONLINE) return viewFriends();
+  if (typeof acctLoaded !== 'undefined' && !acctLoaded && typeof loadAccount === 'function') loadAccount().then(() => { if (view === 'friends') render(); });
+  const rows = bwTry(() => allFriendRows().filter(f => f.user), []), on = rows.filter(f => bwTry(() => friendStatus(f).on, false)).length;
+  const cs = bwTry(() => shownChats(), []) || [], un = cs.reduce((s, c) => s + (+c.unread || 0), 0), n = bwTry(() => friendsCount(), 0);
+  const st = typeof hsState === 'function' ? hsState() : {}, hb = st.id ? bwTry(() => hsBoss(mondayOf(today())), null) : null, rest = bwTry(() => bossWeek() === 'rest', false);
+  const sc = bwTry(() => overallScores(thisWeekRows()), []), mi = sc.findIndex(r => r.me);
+  const chips = [];
+  if (un) chips.push(['chats', `💬 ${un} unread`]);
+  if (on) chips.push(['friends', `🟢 ${on} online`]);
+  const secs = [
+    rmSec('friends', 'chats', un ? `<span class="hhot">${un} unread</span> · ${cs.length} chat${cs.length === 1 ? '' : 's'}` : cs.length ? `${cs.length} chat${cs.length === 1 ? '' : 's'}` : 'Message friends and groups', tvChats),
+    rmSec('friends', 'friends', n ? `${n} friend${n === 1 ? '' : 's'}${on ? ` · ${on} online` : ''}` : 'Find friends by name or school email', tvFriends),
+    rmSec('friends', 'house', typeof plannerOnly === 'function' && plannerOnly() ? 'For Westbourne students' : !st.id ? 'Not in a house yet' : rest ? 'Rest week' : hb ? `This week: ${hb.e} ${esc(hsBossName(hb))}` : 'Your house', tvHouse),
+    rmSec('friends', 'rank', sc.length > 1 && mi >= 0 ? `You're #${mi + 1} of ${sc.length} this week` : 'This week\'s leaderboard', tvRank),
+  ];
+  return rmPage('friends', chips, tvLeft(), secs);
+}
+
 // ---------- clicks ----------
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-rm]'); if (!el) return;

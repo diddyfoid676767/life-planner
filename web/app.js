@@ -447,6 +447,8 @@ function render() {
   if (view === 'school') { ui.clsAll = true; view = 'today'; }
   if (view === 'arena' || view === 'forest') ui.isTab = ui.isTab || 'personal';
   if (typeof VIEW_ALIAS === 'object' && VIEW_ALIAS[view]) view = VIEW_ALIAS[view];
+  // 2.128: the Calendar is a section of the Notice Board page, the leaderboard a section of the Tavern page
+  if (typeof rmJumpSet === 'function') { if (view === 'calendar') { view = 'today'; rmJumpSet('today', 'cal'); } else if (view === 'board') { view = 'friends'; rmJumpSet('friends', 'rank'); } }
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
   // 2.72 world-only shell (shell.js): the island world is always behind, and every other page is a panel over it
   if (typeof shellWorld === 'function') try { shellWorld(); } catch (e) { console.error(e); if (typeof lpReportError === 'function') lpReportError('world: ' + (e && e.message), e); }
@@ -456,7 +458,7 @@ function render() {
   const fresh = v.dataset.view !== view;
   if (fresh) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); v.dataset.view = view; }
   else v.classList.remove('enter'); // staying on the same page: no entrance animation, only the parts that changed are updated
-  const page = { islands: () => '', bw: () => typeof viewBw === 'function' ? viewBw() : '', todaycard: () => typeof viewTodayCard === 'function' ? viewTodayCard() : viewToday(), today: viewToday, calendar: viewCalendar, study: typeof viewLibrary === 'function' ? viewLibrary : viewStudy, training: typeof viewTrainHall === 'function' ? viewTrainHall : viewTraining, friends: viewFriends, board: viewLeaderboard, profile: viewProfile, settings: viewSettings };
+  const page = { islands: () => '', bw: () => typeof viewBw === 'function' ? viewBw() : '', todaycard: () => typeof viewTodayCard === 'function' ? viewTodayCard() : viewToday(), today: typeof viewNotice === 'function' ? viewNotice : viewToday, calendar: viewCalendar, study: typeof viewLibrary === 'function' ? viewLibrary : viewStudy, training: typeof viewTrainHall === 'function' ? viewTrainHall : viewTraining, friends: typeof viewTavern === 'function' ? viewTavern : viewFriends, board: viewLeaderboard, profile: viewProfile, settings: viewSettings };
   if (!page[view]) view = 'today';
   // 2.57.3: a page that breaks shows what went wrong, never the last page you were on
   let html;
