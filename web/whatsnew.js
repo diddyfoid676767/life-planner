@@ -12,7 +12,7 @@
 const CHANGELOG = [
   { v: '2.126.0', notes: [
     { t: 'Every boss fight now has its own music: a different track for each boss, looping softly under the fight', k: 'new' },
-    { t: 'Turn it off with Boss music in Settings → Sound, where the music credits are too', k: 'tweak' },
+    { t: 'Turn it off with Boss music in Settings (Look & sound), where the music credits are too', k: 'tweak' },
   ] },
   { v: '2.125.0', notes: [
     { t: 'The search box (Ctrl+K) is now also quick add: type "Biology SAC Thursday 9am" and press Enter on the Add row', k: 'new' },
