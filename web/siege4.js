@@ -164,7 +164,7 @@ function sgArmySim(d, ch, A, seed = 'test') {
       const G = g.guard; if (G.hp <= 0) continue;
       let near = null, nd = 1e9; for (const u of live) { if (u.hp <= 0) continue; const dd = dist(u.x, u.z, G.x, G.z); if (dd < nd) { nd = dd; near = u; } }
       if (!near) { G.act = 'idle'; continue; }
-      if (!G.out && dist(near.x, near.z, g.x, g.z) <= (G.forest ? SG.guardU.seeForest : SG.guardU.see)) { G.out = true; G.first = G.forest; E('guard', { id: g.id, forest: G.forest }); }
+      if (!G.out && dist(near.x, near.z, g.x, g.z) <= (G.forest ? SG.guardU.seeForest : G.see || SG.guardU.see)) { G.out = true; G.first = G.forest; E('guard', { id: g.id, forest: G.forest }); }
       if (!G.out) continue;
       if (nd > 1.05) { const sp = SG.guardU.sp * 2 * dt / Math.max(.01, nd * 2); G.x += (near.x - G.x) * Math.min(1, sp); G.z += (near.z - G.z) * Math.min(1, sp); G.act = 'walk'; }
       else { G.act = 'hit'; hurt(near, G.dps * dt * (G.first ? SG.guardU.ambush : 1), 'Guard', false); if (G.first) { G.firstT = (G.firstT || 0) + dt; if (G.firstT > 1.5) G.first = false; } if (near.fight == null && !(near.t === 'healer')) near.fight = g.i; }

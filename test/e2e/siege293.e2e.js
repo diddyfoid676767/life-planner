@@ -35,7 +35,8 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   const B = (s, r, x = {}) => ({ s, r, reps: [], by: 'eli', lv: 1, ...x }), HR = 3600000;
   const mb = (ids, p) => Object.fromEntries(ids.map((u, i) => [u, { n: 'p' + u, d: today, p }]));
   H.flinders = { c: { u1: { n: 'eli', l: 6000, e: 6000 } }, ld: { t: term, u: ['eli'] }, sp: { l: 1000, e: 1000 },
-    b: { _rd: ['1,0', '2,0', '-1,0', '-2,0'], _wl: [], library: B('2026-09-01', '2026-09-29', { at: '3,0' }), _boss: { t: {}, r: {} }, _sg: { mb: { ...mb(['u2', 'u3'], 30) } } } };
+    b: { _rd: ['1,0', '2,0', '-1,0', '-2,0'], _wl: [], library: B('2026-09-01', '2026-09-29', { at: '3,0' }), warroom: B('2026-09-01', '2026-09-08', { at: '0,3', reps: [today] }), // 2.133: calling a siege needs a War Room
+      _boss: { t: {}, r: {} }, _sg: { mb: { ...mb(['u2', 'u3'], 30) } } } };
   H.molland = { c: { u7: { n: 'max', l: 3000, e: 3000 } }, sp: { l: 0, e: 0 }, b: { _rd: ['1,0', '2,0'], _wl: [], library: B('2026-09-01', '2026-09-29', { by: 'max', at: '3,0' }), _sg: { mb: mb(['u7', 'u8', 'u9'], 25) } } };
   const reload = () => ev(async () => { acct = { configured: true, signedIn: true, username: 'eli' }; acctLoaded = true; for (let i = 0; i < 50 && (HI.busy || SGS.syncing); i++) await new Promise(r => setTimeout(r, 100)); HI.at = 0; await hiLoad(true); SGS.at = 0; SGS.syncAt = 0; await sgSync(true); render(); });
   await ev(() => { acct = { configured: true, signedIn: true, username: 'eli' }; acctLoaded = true; HI.at = 0; HI.err = ''; HI.h = ''; view = 'islands'; ui.isTab = 'house'; render(); });

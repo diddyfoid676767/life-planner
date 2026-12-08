@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.133.0', notes: [
+    { t: 'Six new buildings for your island: 🌱 Study Garden (grows Lumen on days you hit your study goal), ⛲ Streak Fountain (saves your streak from a missed day), 🏆 Trophy Hall, 🛶 Sky Dock, 🐾 Critter Pen and 🎯 Practice Range', k: 'new' },
+    { t: 'Four new house buildings: ⚔️ War Room (needed to call a siege, and makes the war chest cheaper), 🚪 Gatehouse, 🍲 Mess Hall and 🗿 Hall of Heroes', k: 'new' },
+    { t: 'Walls now have levels on both islands: upgrade them all at once for tougher walls and a grander look', k: 'new' },
+    { t: 'House decorations: banners, statues, lanterns and more in the Decor tab of the house Build tray', k: 'new' },
+  ] },
   { v: '2.132.0', notes: [
     { t: 'Every building on your island and the house island now goes up to level 5, and looks grander at each level: stone, then gold trim and banners, then glowing crystals', k: 'new' },
     { t: 'New Build tray: tabs, a picture of every building, prices that turn red when you can\'t afford them, and a suggestion for what to do next. Drag a card straight onto your island', k: 'new' },

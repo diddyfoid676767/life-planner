@@ -113,11 +113,12 @@ const rating = p => Math.min(99, Math.round(12 + 4 * Math.sqrt(p)));
 function comboInfo() {
   const days = new Set(doneWorkouts().map(w => w.date)), t = today();
   let combo = 0, restUsed = false, best = 0, rests = 0;
-  const byDay = {};
+  const byDay = {}, F = typeof i2Ftn === 'function' ? i2Ftn() : null, used = {};
   for (let d = addDays(t, -120); d <= t; d = addDays(d, 1)) {
     if (days.has(d)) { combo++; restUsed = false; best = Math.max(best, combo); }
     else if (d === t) { /* today isn't over */ }
     else if (combo >= 3 && !restUsed) { restUsed = true; rests++; byDay[d] = 'rest'; }
+    else if (F && F.train && combo > 0 && d >= F.from && (used[mondayOf(d)] || 0) < F.n) { used[mondayOf(d)] = (used[mondayOf(d)] || 0) + 1; byDay[d] = 'rest'; } // 2.133: the Streak Fountain (isle2.js)
     else combo = 0;
     if (days.has(d)) byDay[d] = combo;
   }

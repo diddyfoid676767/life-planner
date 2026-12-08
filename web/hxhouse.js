@@ -18,7 +18,7 @@ const HH_WALL = { l: 0, x: 40 }, HH_GATE = { l: 0, x: 80 }, HH_WALL_LV = 2;
 const HH_BANK = { rate: .01, cap: 500 }, HH_VAULT = 2000;
 // defence space by house level: wall hexes (gates count), towers, traps, guard posts
 const HH_SLOTS = [[0, 0, 0, 0], [0, 0, 0, 0], [6, 1, 0, 0], [12, 2, 0, 0], [18, 3, 2, 0], [24, 4, 3, 1], [30, 5, 4, 2], [60, 6, 6, 4]];
-const hhSlots = (lv = hiLevel()) => { const s = HH_SLOTS[Math.min(lv, 7)]; return { wall: s[0], tower: s[1], trap: s[2], guard: s[3] }; };
+const hhSlots = (lv = hiLevel()) => { const s = HH_SLOTS[Math.min(lv, 7)]; return { wall: s[0], tower: s[1], trap: s[2], guard: s[3] + (typeof i2MessSlot === 'function' ? i2MessSlot() : 0) }; }; // 2.133: +1 guard post with a level 5 Mess Hall
 const HH_SLOT_N = { tower: 'tower', trap: 'trap', guard: 'guard post' };
 
 // ---------- custom models (the only ones KayKit doesn't have) ----------
@@ -405,13 +405,14 @@ function hhTap(k) {
   let sel = null, pn = null;
   if (a.kind === 'free') pn = a.it?.id === 'trophy' ? 'trophy' : 'hall';
   else if (a.kind === 'b') sel = a.s.key || 'hex:' + a.main;
-  else if (a.kind === 'road' && hhCanEdit()) sel = 'hex:' + k;
+  else if ((a.kind === 'road' || a.kind === 'deco') && hhCanEdit()) sel = 'hex:' + k;
   if (sel !== ui.isSel || pn !== ui.isPanel) { ui.isSel = sel; ui.isPanel = pn; if ((sel || pn) && typeof sfx === 'function') sfx('select'); render(); }
 }
 function hhHexPop(k) {
-  const a = hxAt(k, hhSt()), lead = hhCanEdit(); if (!['road', 'b'].includes(a.kind)) return '';
+  const a = hxAt(k, hhSt()), lead = hhCanEdit(); if (!['road', 'b', 'deco'].includes(a.kind)) return '';
+  if (a.kind === 'deco') return `<div class="ishud is-bc ispop"><div class="ispop-h"><div><b>${a.it?.e || '🏮'} ${esc(a.it?.n || 'Decoration')}</b><div class="muted small-text">A house decoration. Just for looks.</div></div><button class="isx" data-is="close" title="Close">✕</button></div><div class="ispop-a">${lead ? `<button class="btn small ghost" data-i2="hundeco" data-k="${k}">🧽 Take away (no refund)</button>` : ''}</div></div>`; // 2.133
   const n = a.kind === 'road' ? (a.bridge ? '🌉 Bridge' : '🛣️ Road') : `${a.it.e} ${a.it.n}`, sub = a.kind === 'road' ? 'Joins house buildings to the great hall, so their perks work.' : hhRingOf(HI.doc) ? 'Part of a closed ring round the great hall: the Friday raid can\'t get in.' : 'Close a ring of wall round the great hall and the Friday boss raid can\'t get in. Gates count as wall.';
-  return `<div class="ishud is-bc ispop"><div class="ispop-h"><div><b>${n}</b><div class="muted small-text">${sub}</div></div><button class="isx" data-is="close" title="Close">✕</button></div><div class="ispop-a">${lead ? `<button class="btn small ghost" data-hi="unhex" data-k="${k}">Remove (no refund)</button>` : '<span class="muted small-text">Leaders lay and remove roads and walls.</span>'}</div></div>`;
+  return `<div class="ishud is-bc ispop"><div class="ispop-h"><div><b>${n}</b><div class="muted small-text">${sub}</div></div><button class="isx" data-is="close" title="Close">✕</button></div><div class="ispop-a">${a.kind === 'b' && typeof i2WallHtml === 'function' ? i2WallHtml(true) : ''}${lead ? `<button class="btn small ghost" data-hi="unhex" data-k="${k}">Remove (no refund)</button>` : '<span class="muted small-text">Leaders lay and remove roads and walls.</span>'}</div></div>`;
 }
 function hhPlaceBar(P, tool) {
   if (P.id === 'htf' && typeof sgTfBar === 'function') return sgTfBar(P);

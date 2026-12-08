@@ -4858,3 +4858,15 @@ body.world-on:has(#trackp:not([hidden])) .isfull .bt-tray { width: min(1080px, c
 body.world-on:has(#trackp:not([hidden])) .isfull .ispop.bp { width: min(640px, calc(100% - var(--tkw) - 40px)); }
 .bp-cmp.one { grid-template-columns: 1fr; }
 .isfull .ishud.bbar, body.world-on #world .isfull .ishud.bbar { top: 66px; }
+
+/* 2.133 new island buildings (isle2.js) */
+.i2dock { display: flex; flex-wrap: wrap; gap: 6px; }
+.i2wall { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; font-size: 12.5px; }
+.i2wall .lvstars { margin-right: 4px; }
+.bt-card.i2wcard .i2wall { flex-direction: column; align-items: stretch; }
+.i2troops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.i2troops > div { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.i2troops small { opacity: .75; }
+.i2heroes { margin: 6px 0 0; padding-left: 22px; }
+.i2heroes li { margin: 4px 0; }
+.i2heroes li span { opacity: .7; font-size: 12px; margin-left: 6px; }

@@ -157,14 +157,17 @@ function sgTargets() {
     return { h: x.id, x, ok: !why.length, why: why.join(' · '), act, pow, M, rev, rt: sgRt(d) };
   });
 }
+// 2.133: the War Room takes 10% off the war chest a level (isle2.js)
+const sgChestOf = d => typeof i2Chest === 'function' ? i2Chest(d) : { ...SGW.chest };
 function sgCallWhy() {
   const d = sgHome(), g = sgDoc(d), wk = mondayOf(today());
   const off = sgOffWhy(); if (off) return off;
+  if (typeof i2HLv === 'function' && !i2HLv('warroom', d)) return 'Build a ⚔️ War Room on the house island first (house level 3)'; // 2.133
   if (g.vt && !g.vt.done) return 'A siege vote is already open';
   if (g.war) return 'The house is already at war';
   if (sgWars().some(w => w.from === sgMyH() && sgWeekOf(w.decl) === wk)) return 'The house has already gone to war this week';
   if (sgAct(d).length < SGW.minAct) return `A house needs ${SGW.minAct} active members to go to war (members count once they open the house island)`;
-  const p = hiPool(d); if (p.l < SGW.chest.l || p.e < SGW.chest.x) return `The war chest needs ${hxCost(SGW.chest.l, SGW.chest.x)} in the pool`;
+  const ch = sgChestOf(d), p = hiPool(d); if (p.l < ch.l || p.e < ch.x) return `The war chest needs ${hxCost(ch.l, ch.x)} in the pool`;
   return '';
 }
 // wars against us that are declared and not over yet
@@ -365,8 +368,8 @@ function sgWarHtml(d) {
   else {
     const why = sgCallWhy();
     const last = g.vt?.done === 'fail' && now - sgVoteEnd(g.vt) < 3 * 24 * SG_HR ? `<p class="small-text">🗳️ The last siege vote failed: ${esc(g.vt.why || '')}. The war chest went back to the pool.</p>` : '';
-    parts.push(`<div class="sgcard"><h4>🗳️ Go to war</h4><p class="small-text">The Champion calls a siege vote and pays a war chest of ${hxCost(SGW.chest.l, SGW.chest.x)} from the pool (back if the vote fails). Members have ${SGW.voteH} hours to vote, pick a target and say if they'll fight. If it passes, war is declared and the siege window opens ${SGW.declH} hours later.</p>${last}
-      ${champ ? `<button class="btn ${why ? '' : 'primary'}" data-sg="call" ${why ? 'disabled' : ''}>⚔️ Call a siege vote · ${hxCost(SGW.chest.l, SGW.chest.x)}</button>${why ? ` <span class="muted small-text">${esc(why)}</span>` : ''}` : `<span class="muted small-text">Only the Champion can call a siege vote.${why ? ' ' + esc(why) + '.' : ''}</span>`}</div>`);
+    parts.push(`<div class="sgcard"><h4>🗳️ Go to war</h4><p class="small-text">The Champion calls a siege vote and pays a war chest of ${hxCost(sgChestOf(d).l, sgChestOf(d).x)} from the pool (back if the vote fails). Members have ${SGW.voteH} hours to vote, pick a target and say if they'll fight. If it passes, war is declared and the siege window opens ${SGW.declH} hours later.</p>${last}
+      ${champ ? `<button class="btn ${why ? '' : 'primary'}" data-sg="call" ${why ? 'disabled' : ''}>⚔️ Call a siege vote · ${hxCost(sgChestOf(d).l, sgChestOf(d).x)}</button>${why ? ` <span class="muted small-text">${esc(why)}</span>` : ''}` : `<span class="muted small-text">Only the Champion can call a siege vote.${why ? ' ' + esc(why) + '.' : ''}</span>`}</div>`);
   }
   // the other houses
   const myP = sgPow(d);
@@ -414,8 +417,8 @@ document.addEventListener('click', async e => {
   if (a === 'call') {
     if (!hiHas('champion')) return;
     await sgScan(true); const why = sgCallWhy(); if (why) { toast('Siege vote', why); render(); return; }
-    if (!confirm(`Call the house to war? ${hxCost(SGW.chest.l, SGW.chest.x)} goes from the pool into the war chest (back if the vote fails). Everyone gets ${SGW.voteH} hours to vote.`)) return;
-    const ok = await hiWrite(d => { const g = sgG(d), p = hiPool(d); if ((g.vt && !g.vt.done) || g.war || p.l < SGW.chest.l || p.e < SGW.chest.x) return false; g.vt = { id: sgMyH() + '-' + Date.now().toString(36), by: HI.user, at: Date.now(), chest: { ...SGW.chest }, v: {} }; d.sp = { l: (+d.sp?.l || 0) + SGW.chest.l, e: (+d.sp?.e || 0) + SGW.chest.x }; });
+    if (!confirm(`Call the house to war? ${hxCost(sgChestOf(HI.doc).l, sgChestOf(HI.doc).x)} goes from the pool into the war chest (back if the vote fails). Everyone gets ${SGW.voteH} hours to vote.`)) return;
+    const ok = await hiWrite(d => { const g = sgG(d), p = hiPool(d), ch = sgChestOf(d); if ((g.vt && !g.vt.done) || g.war || p.l < ch.l || p.e < ch.x) return false; g.vt = { id: sgMyH() + '-' + Date.now().toString(36), by: HI.user, at: Date.now(), chest: ch, v: {} }; d.sp = { l: (+d.sp?.l || 0) + ch.l, e: (+d.sp?.e || 0) + ch.x }; });
     if (ok) { if (typeof sfx === 'function') sfx('start'); toast('🗳️ Siege vote called', 'Your house has 24 hours to vote.'); }
   } else if (a === 'vote') {
     const k = el.dataset.k, v = el.dataset.v;
