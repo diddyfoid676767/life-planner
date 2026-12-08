@@ -463,6 +463,7 @@ function sgTestHtml(d) {
     <div class="ftlbl">Goes for</div><div class="row wrap" style="gap:6px">${btns(SG_PRIO, 'prio', B.prio)}</div>
     <div class="ftlbl">Uses ${esc(sk[0])} ${cls ? `(${cls.n})` : ''}</div><div class="row wrap" style="gap:6px">${btns(SG_WHEN, 'when', B.when)}</div>
     <div class="row wrap" style="gap:8px;margin-top:12px"><button class="btn primary" data-sg="go">⚔️ Watch the attack</button><button class="btn primary" data-sga="go" title="Clash style: look down on the island, drop your army on the coast and watch them fight">🪖 Lead an army</button><button class="btn" data-sg="play" title="Walk onto the island and fight it yourself">🎮 Play it yourself</button><span class="muted small-text">Watch plays at 2× speed. Playing uses your own character, whoever is picked above.</span></div>
+    ${SG_VIS ? '' : `<div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn" data-sg="fort" title="Open a practice island that already has walls, towers, traps and guards built">🏯 Test a fortified island</button><span class="muted small-text">Attack a made-up island with a full set of defences. Nothing is saved.</span></div>`}
     ${typeof sgaPickHtml === 'function' ? sgaPickHtml(sgAttacker()) : ''}`;
 }
 document.addEventListener('click', e => {
