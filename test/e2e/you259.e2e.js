@@ -117,7 +117,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.evaluate(() => { view = 'settings'; ui.setTab = 'app'; render(); }); await sleep(400);
   ok(await p.evaluate(() => document.getElementById('subnav').hidden && !document.querySelector('.settabs').textContent.includes('You &')), '7. Settings has no You tab above it');
   for (const t of ['you', 'look', 'cal']) { await p.evaluate(t => { ui.setTab = t; render(); }, t); await sleep(150); ok(await p.evaluate(() => !!document.querySelector('.page-head .setupd [data-act="checkUpdateNow"]')), `7b. Check for updates is at the top of the ${t} tab`); }
-  ok(await p.evaluate(() => { document.getElementById('cmdkBtn')?.click(); const i = document.querySelector('#cmdk input'); if (!i) return false; i.value = 'update'; i.dispatchEvent(new Event('input', { bubbles: true })); const t = document.getElementById('cmdk').textContent; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return /Check for updates/.test(t); }), '7c. Ctrl+K finds Check for updates');
+  ok(await p.evaluate(() => { openCmdk(); const i = document.querySelector('#cmdk input'); if (!i) return false; i.value = 'update'; i.dispatchEvent(new Event('input', { bubbles: true })); const t = document.getElementById('cmdk').textContent; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return /Check for updates/.test(t); }), '7c. Ctrl+K finds Check for updates');
 
   // 8. the sports log moved from You, Stats to Fitness, Train
   await p.evaluate(() => { view = 'profile'; ui.youTab = 'stats'; render(); }); await sleep(300);

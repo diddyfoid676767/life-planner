@@ -10,6 +10,10 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.133.0', notes: [
+    { t: 'Behind-the-scenes tidy-up: removed the old hidden sidebar and the old Today, Calendar, Study, Fitness, Friends and Leaderboard pages that the one-page buildings replaced', k: 'tweak' },
+    { t: 'Nothing you use has moved: every building, the Menu ring, Q to add, Ctrl+K search and Settings work as before', k: 'tweak' },
+  ] },
   { v: '2.132.0', notes: [
     { t: 'Every building on your island and the house island now goes up to level 5, and looks grander at each level: stone, then gold trim and banners, then glowing crystals', k: 'new' },
     { t: 'New Build tray: tabs, a picture of every building, prices that turn red when you can\'t afford them, and a suggestion for what to do next. Drag a card straight onto your island', k: 'new' },
