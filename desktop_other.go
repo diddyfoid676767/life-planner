@@ -12,12 +12,6 @@ func setShortcut(where string, on bool) error {
 	return errors.New("shortcuts are only available on Windows")
 }
 
-func findBrainfm(custom string) string { return "" }
-
-func launchApp(target string) error { return errors.New("only available on Windows") }
-
-func openClaude(path string) bool { return false }
-
 func runWindow(url string) bool { return false }
 
 func setTaskbarBadge(n int) {}

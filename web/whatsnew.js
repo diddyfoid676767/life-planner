@@ -10,6 +10,10 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.124.0', notes: [
+    { t: 'Tidied Solis: removed the Ask Claude chat, the posture check, the pop-out mini player and friend challenges, none of which were being used', k: 'tweak' },
+    { t: 'Cleared out leftover email-checking and Brain.fm code, so Solis is smaller and starts a little quicker', k: 'tweak' },
+  ] },
   { v: '2.123.0', notes: [
     { t: 'New 🏯 Test a fortified island button in Test defences: a practice island with walls, gates, towers, hidden traps and guard posts already built. Pick level 3 to 7 and attack it any way you like', k: 'new' },
     { t: 'Army troops now look different: each type has its own hair, size and colours', k: 'new' },

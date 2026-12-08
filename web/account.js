@@ -33,7 +33,7 @@ function myStatsRow() {
   return row;
 }
 function myStatsRow0(r) {
-  return { fs: typeof firstSessionDone === 'function' && firstSessionDone(), display: (D.settings.name || '').slice(0, 30), avatar: r.av, stats: { week: r.week, study: r.study, work: r.work, health: r.health, ...chalPublish(), fit: typeof fitPublish === 'function' ? fitPublish() : undefined, fr: friendNames().slice(0, 60), hs: typeof housePublish === 'function' ? housePublish() : undefined, pvp: typeof pzPublish === 'function' ? pzPublish() : undefined, ...(typeof myStatus === 'function' ? { st: myStatus(), ...seasonStats(), ...compPublish(), gr: gradePublish(), fo: forestPublish() } : {}) } };
+  return { fs: typeof firstSessionDone === 'function' && firstSessionDone(), display: (D.settings.name || '').slice(0, 30), avatar: r.av, stats: { week: r.week, study: r.study, work: r.work, health: r.health, fit: typeof fitPublish === 'function' ? fitPublish() : undefined, fr: friendNames().slice(0, 60), hs: typeof housePublish === 'function' ? housePublish() : undefined, pvp: typeof pzPublish === 'function' ? pzPublish() : undefined, ...(typeof myStatus === 'function' ? { st: myStatus(), ...seasonStats(), ...compPublish(), gr: gradePublish(), fo: forestPublish() } : {}) } };
 }
 async function publishMe(force) {
   if (!acct.signedIn || (!force && Date.now() - acctPublishedAt < 4.5 * 60000)) return;

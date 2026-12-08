@@ -91,7 +91,7 @@ function viewLeaderboard() {
     ${acct.configured && !acct.signedIn ? accountCard() : ''}
     <div class="friends-main">
       <div class="stack">${viewBoard()}</div>
-      <div class="stack">${compCard()}${racesCard()}${challengesFriendsCard()}${!n ? `<div class="card">${friendSuggestHtml(true) || '<p class="muted">Add friends on the Friends &amp; chats page to see them here.</p>'}</div>` : ''}</div>
+      <div class="stack">${compCard()}${racesCard()}${!n ? `<div class="card">${friendSuggestHtml(true) || '<p class="muted">Add friends on the Friends &amp; chats page to see them here.</p>'}</div>` : ''}</div>
     </div>`;
 }
 // fastest / strongest among your friends for one event

@@ -809,23 +809,6 @@ function inboxSubject(text) {
   for (const [re, nameRe] of SUBJ_ALIAS) if (re.test(text)) { const s = D.subjects.find(x => nameRe.test(x.name)); if (s) return s; }
   return null;
 }
-// Opens a claude.ai path in the Claude desktop app, or in the browser when the app isn't installed.
-async function openClaudeApp(path) {
-  if (!ONLINE) {
-    try { const r = await fetch('/api/claude?path=' + encodeURIComponent(path), { method: 'POST' }); if (r.ok) return true; } catch { }
-  }
-  window.open('https://claude.ai' + path, '_blank', 'noopener');
-  return false;
-}
-const PROJECT_URL = 'https://claude.ai/code';
-// "Check email now" starts the hourly email check straight away once the
-// scheduled task's token is saved (Settings, App); otherwise it opens Claude.
-let claudeLinked = null;
-async function checkClaudeLink() {
-  if (ONLINE) return (claudeLinked = false);
-  try { claudeLinked = !!(await (await fetch('/api/claudelink', { cache: 'no-store' })).json()).configured; } catch { claudeLinked = false; }
-  return claudeLinked;
-}
 const ago = iso => {
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
   if (!(m >= 0)) return new Date(iso).toLocaleString();
@@ -883,8 +866,6 @@ function viewSettings() {
       <div class="field"><label>Your name (for the greeting)</label><input type="text" data-setting="name" value="${esc(D.settings.name)}" maxlength="40"></div>
       <label class="row"><input type="checkbox" data-setting="sound" ${D.settings.sound ? 'checked' : ''}> Play a sound with reminders</label>
       <label class="row"><input type="checkbox" data-setting="bootIntro" ${D.settings.bootIntro !== false ? 'checked' : ''}> Show the intro when the app opens</label>
-      <div class="row"><label class="row"><input type="checkbox" data-setting="posture" ${D.settings.posture !== false ? 'checked' : ''}> Posture check while studying, every</label>
-        <select data-setting="postureMins">${[10, 15, 20, 30, 45].map(m => `<option value="${m}" ${(+D.settings.postureMins || 20) === m ? 'selected' : ''}>${m} min</option>`).join('')}</select></div>
       <div class="row"><label class="row">"Are you still here?" check while studying, every</label>
         <select data-setting="stillMins">${[[20, '20 min'], [30, '30 min'], [40, '40 min'], [60, '1 hour'], [0, 'Never']].map(([m, l]) => `<option value="${m}" ${(D.settings.stillMins == null || D.settings.stillMins === '' ? 40 : +D.settings.stillMins) === m ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="frow" style="margin-top:10px"><div class="field"><label>Year level</label><input type="number" min="1" max="12" data-setting="yearLevel" value="${esc(D.settings.yearLevel || 11)}"></div>
@@ -918,7 +899,6 @@ function viewSettings() {
       </div>
       <p class="muted small-text">If you move the Solis folder, untick and tick these again.</p></div>
     ${phoneCard()}
-    ${aiSettingsCard()}
     <div class="card" data-sec="app" style="${ONLINE ? 'display:none' : ''}"><h2>App</h2>
       <p class="small-text"><b id="verText">Version ${esc(appVersion)}</b> <button class="btn small" data-act="checkUpdateNow">Check for updates</button> · New versions download by themselves from GitHub. You can also put a LifePlanner zip in your Downloads folder.</p>
       <p class="small-text">Updates install by themselves a minute after they arrive. Your work is saved first, and the planner opens again where you were.</p>
@@ -1246,7 +1226,7 @@ function stopFocus(log, quiet) {
 let focusTick = null, focusAskCancel = false;
 function renderFocusBar() {
   const bar = $('#focusBar'); const f = D && D.focus;
-  if (!f) { bar.hidden = true; clearInterval(focusTick); focusTick = null; document.title = 'Solis'; closeFocusFull(); updateMini(null); return; }
+  if (!f) { bar.hidden = true; clearInterval(focusTick); focusTick = null; document.title = 'Solis'; closeFocusFull(); return; }
   const s = subj(f.subjectId);
   const draw = () => {
     const m = focusElapsed(f);
@@ -1261,9 +1241,8 @@ function renderFocusBar() {
     bar.innerHTML = `<i class="fprog" style="width:${pct.toFixed(1)}%"></i><span class="ftree">${sunSvg(s.color, Math.min(1, m / Math.max(10, f.planned || 45)), 34)}</span><b>${esc(s.name)}</b> <span class="ftime">${time}</span>${f.down ? '<span class="small-text"> left</span>' : f.planned ? `<span class="small-text"> / ${fmtMins(f.planned)}</span>` : ''}${f.pausedAt ? ' <span class="tag amber">Paused</span>' : ''}
       <span class="spacer"></span>${focusAskCancel ? `<span class="small-text"><b>Cancel without logging?</b> Nothing gets logged.</span><button class="btn small danger" data-act="focusCancelYes">Yes, cancel it</button><button class="btn small" data-act="focusCancelNo">Keep going</button>`
         : f.exam ? `<span class="tag red">🔒 Exam mode</span><button class="btn small primary" data-act="focusStop">Stop &amp; log</button><button class="btn small" data-act="focusCancel" title="Stop without logging">Cancel</button><button class="btn small" data-act="focusMax" title="Big timer">⤢ Big timer</button>`
-        : `<button class="btn small" data-act="focusPause">${f.pausedAt ? 'Resume' : 'Pause'}</button><button class="btn small primary" data-act="focusStop">Stop &amp; log</button><button class="btn small" data-act="focusCancel" title="Stop without logging">Cancel</button><button class="btn small" data-act="focusMax" title="Big timer">⤢ Big timer</button><button class="btn small" data-act="focusMini" title="A small player you can drag anywhere">▣ Mini player</button><button class="btn small" data-act="focusPop" title="A tiny window that stays on top of other apps">⧉ Pop out</button>`}`;
+        : `<button class="btn small" data-act="focusPause">${f.pausedAt ? 'Resume' : 'Pause'}</button><button class="btn small primary" data-act="focusStop">Stop &amp; log</button><button class="btn small" data-act="focusCancel" title="Stop without logging">Cancel</button><button class="btn small" data-act="focusMax" title="Big timer">⤢ Big timer</button><button class="btn small" data-act="focusMini" title="A small player you can drag anywhere">▣ Mini player</button>`}`;
     updateFocusFull();
-    updateMini(f, s, m, time, pct);
     bar.style.setProperty('--c', s.color);
     document.title = `${time} · ${s.name}`;
     if (f.planned && !f.down && !f.pausedAt && !f.notified && m >= f.planned) { f.notified = true; notify(`${fmtMins(f.planned)} of ${s.name} done`, 'Take a break, or keep going and stop the timer when you finish.', 'focus'); }
@@ -1772,14 +1751,6 @@ document.addEventListener('click', e => {
     case 'calFilter': ui.calFilter[el.dataset.g] = !ui.calFilter[el.dataset.g]; render(); break;
     case 'assessPast': ui.assessPast = el.dataset.v === '1'; render(); break;
     case 'studyAll': ui.studyAll = el.dataset.v === '1'; render(); break;
-    case 'claudeTokenSave': case 'claudeTokenClear': {
-      const token = act === 'claudeTokenClear' ? '' : ($('#claudeToken')?.value || '').trim();
-      if (act === 'claudeTokenSave' && !token) { toast('Paste the token first', ''); break; }
-      fetch('/api/claudelink', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) })
-        .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Couldn't save"); claudeLinked = !!j.configured; render(); toast(claudeLinked ? '✓ Instant email check is on' : 'Instant email check is off', ''); })
-        .catch(e => toast("Couldn't save the token", e.message, { cls: 'danger' }));
-      break;
-    }
     case 'setupOpen': openSetup(false); break;
     case 'tourStart': startTour(); break;
     case 'wnShow': whatsNewShow(CHANGELOG.slice(0, 3), false); break;
@@ -1806,11 +1777,6 @@ document.addEventListener('click', e => {
     case 'addPb': addPb(id); break;
     case 'addPbUnk': addPb(id, true); break;
     case 'delPb': if (confirm('Delete this result?')) { D.arena.pbs = D.arena.pbs.filter(p => p.id !== id); save(); render(); } break;
-    case 'chalSend': sendChallenge(); break;
-    case 'chalYes': answerChallenge(id, true); break;
-    case 'chalNo': answerChallenge(id, false); break;
-    case 'chalClaim': claimFriendChal(id); break;
-    case 'chalCancel': cancelChallenge(id); break;
     case 'holAdd': addHoliday(); break;
     case 'bedOn': D.settings.bedtime = { ...bedCfg(), on: el.checked }; save(); break;
     case 'bedDay': { const b = bedCfg(), v = +el.dataset.v; D.settings.bedtime = { ...b, days: b.days.includes(v) ? b.days.filter(x => x !== v) : [...b.days, v] }; save(); render(); break; }
@@ -1854,7 +1820,6 @@ document.addEventListener('click', e => {
     case 'focusMax': openFocusFull(); break;
     case 'focusStop': stopFocus(true); break;
     case 'focusMini': D.settings.focusMini = true; save(); renderFocusBar(); break;
-    case 'focusPop': popOutMini(); break;
     case 'focusCancel': focusAskCancel = true; renderFocusBar(); break;
     case 'focusCancelNo': focusAskCancel = false; renderFocusBar(); break;
     case 'focusCancelYes': focusAskCancel = false; stopFocus(false); toast('Study session cancelled', 'Nothing was logged.', { timeout: 3500 }); break;
@@ -2036,8 +2001,6 @@ async function clearStudyBlocks() {
   if (typeof menuStart === 'function') safe(menuStart, 'menu');
   safe(renderFocusBar, 'focusBar');
   safe(checkTempFolder, 'temp');
-  safe(checkClaudeLink, 'claude');
-  safe(() => aiLoad().then(() => { aiFab(); if (view === 'settings') render(); }), 'ai');
   safe(() => loadAccount().then(a => { if (a.signedIn) { publishMe(true); refreshFriends(true); } if (view === 'settings' && !modal.open) render(); }), 'account');
   checkUpdate();
   safe(whatsNewCheck, 'whatsnew'); // once per update
