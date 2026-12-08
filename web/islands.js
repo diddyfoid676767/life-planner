@@ -6,8 +6,8 @@
 
 const IS_WEAR = 21, IS_BREAK = 42; // active (not paused) days after building, repairing or upgrading
 const IS_REPAIR = { worn: .15, broken: .35 }; // share of the build cost
-const IS_BUILDERS = 2, IS_MAXLV = 3;
-const IS_LVM = [1, 1.5, 2], IS_UPC = [1, 1.8, 3], IS_UPD = [1, 1.5, 2]; // perk, cost and time by level
+const IS_BUILDERS = 2, IS_MAXLV = 5; // 2.132 (island upgrade I1): every building goes to level 5
+const IS_LVM = [1, 1.5, 2, 2.4, 2.8], IS_UPC = [1, 1.8, 3, 4.5, 6.5], IS_UPD = [1, 1.5, 2, 2.5, 3]; // perk, cost and time by level
 const IS_STORE = 100; // what the collectors can hold with no storehouse
 // lp/ep: collectors (share of each day's Lumen/Ember that piles up to collect); cl/ce: storage
 const IS_EARN = { lp: [.08, 'Collects Lumen', v => `+${Math.round(v * 100)}% of study`], ep: [.08, 'Collects Ember', v => `+${Math.round(v * 100)}% of training`], cl: [300, 'Lumen storage', v => `+${Math.round(v)}`], ce: [300, 'Ember storage', v => `+${Math.round(v)}`] };

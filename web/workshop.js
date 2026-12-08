@@ -23,8 +23,8 @@ const WS_TILES = [
 function wsTab() {
   const st = hxState(), lv = hxLv(), busy = hxBusyN(st), wl = hxItem('wall').u;
   const tiles = WS_TILES.map(([id, e, n, d]) => {
-    const lock = id === 'wall' && lv < wl;
-    return `<button type="button" class="ws-t" data-ws="${id}" ${lock ? 'disabled' : ''}><i>${e}</i><b>${n}</b><small>${lock ? `Unlocks at level ${wl}` : d}</small></button>`;
+    const lock = id === 'wall' && lv < wl, dot = id === 'build' && typeof hxCanBuy === 'function' && hxCanBuy(st, lv, busy).size; // 2.132: a dot when you can afford something
+    return `<button type="button" class="ws-t ${dot ? 'dot' : ''}" data-ws="${id}" ${lock ? 'disabled' : ''}><i>${e}</i><b>${n}</b><small>${lock ? `Unlocks at level ${wl}` : d}</small></button>`;
   }).join('');
   const lk = typeof hxLocked === 'function' && hxLocked();
   const viewRow = `<div class="ws-view"><span>View</span><button type="button" data-is="view" data-v="lock" class="${lk ? 'on' : ''}" title="Snap to a tidy angle and keep it">${lk ? '🔒 Locked' : '🔓 Lock view'}</button><button type="button" data-is="view" data-v="saveview" title="Save this angle for Lock view">📌 Save angle</button><button type="button" data-is="view" data-v="reset" title="Back to the middle">⌂ Middle</button></div>`;

@@ -185,7 +185,7 @@ function hiPerks() {
 function hiFightBuffs(g) { const o = { ...g }; for (const [k, v] of Object.entries(hiPerks())) if (FT_BUFF[k]) o[k] = (o[k] || 0) + v; return o; }
 
 // ---------- levels, upgrades and the grid (2.51) ----------
-const HI_N = 22, HI_MAXLV = 3, HI_UPD = [1, .5, .75]; // upgrade time as a share of the project length
+const HI_N = 22, HI_MAXLV = 5, HI_UPD = [1, .5, .75, 1, 1.25]; // upgrade time as a share of the project length (2.132: to level 5)
 // house level: rises with everything the house has ever put in the pool
 const HI_LVT = [0, 800, 2000, 4000, 7000, 11000, 16000, 22000, 30000, 40000, 52000, 66000];
 const hiTotal = (d = HI.doc || {}) => Object.values(d.c || {}).reduce((a, x) => a + (+x.l || 0) + (+x.e || 0), 0);
@@ -226,8 +226,9 @@ function viewHouseIsland() {
   // 2.88: watching a Test your defences replay (siege.js): just the replay's own HUD
   if (ui.sgRun && typeof sgRunHtml === 'function') return isFrame('house', `<div class="ishud is-tl"><div class="islvl house" style="--hc:${h.col}"><b>${hl}</b><div><span>${typeof hsCrest === 'function' ? hsCrest(h, 20) : h.e} ${esc(h.name)} · test siege</span></div></div></div>`, sgRunHtml());
   let extra = `<div class="isbubs">${bubs}</div>${!P && typeof sgBanner === 'function' ? sgBanner() : ''}`, pn = ui.isPanel;
+  if (!P && typeof lvBuilders === 'function') extra += lvBuilders(hiKeys(d).map(k => { const s = d.b[k], it = hiItem(k), c = hiCond(k); return c === 'build' ? { e: it.e, n: it.n, lv: 1, r: s.r, sel: `data-is="sel" data-id="${k}"` } : s.up && today() < s.up.r ? { e: it.e, n: it.n, lv: s.up.lv, r: s.up.r, sel: `data-is="sel" data-id="${k}"` } : null; }).filter(Boolean), HI_MAX_BUILDING, true); // 2.132: the builder bar
   if (P) extra += hhPlaceBar(P, P.mode === 'tool');
-  else if (pn === 'shop') extra += isPanel(`🏗️ ${esc(h.name)} projects · house level ${hl}`, `<div class="hhbanner" style="--hc:${h.col}">${typeof hsCrest === 'function' ? hsCrest(h, 26) : h.e}<div><b>Built together by ${esc(h.name)}</b><span>Paid from the house pool (${hxCost(pool.l, pool.e)}) · ${HI_MAX_BUILDING - busy}/${HI_MAX_BUILDING} house builders free · perks for everyone in the house</span></div></div>${hiShopHtml(d, pool, lead, pr, hl, busy)}`).replace('class="ispanel"', `class="ispanel hhpanel" style="--hc:${h.col}"`);
+  else if (pn === 'shop') extra += hiShopHtml(d, pool, lead, pr, hl, busy); // 2.132: the build tray (bldlv.js)
   else if (pn === 'pool') extra += isPanel(`🏦 ${h.name} house pool`, hiPoolHtml(pool));
   else if (pn === 'leaders') extra += isPanel(`👑 House roles · ${cdTermName(hiTerm().id)}`, hiLeadHtml(d, L));
   else if (pn === 'vote') extra += isPanel('🗳️ House vote', hiVoteHtml(d, pr, lead));
@@ -261,45 +262,64 @@ document.addEventListener('click', e => {
   if (m) { ui.hiMenu = ui.hiMenu === m.dataset.hm ? null : m.dataset.hm; render(); return; }
   if (ui.hiMenu) { ui.hiMenu = null; if (!e.target.closest?.('.himi, .hhring button')) render(); }
 }, true);
+// 2.132 (island upgrade I1): the house build tray and building popup use the same pieces as your own island (bldlv.js)
+const HI_TABS = [['proj', '🏗️ Projects'], ['def', '🛡️ Defence'], ['bank', '🏦 Banks'], ['war', '⚔️ War'], ['decor', '🌸 Decor']];
+const hiTabOf = it => it.slot ? 'def' : it.d ? 'bank' : 'proj';
 function hiShopHtml(d, pool, lead, pr, hl, busy) {
-  const sl = hhSlots(hl);
+  const sl = hhSlots(hl), col = hxCol(), tab = ui.btTab?.house || 'proj', h = hsHouse(hhHid()) || {};
+  const canPay = it => pool.l >= it.l && pool.e >= it.x;
   const card = it => {
-    const s = !it.slot && d.b?.[it.id], lock = hl < it.u, reqOk = !it.req || ['ok', 'worn', 'broken'].includes(hiCond(it.req)), can = pool.l >= it.l && pool.e >= it.x && busy < HI_MAX_BUILDING;
+    const s = !it.slot && d.b?.[it.id], lock = hl < it.u, reqOk = !it.req || ['ok', 'worn', 'broken'].includes(hiCond(it.req)), can = canPay(it) && busy < HI_MAX_BUILDING;
     const used = it.slot ? hhSlotUsed(d, it.slot) : 0, full = it.slot && used >= sl[it.slot];
-    let act;
-    if (s) act = '<span class="tag">Built</span>';
+    let act = '', go = false;
+    if (s) act = '';
     else if (full && !lock) act = `<span class="muted small-text">${sl[it.slot] ? `All ${sl[it.slot]} ${HH_SLOT_N[it.slot]} spaces used` : 'No space yet'}</span>`;
-    else if (lock) act = `<span class="tag">House level ${it.u}</span>`;
+    else if (lock) act = '';
     else if (!reqOk) act = `<span class="muted small-text">Needs ${hiItem(it.req).n}</span>`;
     else if (hiBig(it) && !(pr?.b === it.id && pr.passed)) act = pr?.b === it.id ? `<span class="muted small-text">${pr.open ? 'House vote open' : 'Vote failed'}</span>` : hiHas('champion') && !(pr?.open) ? `<button class="btn small" data-hi="propose" data-id="${it.id}">Put to a vote</button>` : `<span class="muted small-text">Needs a house vote</span>`;
-    else act = lead ? `<button class="btn small ${can ? 'primary' : ''}" data-hi="start" data-id="${it.id}" ${can ? '' : 'disabled'}>${hiCost(it)}</button>` : `<span class="muted small-text">${hiCost(it)} · leaders start it</span>`;
-    return `<div class="isitem ${lock ? 'locked' : ''} ${s ? 'owned' : ''}"><div class="isitem-e">${lock ? '🔒' : it.e}</div><b>${it.n}</b><div class="muted small-text">${lock ? `Unlocks at house level ${it.u}` : hiPerkM(it)}</div><div class="small-text">${lock ? '&nbsp;' : `${hhItem(it.id).hz > 1 ? hhItem(it.id).hz + ' hexes · ' : ''}${HI_LEN[it.t]} days${hiBig(it) ? ' · vote' : ''}${it.slot ? ` · ${used}/${sl[it.slot]} ${HH_SLOT_N[it.slot]}s` : ''}`}</div>${act}</div>`;
+    else if (lead) { go = can; act = `<button class="btn small ${can ? 'primary' : ''}" data-hi="start" data-id="${it.id}" ${can ? '' : 'disabled'}>${can ? 'Build' : busy >= HI_MAX_BUILDING ? 'Builders busy' : 'Pool too low'}</button>`; }
+    else act = '<span class="muted small-text">Leaders start it</span>';
+    const hz = hhItem(it.id).hz;
+    return lvCard({ pic: lvPic('h', it.id, 1, col, lock ? '🔒' : it.e), n: it.n, d: lock ? 'A new house building' : hiPerkM(it) + (hz > 1 ? ` · ${hz} hexes` : ''), cost: [it.l, it.x], can: { l: pool.l >= it.l, x: pool.e >= it.x }, time: lvDays(HI_LEN[it.t]) + (hiBig(it) ? ' · vote' : ''), count: it.slot ? `${used}/${sl[it.slot]}` : s ? '✓ Built' : '', lock: lock && `House level ${it.u}`, act,
+      attrs: go ? `data-hi="start" data-id="${it.id}" role="button" tabindex="0"` : '', cls: `${go ? 'canbuy' : ''} ${s ? 'owned' : ''}`, drag: go ? it.id : '' });
   };
-  return `<p class="muted small-text">The Architect and Warlord start projects from the pool, ${HI_MAX_BUILDING} at a time, and drop them on a hex. Month and term projects need a house vote first. Chains give their perk once every part is built. Perks need a road to the great hall.</p>
-    <div class="isshop">${HI_ITEMS.filter(x => !x.ch && !x.d).map(card).join('')}</div>
-    <div class="ftlbl">🏦 Treasury</div><div class="isshop">${HI_ITEMS.filter(x => x.d && !x.slot).map(card).join('')}</div>
-    <div class="ftlbl">🛡️ Defences · ready for sieges later · space grows with house level</div><div class="isshop">${HI_ITEMS.filter(x => x.slot).map(card).join('')}</div>
-    ${Object.entries(HI_CHAINS).map(([cid, ch]) => `<div class="ftlbl">⛓️ ${ch.n} chain · when complete: ${hiBuffText(ch.b)}</div><div class="isshop">${HI_ITEMS.filter(x => x.ch === cid).map(card).join('')}</div>`).join('')}`;
+  let cards = '';
+  if (tab === 'def') cards = (hl >= HH_WALL_LV ? [['wall', '🧱', 'Walls', 'Drag to lay. Close a ring round the great hall to keep the Friday raid out.', HH_WALL], ['gate', '🚪', 'Gates', 'Walls your side can walk through.', HH_GATE]] : []).map(([id, e, n, dd, c]) => lvCard({ pic: `<div class="lvpic"><span>${e}</span></div>`, n, d: dd, cost: [c.l, c.x], can: { x: pool.e >= c.x }, time: 'instant', count: `${hhSlotUsed(d, 'wall')}/${sl.wall} hexes`, attrs: lead ? `data-hi="tool" data-v="${id}" role="button" tabindex="0"` : '', cls: lead ? 'canbuy' : '', act: lead ? '' : '<span class="muted small-text">The Warlord lays walls</span>' })).join('') + HI_ITEMS.filter(x => x.slot).map(card).join('');
+  else if (tab === 'bank') cards = HI_ITEMS.filter(x => hiTabOf(x) === 'bank').map(card).join('');
+  else if (tab === 'war') cards = lvCard({ pic: '<div class="lvpic"><span>⚔️</span></div>', n: 'War room', d: 'Sieges: scout, declare war and lead an army', attrs: 'data-hi="panel" data-v="sgwar" role="button" tabindex="0"', cls: 'canbuy' }) + lvCard({ pic: '<div class="lvpic"><span>🎯</span></div>', n: 'Test defences', d: 'A practice siege on your own island', attrs: 'data-hi="panel" data-v="sgtest" role="button" tabindex="0"', cls: 'canbuy' }) + lvCard({ pic: '<div class="lvpic"><span>🏛️</span></div>', n: 'War Room building', d: 'Needed to call sieges, cheaper war chests', lock: 'Coming in the next update', cls: 'soon' });
+  else if (tab === 'decor') cards = lvCard({ pic: '<div class="lvpic"><span>⛰️</span></div>', n: 'Shape the land', d: 'Forest, hills, cliffs and moats, paid from the pool', attrs: lead ? 'data-sg="shape" role="button" tabindex="0"' : '', cls: lead ? 'canbuy' : '', act: lead ? '' : '<span class="muted small-text">Leaders shape the land</span>' }) + lvCard({ pic: '<div class="lvpic"><span>🏮</span></div>', n: 'House decorations', d: 'Banners, statues and lanterns', lock: 'Coming in the next update', cls: 'soon' });
+  else cards = HI_ITEMS.filter(x => hiTabOf(x) === 'proj' && !x.ch).map(card).join('') + Object.entries(HI_CHAINS).map(([cid, ch]) => `<div class="bt-sep">⛓️ ${ch.n} chain · when complete: ${hiBuffText(ch.b)}</div>${HI_ITEMS.filter(x => x.ch === cid).map(card).join('')}`).join('');
+  // dots: something a leader could start right now
+  const dots = new Set(); if (lead && busy < HI_MAX_BUILDING) for (const it of HI_ITEMS) if (hl >= it.u && canPay(it) && !hiBig(it) && (it.slot ? hhSlotUsed(d, it.slot) < sl[it.slot] : !d.b?.[it.id]) && (!it.req || hiCond(it.req))) dots.add(hiTabOf(it));
+  // suggested: the cheapest upgrade the house can afford
+  let sugg = '';
+  if (lead && busy < HI_MAX_BUILDING) {
+    const o = hiKeys(d).map(k => { const it = hiItem(k), s = d.b[k], cur = hiLvOn(s), nx = cur + 1, f = IS_UPC[nx - 1]; if (nx > HI_MAXLV || (s.up && today() < s.up.r) || hiCond(k) === 'build' || hl < hiNeedLv(it, nx) || pool.l < it.l * f || pool.e < it.x * f) return null; return { k, it, nx, c: (it.l + it.x) * f }; }).filter(Boolean).sort((a, b) => a.c - b.c)[0];
+    if (o) sugg = `<button class="bt-sugg" data-is="sel" data-id="${o.k}"><i>💡</i><span><small>Suggested</small>Upgrade ${o.it.e} <b>${esc(o.it.n)}</b> to level ${o.nx}${o.it.b ? `: ${hiBuffTextM(o.it.b, IS_LVM[o.nx - 1])}` : ''}</span><b>Open ›</b></button>`;
+  }
+  return lvTray({ title: `🏗️ ${esc(h.name || 'House')} projects · house level ${hl}`, sub: `Paid from the house pool (${hxCost(pool.l, pool.e)}) · ${HI_MAX_BUILDING - busy}/${HI_MAX_BUILDING} house builders free · perks for everyone in the house`, tabs: HI_TABS.map(([id, n]) => [id, n, dots.has(id)]), tab, cards, sugg, close: 'data-is="close"', island: 'house', hc: h.col });
 }
 function hiPopHtml(key, d, pool, lead, hl, busy) {
-  const it = hiItem(key), s = d.b[key], c = hiCond(key), lk = hhLinkedKeys(d), cur = hiLvOn(s), nx = cur + 1, upping = s.up && today() < s.up.r;
-  let acts = '';
-  if (c === 'build') acts = `<span class="muted small-text">Ready in ${isTimeLeft(s.r)}</span>`;
-  else if (upping) acts = `<span class="muted small-text">Upgrading to level ${s.up.lv}, ready in ${isTimeLeft(s.up.r)}</span>`;
+  const it = hiItem(key), s = d.b[key], c = hiCond(key), lk = hhLinkedKeys(d), cur = hiLvOn(s), nx = cur + 1, upping = s.up && today() < s.up.r, col = hxCol();
+  let acts = '', next = null;
+  if (c === 'build') acts = `<span class="muted small-text">👷 Ready in ${isTimeLeft(s.r)}</span>`;
+  else if (upping) acts = `<span class="muted small-text">👷 Upgrading to level ${s.up.lv}, ready in ${isTimeLeft(s.up.r)}</span>`;
   else {
-    if (c === 'worn' || c === 'broken') { const f = IS_REPAIR[c], ok = pool.l >= Math.round(it.l * f) && pool.e >= Math.round(it.x * f); acts += hiCanRepair() ? `<button class="btn small ${ok ? 'primary' : ''}" data-hi="repair" data-id="${key}" ${ok ? '' : 'disabled'}>🔧 Repair · ${hiCost(it, f)}</button>` : `<span class="muted small-text">Leaders can repair (${hiCost(it, f)})</span>`; }
     if (nx <= HI_MAXLV) {
-      const need = hiNeedLv(it, nx), f = IS_UPC[nx - 1], ok = pool.l >= Math.round(it.l * f) && pool.e >= Math.round(it.x * f) && busy < HI_MAX_BUILDING;
-      acts += hl < need ? `<span class="tag">🔒 House level ${need} to upgrade</span>` : lead ? `<button class="btn small ${ok ? 'primary' : ''}" data-hi="upgrade" data-id="${key}" ${ok ? '' : 'disabled'}>⬆️ Level ${nx} · ${hiCost(it, f)} · ${hiUpDays(it, nx)}d</button>` : `<span class="muted small-text">Leaders can upgrade (${hiCost(it, f)})</span>`;
-    } else acts += '<span class="tag">⭐ Max level</span>';
+      const need = hiNeedLv(it, nx), f = IS_UPC[nx - 1], l = it.l * f, x = it.x * f, ok = pool.l >= Math.round(l) && pool.e >= Math.round(x) && busy < HI_MAX_BUILDING && hl >= need;
+      next = { lv: nx, pic: lvPic('h', hiBase(key), nx, col, it.e, true), cost: lvCostChips(l, x, pool.l >= Math.round(l), pool.e >= Math.round(x)), time: lvDays(hiUpDays(it, nx)), need: hl < need ? `needs house level ${need}` : busy >= HI_MAX_BUILDING ? 'both house builders are busy' : '' };
+      acts += lead ? `<button class="btn small ${ok ? 'primary' : ''}" data-hi="upgrade" data-id="${key}" ${ok ? '' : 'disabled'}>⬆️ Upgrade to level ${nx}</button>` : '<span class="muted small-text">Leaders upgrade from the pool</span>';
+    }
+    if (c === 'worn' || c === 'broken') { const f = IS_REPAIR[c], ok = pool.l >= Math.round(it.l * f) && pool.e >= Math.round(it.x * f); acts += hiCanRepair() ? `<button class="btn small ${ok ? 'primary' : ''}" data-hi="repair" data-id="${key}" ${ok ? '' : 'disabled'}>🔧 Repair · ${hiCost(it, f)}</button>` : `<span class="muted small-text">Leaders can repair (${hiCost(it, f)})</span>`; }
   }
   if (typeof sgRepairHtml === 'function') acts = sgRepairHtml(key, d, pool) + acts; // 2.89: siege damage
   if (lead) acts += `<button class="btn small ghost" data-hi="move" data-id="${key}">✥ Move</button>`;
-  const hh = hhItem(key.split('.')[0]), off = lk && !lk.has(key) && c !== 'build';
-  const info = it.bank ? ` · earned so far: ${it.bank === 'l' ? LUMEN : EMBER} ${Math.round(+s.i || 0).toLocaleString()} · interest on up to ${hhBankCap(s).toLocaleString()}` : it.id === 'vault' ? ` · space now: ${hhVaultSpace(d).toLocaleString()}${hhVaultSpace(d) ? '' : ' (build a Treasury)'}` : it.id === 'treasury' ? ` · Vault space ${(HH_VAULT * cur).toLocaleString()}` : '';
-  return `<div class="ishud is-bc ispop"><div class="ispop-h"><span class="ise">${it.e}</span><div><b>${it.n}</b> <span class="tag">Level ${cur}</span> <span class="tag">${IS_LABEL[c]}</span>${off ? ` <span class="tag hxbad">${hh.need ? '🌊 Must touch the water' : '🛣️ Needs a road to the great hall'}</span>` : ''}
-      <div class="muted small-text">${hiPerkM(it, IS_LVM[cur - 1])}${nx <= HI_MAXLV && (it.b || it.alone) ? ` · next level: ${hiPerkM(it, IS_LVM[nx - 1])}` : ''}${info} · built by ${esc(s.by || '?')}</div></div><button class="isx" data-is="close" title="Close">✕</button></div>
-    <div class="ispop-a">${acts}</div></div>`;
+  const hh = hhItem(hiBase(key)), off = lk && !lk.has(key) && c !== 'build', N = nx <= HI_MAXLV ? nx : 0;
+  const row = (n, f) => ({ n, now: f(cur), next: N ? f(N) : '', f: +String(f(cur)).replace(/[^\d.]/g, '') / +String(f(HI_MAXLV)).replace(/[^\d.]/g, ''), fn: N ? +String(f(N)).replace(/[^\d.]/g, '') / +String(f(HI_MAXLV)).replace(/[^\d.]/g, '') : 0 });
+  const rows = it.bank ? [row('Interest on up to', v => (HH_BANK.cap * v).toLocaleString())] : it.id === 'treasury' ? [row('Vault space', v => (HH_VAULT * v).toLocaleString())]
+    : it.slot && typeof SG === 'object' ? [row('Defence strength', v => '×' + SG.lvm[Math.min(SG.lvm.length - 1, v - 1)])] : lvRows(it.b || it.alone, cur, N);
+  const info = [`<b>Level ${cur} look:</b> ${LV_LOOK[cur - 1].toLowerCase()}.`, `<b>What it does:</b> ${hiPerkM(it, IS_LVM[cur - 1])}.`, it.bank ? `Earned so far: ${it.bank === 'l' ? LUMEN : EMBER} ${Math.round(+s.i || 0).toLocaleString()}.` : '', it.id === 'vault' ? `Space now: ${hhVaultSpace(d).toLocaleString()}${hhVaultSpace(d) ? '' : ' (build a Treasury)'}.` : '', `Built by ${esc(s.by || '?')}. House buildings go up to level ${HI_MAXLV}.`].filter(Boolean).map(t => `<p>${t}</p>`).join('');
+  return lvPop({ e: it.e, pic: lvPic('h', hiBase(key), cur, col, it.e), n: esc(it.n), lv: cur, max: HI_MAXLV, close: 'data-is="close"', tags: `<span class="tag">${IS_LABEL[c]}</span>${off ? ` <span class="tag hxbad">${hh.need ? '🌊 Must touch the water' : '🛣️ Needs a road to the great hall'}</span>` : ''}`, rows, nx: next, acts, info });
 }
 function hiPoolHtml(pool) {
   const mine = hiMine(), w = cdWallet();
