@@ -4,7 +4,7 @@
    - the KayKit Adventurers (CC0): Knight = Swordsman, Rogue (hooded) = Archer, Barbarian = Brute, Mage = Healer,
      on one shared rig ("K"), each body one skinned mesh, with their weapons, hats and capes on the bones;
    - Quaternius Ultimate Monsters (CC0): Mushnub = Scamp, Spiky Blob = Boomcap; 2.137: Yeti = Stoneback, Dino = Charger,
-     Wizard blob = Lumen Mage.
+     Wizard blob = Lumen Mage; 2.138 (troop stage T4): Armabee = Armabee, Dragon = Ember Drake (the flyers).
    Each type looks different at each troop level (bigger weapons, a shield, a helmet or hat, a cape, then gold at
    level 5). A troop is a clone of a ready-made template for its type and level, so every troop of a type shares
    the same meshes and materials (only the bones are its own). tmMake() returns the same shape as heroMake()
@@ -15,7 +15,7 @@
 const TM_CREDITS = [
   'Your character, villagers and hair: Quaternius (quaternius.com), Universal Animation Library, Ultimate Modular Men and Women, Modular Character Outfits, CC0.',
   'Swordsmen, archers, brutes and healers: KayKit Adventurers by Kay Lousberg (kaylousberg.com), CC0.',
-  'Scamps, Boomcaps, Stonebacks, Chargers and Lumen Mages: Quaternius Ultimate Monsters (quaternius.com), CC0.',
+  'Scamps, Boomcaps, Stonebacks, Chargers, Lumen Mages, Armabees and Ember Drakes: Quaternius Ultimate Monsters (quaternius.com), CC0.',
   'Island buildings and tiles: KayKit Medieval Hexagon by Kay Lousberg, CC0.',
 ];
 const TM = { gltf: null, loading: null, fail: false, tpl: {}, mats: {}, ht: {} };
@@ -32,6 +32,9 @@ const TM_LOOK = {
   // map: their own clip names, where they differ from the blobs' (TM_MON)
   stone: { rig: 'M_stone', ht: 1.6, col: { Main: '#6f747c', Secondary: '#b3ad9f' }, map: { Hit_A: 'HitReact', Hit_B: 'HitReact', Cheer: 'Yes' }, lv: [['rocks'], ['rocks', 'moss'], ['rocks2', 'moss', 'band'], ['rocks2', 'moss', 'band', 'spikes'], ['rocks2', 'moss', 'band', 'spikes', 'crown']] },
   charger: { rig: 'M_charger', ht: 1.15, map: { Hit_A: 'HitReact', Hit_B: 'HitReact', Running_A: 'Run', Running_B: 'Run', Cheer: 'Yes' }, lv: [[], ['saddle'], ['saddle', 'horn'], ['saddle', 'horn', 'plate'], ['saddle', 'horn', 'plate', 'crown']] },
+  // 2.138 (troop stage T4): the flyers. They have no walk or plain idle, only flying clips
+  bee: { rig: 'M_bee', ht: .95, col: { Main: '#3b3f48', Secondary: '#ffc531', Wings: '#d0ebff' }, map: { Idle: 'Flying_Idle', Walking_A: 'Fast_Flying', Walking_C: 'Fast_Flying', Running_A: 'Fast_Flying', Running_B: 'Fast_Flying', Hit_A: 'HitReact', Hit_B: 'HitReact', Cheer: 'Yes', Spellcast_Raise: 'Yes', Jump_Idle: 'Fast_Flying' }, lv: [[], ['stripe'], ['stripe', 'sting'], ['stripe', 'sting', 'plate'], ['stripe', 'sting', 'plate', 'crown']] },
+  drake: { rig: 'M_drake', ht: 1.7, col: { Main: '#e8590c', Secondary: '#7a1f0b', Horn: '#ffe8cc' }, map: { Idle: 'Flying_Idle', Walking_A: 'Fast_Flying', Walking_C: 'Fast_Flying', Running_A: 'Fast_Flying', Running_B: 'Fast_Flying', Hit_A: 'HitReact', Hit_B: 'HitReact', Cheer: 'Yes', Spellcast_Raise: 'Yes', Jump_Idle: 'Fast_Flying' }, lv: [['ember'], ['ember', 'collar'], ['ember2', 'collar', 'spines'], ['ember2', 'collar', 'spines', 'saddle'], ['ember2', 'collar', 'spines', 'saddle', 'crown']] },
   lmage: { rig: 'M_lmage', ht: .9, col: { Main: '#3b5bdb', Secondary: '#ffd43b' }, lv: [['orb'], ['orb', 'halo'], ['orb2', 'halo'], ['orb2', 'halo', 'stars'], ['orb2', 'halo', 'stars', 'crown']] },
 };
 // what each type plays: the siege view asks with the old (KayKit) names; the monsters have their own clips
@@ -44,6 +47,8 @@ function tmSwing(t, lv, sw, id) {
   if (t === 'healer') return 'Spellcast_Shoot';
   if (t === 'scamp' || t === 'boom' || t === 'lmage') return 'Bite_Front';
   if (t === 'stone' || t === 'charger') return 'Punch';
+  if (t === 'bee') return 'Punch';
+  if (t === 'drake') return 'Headbutt';
   return 'Idle';
 }
 
@@ -98,6 +103,17 @@ function tmBits(g, t, parts, L5, h) {
       if (p === 'horn') for (const x of [-.1, .1]) add(new THREE.ConeGeometry(.04, .1, 6), gold, x, .97, .12);
       if (p === 'plate') { for (const x of [-.2, .2]) { const pl = add(new THREE.BoxGeometry(.05, .2, .28), '#adb5bd', x, .5, -.05); pl.rotation.z = x > 0 ? -.25 : .25; } }
       if (p === 'crown') tmCrown(add, 0, 1.04, 0, .1);
+    } else if (t === 'bee') { // 2.138: gold stripes, a gold sting, armour plates
+      if (p === 'stripe') for (const y of [.36, .5]) { const r = add(new THREE.TorusGeometry(.2, .025, 5, 18), '#ffd43b', 0, y, -.12); r.rotation.x = Math.PI / 2; }
+      if (p === 'sting') { const c = add(new THREE.ConeGeometry(.05, .2, 6), gold, 0, .3, -.38); c.rotation.x = -Math.PI / 2 - .4; }
+      if (p === 'plate') { const b = add(new THREE.SphereGeometry(.17, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#adb5bd', 0, .62, -.02); b.scale.set(1, .5, 1.2); }
+      if (p === 'crown') tmCrown(add, 0, 1.02, .05, .09);
+    } else if (t === 'drake') { // ember glow in its chest, a gold collar, back spines, then a war saddle
+      if (p === 'ember' || p === 'ember2') { const o = add(new THREE.IcosahedronGeometry(p === 'ember2' ? .12 : .08, 1), '#ff922b', 0, .45, .42, true); o.userData.spark = 1; }
+      if (p === 'collar') { const r = add(new THREE.TorusGeometry(.16, .035, 6, 18), '#c08a2f', 0, .66, .32); r.rotation.x = Math.PI / 2 - .5; }
+      if (p === 'spines') for (let i = 0; i < 4; i++) { const c = add(new THREE.ConeGeometry(.045, .16, 4), '#ffe8cc', 0, .7 - i * .04, .1 - i * .16); c.rotation.x = -.4; }
+      if (p === 'saddle') { add(new THREE.BoxGeometry(.3, .07, .3), '#7a4a26', 0, .64, -.05); add(new THREE.BoxGeometry(.33, .03, .33), gold, 0, .61, -.05); }
+      if (p === 'crown') tmCrown(add, 0, .86, .12, .1);
     } else if (t === 'lmage') { // a floating Lumen orb, then a halo, then little stars
       if (p === 'orb' || p === 'orb2') { const o = add(new THREE.IcosahedronGeometry(p === 'orb2' ? .1 : .075, 1), '#7fdcff', .32, .75, .12, true); o.userData.bob = 1; }
       if (p === 'halo') { const r = add(new THREE.TorusGeometry(.2, .02, 4, 20), '#ffe066', 0, 1.12, 0, true); r.rotation.x = Math.PI / 2; }
@@ -165,7 +181,7 @@ function tmMake(t, lv = 1, k = 1) {
   const outline = !lowQ && L.rig === 'K' && typeof heroOutline === 'function' ? heroOutline(rig) : null; // the ink line on the body, like your hero
   const sparks = [], bobs = []; root.traverse(m => { if (m.userData?.spark) sparks.push(m); if (m.userData?.bob) bobs.push([m, m.position.y]); });
   const mixer = new THREE.AnimationMixer(rig), acts = {};
-  const clip = n => { const nm = L.rig === 'K' ? n : L.map?.[n] || TM_MON[n] || n; return G.animations.find(a => a.name === pre + nm) || G.animations.find(a => a.name === pre + 'Idle'); };
+  const clip = n => { const nm = L.rig === 'K' ? n : L.map?.[n] || TM_MON[n] || n; return G.animations.find(a => a.name === pre + nm) || G.animations.find(a => a.name === pre + (L.map?.Idle || 'Idle')); };
   const H = { root, rig, mixer, tm: true, t, lv, cur: '', act: null, outline,
     play(name, { fade = .15, loop = true, speed = 1, restart = false } = {}) {
       const c = clip(name); if (!c) return null;

@@ -201,11 +201,13 @@ function i2PenTroops(g, n, from = 0, anim) {
     else I2M.figure(w, C?.col || '#4dabf7', 0, 0, t === 'brute' ? 1.5 : 1.15);
     if ((!H || !H.tm) && !I2_HERO_WAIT && window.THREE?.GLTFLoader && typeof tmLoad === 'function' && !TM.fail) { I2_HERO_WAIT = true; Promise.all([tmLoad(), typeof heroLoad === 'function' ? heroLoad() : null]).then(([x]) => { if (typeof HX3 === 'object') { HX3.sig = ''; if (view === 'islands') render(); } }).catch(() => { }); }
     const ph = i * 1.7, r = .28 + (i % 3) * .12, sp = .35 + (i % 2) * .15; let last = 0;
-    w.position.set(Math.cos(ph) * r, .08, Math.sin(ph) * r);
+    const fly = C?.air ? .35 + (i % 2) * .1 : 0; // 2.138: flyers hover over the pen
+    w.position.set(Math.cos(ph) * r, .08 + fly, Math.sin(ph) * r);
     A.push({ fn: tm => {
       const dt = last ? Math.min(.1, tm - last) : 0; last = tm;
       const cyc = (tm * .25 + ph) % 4, walk = cyc < 2.6, a = ph + (walk ? tm * sp : 0);
       if (walk) { w.position.x = Math.cos(a) * r; w.position.z = Math.sin(a) * r; w.rotation.y = -a; }
+      if (fly) w.position.y = .08 + fly + Math.sin(tm * 2 + ph) * .05;
       if (H) { H.play(walk ? 'Walking_A' : 'Idle', { loop: true }); H.update(dt); }
     } });
   }

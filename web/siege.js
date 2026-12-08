@@ -42,9 +42,10 @@ const SG = {
   hp: { wall: 300, gate: 220, tower: 520, guard: 380, bld: 420, big: 900, hall: 1400 },
   archer: { r: 3.2, cd: .9, dmg: 13 }, mage: { r: 2.6, cd: 2.4, dmg: 32, splash: 1, min: 1.4 }, // 2.137: min = the mage tower's blind spot (army runs)
   lance: { r: 3, dps: 9, ramp: 4, max: 4 }, // 2.137 Sunlance: a beam, ×1 to ×4 over 4 seconds on one target
+  sky: { r: 4.2, cd: 1.6, dmg: 28 }, // 2.138 Skybolt: heavy bolts at flyers only, long range
   hiR: .8, hiRMax: 1.6, // extra tower range per step of height
-  trap: { spike: { dmg: 55 }, snare: { root: 3 }, rune: { sil: 8 }, gust: { n: [1, 2, 2, 3, 3], sz: 2, dmg: 12, fly: 1.2 } }, // 2.137 Gust trap: how many it throws by level, troops up to sz space
-  guardU: { hp: 240, dps: 11, sp: 1.3, see: 2.4, seeForest: 1.3, ambush: 1.6 },
+  trap: { spike: { dmg: 55 }, snare: { root: 3 }, rune: { sil: 8 }, gust: { n: [1, 2, 2, 3, 3], sz: 2, dmg: 12, fly: 1.2 }, sky: { dmg: 60, hold: 2.5 } }, // 2.138 Sky snare: hurts the first flyer over it and holds it // 2.137 Gust trap: how many it throws by level, troops up to sz space
+  guardU: { hp: 240, dps: 11, sp: 1.3, see: 2.4, seeForest: 1.3, ambush: 1.6, air: .5 }, // 2.138 air: guards hit flyers for half
   lvm: [1, 1.3, 1.65, 1.9, 2.15], // 2.132: defences go to level 5
   move: { road: .75, path: .75, grass: 1, sand: 1.1, forest: 1.8, hill: 1.9, up: .6 },
   // rewards when sieges are real (stage 2) are in the plan; tests give nothing
@@ -296,7 +297,8 @@ function sgReach(st, from) { // can you walk from here to the hall?
 // run a whole siege: returns { stars, pct, t, frames, ev, sum }. ch = { side, prio, when }
 function sgRun(d, ch, A, seed = 'test') {
   if (ch?.army && typeof sgArmyRun === 'function') return sgArmyRun(d, ch, A, seed, ''); // 2.122: an army siege
-  const Wd = sgWorld(d), { st, S, own, traps } = Wd, rnd = sgRnd(seed + '|' + JSON.stringify(ch)), T = new Map();
+  const Wd = sgWorld(d), { st, S, own } = Wd, rnd = sgRnd(seed + '|' + JSON.stringify(ch)), T = new Map();
+  const traps = Object.fromEntries(Object.entries(Wd.traps).filter(([, t]) => t.kind !== 'skysnare')); // 2.138: Sky snares only catch flyers
   const terr = k => { if (!T.has(k)) T.set(k, sgTerr(k, st)); return T.get(k); };
   const H = k => hxHt(k, st), pos = k => hxPos(...hxQR(k)), dist = (x1, z1, x2, z2) => Math.hypot(x1 - x2, z1 - z2) / 2; // in hexes
   const start = sgSpawn(st, ch.side || 0), [sx, sz] = pos(start);
@@ -396,7 +398,7 @@ function sgRun(d, ch, A, seed = 'test') {
     }
     // towers shoot when you're in range (higher ground reaches further); smoke hides you
     for (const s of S) {
-      if (s.kind !== 'tower' || s.hp <= 0) continue;
+      if (s.kind !== 'tower' || s.hp <= 0 || s.base === 'skybolt') continue; // 2.138: Skybolts only shoot flyers
       const C = s.base === 'magetw' ? SG.mage : SG.archer, r = C.r + Math.min(SG.hiRMax, (s.h || 0) * SG.hiR);
       towerCd[s.i] = (towerCd[s.i] || 0) - dt;
       if (towerCd[s.i] > 0 || F.smoke > 0 || dist(F.x, F.z, s.x, s.z) > r) continue;
@@ -573,10 +575,13 @@ function sgReplayEv(e, R, x, y, z) {
   const log = t => { R.log = [t, ...(R.log || [])].slice(0, 4); };
   const st = hhSaved();
   if (e.kind === 'shot' && s) {
-    const m = e.tb === 'magetw' ? M(new THREE.IcosahedronGeometry(.18, 1), '#b197fc', true) : M(new THREE.CylinderGeometry(.03, .03, .5, 4), '#5c3d24');
+    const sky = e.tb === 'skybolt', m = e.tb === 'magetw' ? M(new THREE.IcosahedronGeometry(.18, 1), '#b197fc', true) : sky ? M(new THREE.CylinderGeometry(.06, .06, .9, 5), '#74c0fc', true) : M(new THREE.CylinderGeometry(.03, .03, .5, 4), '#5c3d24');
     if (e.tb !== 'magetw') m.rotation.x = Math.PI / 2;
-    const h0 = hxHt(s.k, st) + 2.2; SGR.fx.push({ m, t0: performance.now(), dur: 380, from: [s.x, h0, s.z], to: [e.x, y + .8, e.z], arc: .6 });
-    if (typeof sfx === 'function') sfx(e.tb === 'magetw' ? 'cast' : 'swing', { gap: 120 });
+    // 2.138: a Skybolt's bolt goes up at a flyer (its height from the frames)
+    let ty = y + .8; if (sky || e.u != null) { const f = R.res.frames?.[Math.max(0, Math.round(e.t / SG.dt))], uu = f?.[8]?.find(x => x[0] === e.u); if (uu) ty = uu[3] + .6; }
+    const h0 = hxHt(s.k, st) + (sky ? 2.6 : 2.2); SGR.fx.push({ m, t0: performance.now(), dur: sky ? 260 : 380, from: [s.x, h0, s.z], to: [e.x, ty, e.z], arc: sky ? 0 : .6 });
+    if (sky) m.lookAt(e.x, ty, e.z);
+    if (typeof sfx === 'function') sfx(e.tb === 'magetw' ? 'cast' : sky ? 'hithard' : 'swing', { gap: 120 });
   } else if (e.kind === 'break' && s) {
     log(`💥 ${s.e} ${s.n} broken`);
     for (const k of s.hexes) for (const o of SGR.byHex[k] || []) { if (o.visible) { o.visible = false; (SGR.hid[k] = SGR.hid[k] || []).push(o); } }
@@ -584,7 +589,7 @@ function sgReplayEv(e, R, x, y, z) {
     const pf = M(new THREE.IcosahedronGeometry(.9, 1), '#d8c8a8'); pf.position.set(s.x, 1, s.z); SGR.fx.push({ m: pf, t0: performance.now(), dur: 700, grow: 1.6 });
     if (typeof sfx === 'function') sfx(s.kind === 'hall' ? 'slam' : 'hithard');
   } else if (e.kind === 'trap') {
-    log(`🪤 ${e.n} sprung!`); const [tx, tz] = hxPos(...hxQR(e.k)), r = M(new THREE.RingGeometry(.4, 1.2, 6), e.tk === 'rune' ? '#9775fa' : e.tk === 'gust' ? '#a5d8ff' : '#ff6b6b', true); r.rotation.x = -Math.PI / 2; r.position.set(tx, hxHt(e.k, st) + .1, tz); SGR.fx.push({ m: r, t0: performance.now(), dur: 900, grow: 1.2 });
+    log(`🪤 ${e.n} sprung!`); const [tx, tz] = hxPos(...hxQR(e.k)), r = M(new THREE.RingGeometry(.4, 1.2, 6), e.tk === 'rune' ? '#9775fa' : e.tk === 'gust' ? '#a5d8ff' : e.tk === 'skysnare' ? '#66d9e8' : '#ff6b6b', true); r.rotation.x = -Math.PI / 2; r.position.set(tx, hxHt(e.k, st) + (e.tk === 'skysnare' ? (typeof SGA === 'object' ? SGA.alt : 1.7) : .1), tz); SGR.fx.push({ m: r, t0: performance.now(), dur: 900, grow: 1.2 });
     if (typeof sfx === 'function') sfx('hurt');
   } else if (e.kind === 'spot') { log(`🔎 Spotted and disarmed a ${e.n.toLowerCase()}`); const [tx, tz] = hxPos(...hxQR(e.k)), r = M(new THREE.RingGeometry(.5, .8, 6), '#69db7c', true); r.rotation.x = -Math.PI / 2; r.position.set(tx, hxHt(e.k, st) + .1, tz); SGR.fx.push({ m: r, t0: performance.now(), dur: 900, grow: .8 }); }
   else if (e.kind === 'guard') { log(e.forest ? '🌲 A guard leapt out of the forest!' : '🛡️ A guard steps out'); if (typeof sfx === 'function') sfx('clank'); }

@@ -31,14 +31,17 @@ const HI_ITEMS = [
   { id: 'ebank', u: 3, n: 'Ember Bank', e: '🏦', l: 200, x: 600, t: 'week', bank: 'e', d: 'Earns the house 1% a day on up to 500 × its level of House Ember' },
   { id: 'vault', u: 4, n: 'Vault', e: '🔐', l: 500, x: 500, t: 'week', d: 'A safe store for when sieges arrive: space 2,000 × the Treasury\'s level' },
   { id: 'treasury', u: 5, n: 'Treasury', e: '💰', l: 800, x: 400, t: 'week', d: 'Gives the Vault its space, and will guard the pool from siege loot' },
-  { id: 'archer', u: 3, n: 'Archer tower', e: '🏹', l: 150, x: 400, t: 'week', slot: 'tower', d: 'Fast single shots at attackers, when sieges arrive' },
-  { id: 'magetw', u: 4, n: 'Mage tower', e: '🔮', l: 400, x: 150, t: 'week', slot: 'tower', d: 'Slow splash spells at attackers, when sieges arrive' },
+  { id: 'archer', u: 3, n: 'Archer tower', e: '🏹', l: 150, x: 400, t: 'week', slot: 'tower', d: 'Fast single shots at attackers, on the ground and in the air' },
+  { id: 'magetw', u: 4, n: 'Mage tower', e: '🔮', l: 400, x: 150, t: 'week', slot: 'tower', d: 'Slow splash spells at attackers on the ground (not flyers)' },
   { id: 'spike', u: 4, n: 'Spike pit', e: '📌', l: 150, x: 150, t: 'week', slot: 'trap', d: 'A hidden trap that hurts attackers, when sieges arrive' },
   { id: 'snare', u: 4, n: 'Snare', e: '🪢', l: 150, x: 150, t: 'week', slot: 'trap', d: 'A hidden trap that roots attackers, when sieges arrive' },
   { id: 'rune', u: 4, n: 'Rune trap', e: '🔯', l: 150, x: 150, t: 'week', slot: 'trap', d: 'A hidden trap that silences spells, when sieges arrive' },
   // 2.137 (troop stage T3)
   { id: 'sunlance', u: 6, n: 'Sunlance', e: '🎯', l: 500, x: 500, t: 'week', slot: 'tower', d: 'Holds a beam on one attacker that gets 4× stronger over 4 seconds. Melts big troops' },
   { id: 'gust', u: 4, n: 'Gust trap', e: '🌀', l: 150, x: 150, t: 'week', slot: 'trap', d: 'A hidden trap that throws 1 to 3 small troops (by its level) back to the coast' },
+  // 2.138 (troop stage T4): the air defences
+  { id: 'skybolt', u: 5, n: 'Skybolt', e: '🪁', l: 450, x: 450, t: 'week', slot: 'tower', d: 'A long-range bolt thrower that only shoots flyers, and hits them hard' },
+  { id: 'skysnare', u: 5, n: 'Sky snare', e: '☁️', l: 200, x: 200, t: 'week', slot: 'trap', d: 'A hidden net that springs on the first flyer to pass over it, hurts it and holds it in the air' },
   { id: 'guard', u: 5, n: 'Guard post', e: '🛡️', l: 200, x: 200, t: 'week', slot: 'guard', d: 'Holds a housemate standing guard, when sieges arrive' },
 ];
 const HI_CHAINS = { harbour: { n: 'Harbour', b: { wk: .08, cr: .03 } }, temple: { n: 'Sun Temple', b: { hp: 40, sp: .08, mv: .08, at: 1 } } };
