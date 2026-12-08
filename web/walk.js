@@ -28,7 +28,10 @@ const WK_C = {
 };
 const WK = { on: false, H: null, sig: '', x: 0, z: 2.6, y: 0, vx: 0, vz: 0, vy: 0, face: Math.PI, cy: 0, cp: .3, cd: 3, cdNow: 3, ct: null, keys: {}, raf: 0, t: 0,
   ground: true, air: 0, jumpBuf: 0, stam: 100, tired: false, rest: 0, roll: 0, rollDir: [0, 0], swim: false, land: 0, near: null, cool: 0, stepPh: 0, ripple: null };
-const wkOk = () => (ui.isTab || 'personal') === 'personal' && !ui.hxVisit && !ui.hxP;
+// 2.119: a playable siege (siege3.js) walks you round a house island instead
+const wkSiege = () => typeof SGP !== 'undefined' && !!SGP && !!SGP.on;
+const wkOk = () => (wkSiege() ? ui.isTab === 'house' : (ui.isTab || 'personal') === 'personal' && !ui.hxVisit) && !ui.hxP;
+const wkSt = () => wkSiege() ? SGP.st : hxState();
 const wkTyping = t => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
 // ---------- on and off ----------
@@ -50,6 +53,7 @@ function wkToggle(on = !WK.on) {
     if (document.pointerLockElement) document.exitPointerLock();
     if (WK.H) IS3.scene.remove(WK.H.root);
     if (WK.ripple) IS3.scene.remove(WK.ripple);
+    if (wkSiege() && typeof sgpEnd === 'function') setTimeout(() => sgpEnd('left'), 0); // left the siege some other way
     if (WK.cam) { IS3.cam.fov = WK.cam.fov; IS3.cam.near = WK.cam.near; IS3.cam.updateProjectionMatrix(); }
     WK.keys = {};
     document.getElementById('wkhud')?.remove(); render(); is3draw();
@@ -73,7 +77,11 @@ function wkCell(k) {
   const m = WK.cells || (WK.cells = new Map()); let c = m.get(k); if (!c) { c = wkCell0(k); m.set(k, c); } return c;
 }
 function wkCell0(k) {
-  const st = hxState(), a = hxAt(k, st), h = typeof hxHt === 'function' ? hxHt(k, st) : 0;
+  const st = wkSt(), a = hxAt(k, st), h = typeof hxHt === 'function' ? hxHt(k, st) : 0;
+  if (wkSiege()) { // 2.119: in a siege, broken walls and buildings let you through, and water stops you (as in the sim)
+    if (SGP.gone.has(k)) return { k, a: { kind: 'grass' }, h };
+    if (['water', 'pond', 'river'].includes(a.kind) || (a.kind === 'deco' && st.tf?.[k]?.t === 'water')) return { k, a, solid: true, h: -.6 };
+  }
   switch (a.kind) {
     case 'off': return { k, a, solid: true, h: 0 };
     case 'mount': return { k, a, solid: true, h: h + 1.5 };
@@ -168,6 +176,7 @@ function wkHexOut(x, z, cx, cz, r) {
 // you start on the road just outside the hall, or the nearest open ground to it
 function wkSpawn() {
   const [hx, hz] = hxPos(0, 0);
+  if (wkSiege()) { [WK.x, WK.z] = SGP.spawn; WK.face = Math.atan2(hx - WK.x, hz - WK.z); WK.cy = WK.face + Math.PI; WK.cp = .32; return; } // ashore on the side you picked, facing the hall
   for (let r = 1.6; r < 14; r += .4) for (let i = 0; i < 24; i++) {
     const a = Math.PI / 2 - i / 24 * Math.PI * 2 * (i % 2 ? -1 : 1) / 2, x = hx + Math.cos(a) * r, z = hz + Math.sin(a) * r;
     const c = wkCell(hxFromXZ(x, z)); if (c.solid || c.water || c.r) continue;
@@ -186,6 +195,8 @@ function wkLoop() {
     const dt = Math.min(.05, (now - WK.t) / 1000); WK.t = now;
     if (!IS3.canvas?.isConnected) { WK.raf = requestAnimationFrame(tick); return; }
     wkStep(now, dt);
+    if (wkSiege() && typeof sgpFrame === 'function') sgpFrame(dt);
+    if (!WK.on) return;
     wkAnim(now / 1000, dt);
     is3render(); // 2.103: drawn straight away, so what you see is never a frame behind your keys
     WK.raf = requestAnimationFrame(tick);
@@ -209,6 +220,7 @@ function wkStep(now, dt) {
   // speed: accelerate toward what you're pressing, slower to turn in the air
   let top = WK.swim ? (wantSprint ? C.swimFast : C.swim) : wantSprint ? C.sprint : C.jog;
   if (WK.ground && !WK.swim && wkCell(hxFromXZ(WK.x, WK.z)).hill) top *= C.hillSpeed; // 2.115: hills are slow to climb
+  if (wkSiege()) top *= SGP.dead || SGP.root > 0 ? 0 : sgpAtk() ? .35 : 1; // 2.119: swinging slows you, a snare holds you
   let tx = mx * top, tz = mz * top;
   if (WK.rollBuf > 0) { WK.rollBuf -= dt; if (WK.roll <= 0 && WK.ground) wkRoll(); } // a roll pressed just before you could
   if (WK.roll > 0) {
@@ -223,7 +235,7 @@ function wkStep(now, dt) {
   // move, then slide out of anything solid
   const p = wkCollide(WK.x + WK.vx * dt, WK.z + WK.vz * dt, WK.y);
   WK.x = p.x; WK.z = p.z;
-  if (p.hit?.door && moving && now > WK.cool) wkDoor(p.hit.door);
+  if (p.hit?.door && moving && now > WK.cool && !wkSiege()) wkDoor(p.hit.door);
   // up and down: jumping, falling, landing, swimming
   const g = wkGround(WK.x, WK.z);
   WK.jumpBuf = Math.max(0, WK.jumpBuf - dt);
@@ -249,7 +261,7 @@ function wkStep(now, dt) {
   WK.land = Math.max(0, WK.land - dt);
   // the building you're next to gets a hint
   let near = null;
-  for (const f of HX_FREE) { if (!f.at) continue; const [bx, bz] = hxPos(...hxQR(f.at)); if (Math.hypot(bx - WK.x, bz - WK.z) < 2.3) near = f; }
+  if (!wkSiege()) for (const f of HX_FREE) { if (!f.at) continue; const [bx, bz] = hxPos(...hxQR(f.at)); if (Math.hypot(bx - WK.x, bz - WK.z) < 2.3) near = f; }
   if (near !== WK.near) { WK.near = near; wkHud(); }
   wkStamBar();
 }
@@ -308,6 +320,7 @@ function wkAnim(t, dt) {
   H.root.position.set(WK.x, WK.y, WK.z); H.root.rotation.set(WK.swim && WK.sp > .3 ? .3 : 0, WK.face, 0, 'YXZ');
   const sp = WK.sp || 0, C = WK_C;
   if (WK.roll > 0) { /* the roll plays out */ }
+  else if (wkSiege() && SGP.pose) H.play(SGP.pose, { loop: SGP.pose !== 'Death_A', fade: .1, speed: SGP.pose === 'Death_A' ? 1 : 1.25 }); // 2.119: swinging, held by a snare, fallen
   else if (WK.swim) { if (sp > .3) H.play('Running_B', { speed: .55 + sp * .15 }); else H.play('Idle', { speed: .7 }); }
   else if (!WK.ground && WK.air > .08) { if (H.cur !== 'Jump_Start' && H.cur !== 'Jump_Idle') H.play(WK.vy > 0 ? 'Jump_Start' : 'Jump_Idle', { loop: WK.vy <= 0, fade: .1, speed: WK.vy > 0 ? 1.5 : 1, from: WK.vy > 0 ? .3 : 0 }); else if (H.cur === 'Jump_Start' && (H.done() || WK.vy < -1)) H.play('Jump_Idle', { fade: .2 }); }
   else if (WK.land > 0 && sp < 1) H.play('Jump_Land', { loop: false, fade: .08, speed: 1.6, from: .15 });
@@ -322,7 +335,7 @@ function wkAnim(t, dt) {
 function wkStepSound(sp) {
   if (typeof sfx !== 'function') return;
   const c = wkCell(hxFromXZ(WK.x, WK.z));
-  const tf = hxState().tf?.[c.k]; // 2.82: boardwalks and footbridges sound like wood, stone paths like stone
+  const tf = wkSt().tf?.[c.k]; // 2.82: boardwalks and footbridges sound like wood, stone paths like stone
   sfx('step', { surf: c.bridge || tf?.ps === 'board' || tf?.d === 'bridge' ? 'wood' : c.road || tf?.ps === 'stone' ? 'stone' : 'grass', vol: sp > 3.5 ? 1 : .7 });
 }
 
@@ -332,6 +345,7 @@ function wkHud() {
   if (!WK.on) { h?.remove(); return; }
   if (!h) { h = document.createElement('div'); h.id = 'wkhud'; document.body.appendChild(h); }
   const n = WK.near;
+  if (wkSiege()) { h.innerHTML = `<div class="wk-stam" hidden><i></i></div><div class="wk-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span>Hold <kbd>Click</kbd>/<kbd>F</kbd> attack</span><span>${rollKbd()} roll, dodges shots</span><span><kbd>1</kbd> ${esc(SGP.skN || 'class skill')}</span><span>${document.pointerLockElement ? '<kbd>Esc</kbd> free the mouse' : 'Click to steer with the mouse'}</span></div>`; WK.bar = h.querySelector('.wk-stam'); return; }
   h.innerHTML = `${n ? `<div class="wk-near">${n.e} <b>${esc(n.n)}</b><span>Walk in to open ${esc(n.d.toLowerCase())}</span></div>` : ''}
     <div class="wk-stam" hidden><i></i></div>
     <div class="wk-keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Shift</kbd> sprint</span><span><kbd>Space</kbd> jump</span><span>${rollKbd()} roll</span><span>${document.pointerLockElement ? '<kbd>Esc</kbd> free the mouse' : 'Click to steer with the mouse'}</span><button type="button" class="btn small" data-wk="off"><kbd>V</kbd> Builder view</button></div>`;
@@ -380,6 +394,11 @@ addEventListener('keydown', e => {
   if (e.metaKey || e.altKey || wkTyping(e.target) || (typeof SO !== 'undefined' && SO)) return;
   const k = e.key.toLowerCase();
   if (e.ctrlKey && k !== 'control') return;
+  if (wkSiege() && view === 'islands') { // 2.119: siege keys: F attacks (held), 1 fires the class skill; V and Esc don't leave
+    if (k === 'f') { SGP.atkKey = true; e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (k === '1') { if (!e.repeat) SGP.skillReq = true; e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (k === 'v' || (k === 'escape' && !document.pointerLockElement)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  }
   if (WK_ENABLED && k === 'v' && !e.repeat && (view === 'islands' || WK.on) && !document.querySelector('dialog[open]')) {
     e.preventDefault(); e.stopImmediatePropagation(); wkToggle(); return;
   }
@@ -388,13 +407,14 @@ addEventListener('keydown', e => {
   else if (k === ' ') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) wkJump(); }
   else if (k === 'escape' && !document.pointerLockElement && !ui.isPanel) { e.preventDefault(); e.stopImmediatePropagation(); wkToggle(false); }
 }, true);
-addEventListener('keyup', e => { WK.keys[e.key.toLowerCase()] = false; if (e.key === 'Shift') WK.keys.shift = false; }, true);
-addEventListener('blur', () => { WK.keys = {}; });
+addEventListener('keyup', e => { WK.keys[e.key.toLowerCase()] = false; if (e.key === 'Shift') WK.keys.shift = false; if (wkSiege() && e.key.toLowerCase() === 'f') SGP.atkKey = false; }, true);
+addEventListener('blur', () => { WK.keys = {}; if (wkSiege()) SGP.atkKey = SGP.atkMouse = false; });
 // the mouse turns the camera: locked after a click, or by dragging
 addEventListener('pointerdown', e => {
   if (!WK.on || view !== 'islands' || !e.target.classList?.contains('g3canvas')) return;
   e.stopImmediatePropagation(); e.preventDefault();
   if (e.button !== 0) return; // 2.83: right click is free; 2.103: side buttons roll
+  if (wkSiege()) SGP.atkMouse = true; // 2.119: hold to keep swinging
   if (!document.pointerLockElement && IS3.canvas.requestPointerLock) { try { const p = IS3.canvas.requestPointerLock(); if (p?.catch) p.catch(() => { }); } catch (er) { } }
   WK.drag = [e.clientX, e.clientY];
 }, true);
@@ -408,7 +428,7 @@ addEventListener('pointermove', e => {
   e.stopImmediatePropagation();
   WK.cy -= dx * .0042; WK.cp = Math.max(-.2, Math.min(1.15, WK.cp + dy * .0035));
 }, true);
-addEventListener('pointerup', e => { if (WK.on && WK.drag) { WK.drag = null; if (view === 'islands') e.stopImmediatePropagation(); } }, true);
+addEventListener('pointerup', e => { if (wkSiege() && e.button === 0) SGP.atkMouse = false; if (WK.on && WK.drag) { WK.drag = null; if (view === 'islands') e.stopImmediatePropagation(); } }, true);
 addEventListener('wheel', e => { if (!WK.on || view !== 'islands' || !e.target.classList?.contains('g3canvas')) return; e.stopImmediatePropagation(); e.preventDefault(); WK.cd = Math.max(1.2, Math.min(6, WK.cd * (e.deltaY > 0 ? 1.1 : .9))); }, { capture: true, passive: false });
 document.addEventListener('pointerlockchange', () => wkHud());
 addEventListener('resize', () => { if (WK.on) setTimeout(wkResize, 50); });

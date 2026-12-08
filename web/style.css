@@ -4689,3 +4689,9 @@ dialog#mwImp { width: min(820px, 96vw); max-height: 90vh; overflow: auto; }
 .mwimp-bg b { width: 24px; }
 .mwimp-bg input { width: 48px; padding: 3px 4px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg, #fff); color: inherit; }
 .mwimp-bg small { color: var(--muted); }
+/* 2.119: playable sieges (siege3.js) */
+.sglive .btn { pointer-events: auto; }
+.sghud.sg-ouch { animation: sgouch .35s ease-out; }
+@keyframes sgouch { 0% { box-shadow: 0 0 0 3px rgba(255, 80, 60, .9), 0 8px 24px rgba(0, 0, 0, .35); } 100% { box-shadow: 0 8px 24px rgba(0, 0, 0, .35); } }
+body.walking .sghud { pointer-events: none; }
+body.walking #world .ishud.sghud { display: grid !important; }
