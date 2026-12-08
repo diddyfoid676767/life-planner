@@ -225,7 +225,9 @@ function soClose() {
 
 // ---------- the arena: the Snooze Hollow ----------
 function soScene() {
-  const R = SO.R = fxRenderer(), S = SO.S = new THREE.Scene(), low = hxLow();
+  SO.fast = soFastStart(); // 2.125: weak graphics cards start on fast quality (no edge smoothing, lower resolution)
+  const R = SO.R = fxRenderer({ antialias: !SO.fast }), S = SO.S = new THREE.Scene(), low = hxLow();
+  SO.pr = R.getPixelRatio() * (SO.fast ? .8 : 1); SO.rs = 1; R.setPixelRatio(SO.pr); if (SO.fast) R.shadowMap.enabled = false;
   SO.canvas = R.domElement; SO.canvas.className = 'socanvas'; document.getElementById('soov').prepend(SO.canvas);
   // 2.88: a much darker hall, lit by fire (see soTorches) and a thin shaft of moonlight
   S.background = new THREE.Color('#06050b'); S.fog = new THREE.FogExp2('#0a0812', .026);
@@ -352,6 +354,49 @@ function soGolem() {
   root.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.castShadow = true; o.userData.glow = o.material.emissive.getHex() !== 0; } });
   return { root, body, head, eyes, arms, legs, zz, crystal, flash: 0 };
 }
+
+// ---------- 2.125: keeping fights smooth on slow computers ----------
+// Settings > Graphics > "Boss fights": Auto (default), Full quality, or Fast. Auto starts on Fast for weak graphics cards
+// (Intel, phone chips), and otherwise watches the frame rate: if it stays low it shrinks the picture a step at a time,
+// then turns off shadows and extra lights, then draws every other frame. A computer that needed Fast remembers it.
+let SO_GPU = null;
+function soWeakGpu() {
+  if (SO_GPU != null) return SO_GPU;
+  try {
+    const c = document.createElement('canvas'), gl = c.getContext('webgl'), e = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    const n = e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    SO_GPU = /Intel|SwiftShader|llvmpipe|Mali|Adreno|PowerVR|Microsoft Basic/i.test(n) && !/Arc\b/i.test(n);
+  } catch (e) { SO_GPU = false; }
+  return SO_GPU;
+}
+const soFightQ = () => (D.settings && D.settings.fightQ) || 'auto';
+function soFastStart() { const q = soFightQ(); return q === 'fast' || (q === 'auto' && (D.settings.fightAuto === 'fast' || soWeakGpu())); }
+function soApplyRes() { if (!SO?.R) return; SO.R.setPixelRatio(SO.pr * SO.rs); soResize(); }
+// switch an already-built fight to fast: shadows off, only the big braziers keep real light, thinner mist
+function soGoFast() {
+  if (!SO?.R || SO.fastNow) return; SO.fastNow = true; SO.fast = true;
+  const keep = new Set((SO.torches || []).filter(t => t.big && t.light).map(t => t.light));
+  SO.R.shadowMap.enabled = false;
+  SO.S.traverse(o => {
+    if (o.isLight) { if (o.castShadow) { o.castShadow = false; if (o.shadow?.map) { o.shadow.map.dispose(); o.shadow.map = null; } } if (o.isPointLight && !keep.has(o)) o.visible = false; }
+    if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; });
+  });
+  (SO.mist || []).forEach((m, i) => { if (i % 2) m.sp.visible = false; });
+}
+// called every frame with the real time since the last one (seconds)
+function soPerf(raw) {
+  if (soFightQ() === 'full' || !SO.R || SO.paused || SO.cine || SO.intro || raw > .25) return;
+  const P = SO.perf || (SO.perf = { t: 0, n: 0, wait: 3, calm: 0 });
+  if (P.wait > 0) { P.wait -= raw; return; } // let shaders compile after the intro
+  P.t += raw; P.n++; if (P.t < 1.5) return;
+  const ms = P.t / P.n * 1000; P.t = 0; P.n = 0;
+  if (ms > 22) {
+    P.calm = 0;
+    if (SO.rs > .55) { SO.rs = Math.max(.55, SO.rs - .15); soApplyRes(); }
+    else if (!SO.fastNow) { soGoFast(); if (soFightQ() === 'auto') { D.settings.fightAuto = 'fast'; save(); } }
+    else if (!SO.cap && ms > 30) SO.cap = true;
+  } else if (ms < 14 && SO.rs < 1 && !SO.fastNow && ++P.calm >= 4) { P.calm = 0; SO.rs = Math.min(1, SO.rs + .15); soApplyRes(); }
+}
 function soResize() {
   if (!SO?.R) return; const c = SO.canvas.parentNode, w = c.clientWidth, h = c.clientHeight; if (!w || !h) return;
   SO.R.setSize(w, h, false); SO.cam3.aspect = w / h; SO.cam3.updateProjectionMatrix();
@@ -361,12 +406,14 @@ function soResize() {
 function soLoop() {
   const tick = now => {
     if (!SO || !SO.R) return;
-    const dt = Math.min(.25, (now - SO.t) / 1000); SO.t = now;
+    const raw = (now - SO.t) / 1000, dt = Math.min(.25, raw); SO.t = now;
     // hit-stop: a landed hit freezes the fight for a few frames so it feels solid
     const frozen = SO.stop > 0; if (frozen) SO.stop -= dt;
     if (SO.cine) soCineStep(dt);
     else if (!SO.paused && !SO.intro && !frozen) { SO.acc += dt; while (SO.acc >= 1 / 60) { SO.acc -= 1 / 60; soPrev(); if (!SO.over) soStep(1 / 60); else soStepDead(1 / 60); } }
-    soDraw(now / 1000, SO.paused ? 0 : frozen ? dt * .04 : dt);
+    soPerf(raw);
+    const dd = SO.paused ? 0 : frozen ? dt * .04 : dt; SO.dd = (SO.dd || 0) + dd;
+    if (!SO.cap || SO.cine || !SO.ld || now - SO.ld >= 30) { SO.ld = now; soDraw(now / 1000, SO.dd); SO.dd = 0; } // slowest computers: draw every other frame
     SO.raf = requestAnimationFrame(tick);
   };
   SO.raf = requestAnimationFrame(tick);
