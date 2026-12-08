@@ -1,7 +1,7 @@
 'use strict';
 /* The Hall (2.113): your character on one full-screen page. Your 3D knight on the left; on the
    right one scrolling column of sections: Gear (with forging), Stats, Talents, Spells & moves,
-   Looks (cosmetics and the weekly shop), Class, then Records & scores, Season & grades and Account,
+   Looks (cosmetics and the weekly shop), Class, then Records & scores, Season and Account,
    which start folded. A bar along the top jumps to any section. It replaced the small Hall window
    and the old four-tab You page. Settings sits behind the gear button. */
 
@@ -48,14 +48,15 @@ function youClassCard() {
   return `<div class="card yclass" style="--cc:${cls.col}"><span class="yce">${cls.e}</span><div><b>${cls.n}</b> <span class="muted">· ${esc(cls.title)}</span><div class="small-text">${esc(F.p)} · Skills: ${ftClassSkills(cls.id).map(s => `${s.e} ${esc(s.n)}`).join(', ')}</div></div>
     ${st.respec > 0 ? `<button class="btn" data-cls="open" title="Use a Respec Scroll to pick a new class">📜 Respec (${st.respec})</button>` : '<span class="muted small-text" title="A very rare drop when your house kills the weekly Warband">📜 No Respec Scrolls</span>'}</div>`;
 }
+// 2.127: PRs and grades each have one home now (the Training hall and the Library); the Hall keeps a short summary
 function youRecords() {
-  const C = cdParts(), pbs = [...(D.arena.pbs || [])].filter(p => TESTS.some(T => T.id === p.test)).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 8);
-  const recent = pbs.map(p => { const T = TESTS.find(x => x.id === p.test); return `<li><span>${pbWhen(p)}</span><b>${esc(T.name)}</b><span>${fmtTest(T, p.value)}</span><button class="iconbtn" data-act="delPb" data-id="${p.id}" title="Delete">✕</button></li>`; }).join('');
-  return `<div class="yrec"><div class="stack"><div class="card"><div class="card-head"><h2>🏆 Log a PR</h2><span class="muted small-text">type an event, its result, Enter</span></div>
-      ${prBarHtml()}${recent ? `<ul class="cdlog yrecent">${recent}</ul>` : ''}</div>
-      ${bestsSummary()}</div>
-    <div class="stack">${C.scores}</div></div>
-    ${recordsHtml().replace(/<h2 style="margin:18px 0 10px">.*<\/h2>/, '')}`;
+  const B = myBests(), bests = TESTS.filter(T => B[T.id] != null).map(T => { const rk = rankOf(testLevel(T, B[T.id]) ?? 0); return `<div class="lbest" style="--rk:${rk.col}"><small>${esc(T.name)}</small><b>${fmtTest(T, B[T.id])}</b>${rankTag(rk)}</div>`; }).slice(0, 6);
+  const latest = cdScores(), subs = D.subjects.filter(s => latest[s.id]).map(s => `<div><span><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</span><b>${latest[s.id].pct}%</b></div>`);
+  return `<div class="hduo"><div class="card"><div class="card-head"><h3>🏅 Your bests</h3><span style="flex:1"></span><button class="btn small" data-shell="bw" data-v="training">💪 PRs in the Training hall</button></div>
+      ${bests.length ? `<div class="lbests">${bests.join('')}</div>` : '<p class="hnote">Log a PR in the Training hall and it shows here with its rank.</p>'}</div>
+    <div class="card"><div class="card-head"><h3>🎓 SAC averages</h3><span style="flex:1"></span><button class="btn small" data-shell="bw" data-v="library">📚 Grades in the Library</button></div>
+      ${subs.length ? `<div class="cdmini">${subs.join('')}</div>` : '<p class="hnote">Add or import your results in the Library and your averages show here.</p>'}
+      <p class="hnote">Your SAC scores build your Mind stats, and your PRs your Body stats.</p></div></div>`;
 }
 // ---------- 2.113 the Hall: one big page for your character ----------
 /* Eli: "the You / Hall thing should be one page where you can do everything, and simpler".
@@ -64,7 +65,7 @@ function youRecords() {
    stands on the left, and everything else is one scrolling column of plain sections on the right,
    with a bar along the top to jump to any of them. The everyday sections are open; Records, Grades
    and Account start folded. Folding or opening a section is remembered while Solis is open. */
-const HALL_SECS = [['gear', '🛡️', 'Gear'], ['stats', '📊', 'Stats'], ['tal', '🌟', 'Talents'], ['skills', '⚔️', 'Spells & moves', 'Spells'], ['looks', '🪞', 'Looks'], ['class', '🎭', 'Class'], ['rec', '🏆', 'Records & scores', 'Records'], ['grades', '📈', 'Season & grades', 'Grades'], ['acct', '👤', 'Account']];
+const HALL_SECS = [['gear', '🛡️', 'Gear'], ['stats', '📊', 'Stats'], ['tal', '🌟', 'Talents'], ['skills', '⚔️', 'Spells & moves', 'Spells'], ['looks', '🪞', 'Looks'], ['class', '🎭', 'Class'], ['rec', '🏆', 'Records & scores', 'Records'], ['grades', '🗓️', 'Season'], ['acct', '👤', 'Account']];
 const HALL_FOLDED = ['rec', 'grades', 'acct'];
 const hallIsOpen = id => { const o = (ui.hallSec || {})[id]; return o == null ? !HALL_FOLDED.includes(id) : !!o; };
 // open a section and scroll to it (after the next render)
@@ -187,8 +188,8 @@ function viewProfile() {
     hallSec('skills', `${st.eq.spell.length} spell${st.eq.spell.length === 1 ? '' : 's'} and ${st.eq.move.length} move${st.eq.move.length === 1 ? '' : 's'} equipped`, hallSkills, 'wide'),
     hallSec('looks', `Hair, kit, pets and more · showing ${esc(lookCat.replace(/^\S+ /, ''))}`, () => hallLooks(spec), 'wide'),
     hallSec('class', cls ? `${cls.e} ${cls.n} · ${esc(cls.title)}` : solisHas(CD_CLASS_LV) ? '<span class="hhot">Ready to choose</span>' : `Unlocks at level ${CD_CLASS_LV}`, youClassCard, 'wide'),
-    hallSec('rec', 'Log a PR, your bests and SAC scores', youRecords, 'wide'),
-    hallSec('grades', 'Season, grades and study split', () => `<div class="hduo"><div class="stack">${typeof seasonCard === 'function' ? seasonCard() : ''}</div><div class="stack">${typeof gradeCard === 'function' ? gradeCard() : ''}${typeof studyPieCard === 'function' ? studyPieCard() : ''}</div></div>`, 'wide'),
+    hallSec('rec', 'Your bests and SAC averages', youRecords, 'wide'),
+    hallSec('grades', 'This term\'s season with your friends', () => typeof seasonCard === 'function' ? seasonCard() : '', 'wide'),
     hallSec('acct', esc(D.settings.name || 'Name, jersey, badges and sign-in'), hallAccount, 'wide'),
   ];
   return `<div class="hall" id="hall" style="--ysky:${sky}">
