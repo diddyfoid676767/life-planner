@@ -531,7 +531,7 @@ function sgReplayStop(keep) {
   if (!keep && typeof SGA_P !== 'undefined' && SGA_P && !SGA_P.ending) { const R = ui.sgRun; ui.sgRun = null; sgaEnd('left'); ui.sgRun = R && !R.army ? R : null; } // 2.122: left an army siege another way
   if (SGR.raf) cancelAnimationFrame(SGR.raf); SGR.raf = 0;
   if (SGR.g) { IS3.scene?.remove(SGR.g); SGR.H?.dispose?.(); for (const gg of Object.values(SGR.gs)) gg.H?.dispose?.(); for (const u of Object.values(SGR.us || {})) u.H?.dispose?.(); SGR.g = null; }
-  SGR.us = {}; SGR.bars = {}; SGR.beams = [];
+  SGR.us = {}; SGR.bars = {}; SGR.beams = []; SGR.zones = []; SGR.ice = {};
   if (SGR.hid && Object.keys(SGR.hid).length) { for (const os of Object.values(SGR.hid)) for (const o of os) o.visible = true; SGR.hid = {}; }
   if (SGR.rub) { for (const r of SGR.rub) IS3.world?.remove(r); SGR.rub = null; }
   if (!keep && IS3.tgt0) { IS3.tgt = IS3.tgt0; IS3.dist = IS3.dist0 || IS3.dist; IS3.tgt0 = null; is3draw(); }
@@ -596,6 +596,13 @@ function sgReplayEv(e, R, x, y, z) {
   else if (e.kind === 'guardDown') log('🛡️ A guard is beaten');
   else if (e.kind === 'gust') { const C = typeof SGA === 'object' && SGA.types[e.ut]; log(`🌀 A gust throws ${C ? 'a ' + C.n.toLowerCase() : 'a troop'} back to the coast`); if (typeof sfx === 'function') sfx('g_whoosh', { gap: 150 }); } // 2.137
   else if (e.kind === 'beam') { if (s && !(R.beamLog?.[e.from])) { (R.beamLog = R.beamLog || {})[e.from] = 1; log(`🎯 ${s.n} locks on`); } if (typeof sfx === 'function') sfx('cast', { gap: 400 }); }
+  else if (e.kind === 'spell') { // 2.139: a siege spell: a flash where it lands (a bolt from the sky for Bolt)
+    log(`${e.e} ${e.n}!`); const [sx, sz] = [e.x, e.z], gy = hxHt(e.k, st), col = typeof SGSP === 'object' ? SGSP.kinds[e.sp]?.col || '#fff' : '#fff';
+    if (e.sp === 'bolt') { const b = M(new THREE.CylinderGeometry(.12, .2, 8, 6), col, true); b.position.set(sx, gy + 4, sz); SGR.fx.push({ m: b, t0: performance.now(), dur: 450, grow: .3 }); }
+    const r = M(new THREE.RingGeometry(.4, .9, 32), col, true); r.rotation.x = -Math.PI / 2; r.position.set(sx, gy + .2, sz); SGR.fx.push({ m: r, t0: performance.now(), dur: 800, grow: 2.5 });
+    if (typeof sfx === 'function') sfx(e.sp === 'bolt' ? 'hithard' : 'cast', { gap: 120 });
+  }
+  else if (e.kind === 'show') { if (!R.showLog) { R.showLog = 1; log('👻 A wisp appears!'); } }
   else if (e.kind === 'jump') { if (typeof sfx === 'function') sfx('jump', { gap: 120 }); }
   else if (e.kind === 'skill') { log(`✨ ${e.n}`); const r = M(new THREE.TorusGeometry(.9, .06, 4, 20), '#ffd43b', true); r.rotation.x = Math.PI / 2; r.position.set(x, y + .4, z); SGR.fx.push({ m: r, t0: performance.now(), dur: 800, grow: 1.4 }); if (typeof sfx === 'function') sfx('cast'); }
   else if (e.kind === 'banner') { log('🚩 The banner is planted at the great hall!'); SGR.ban.visible = true; SGR.ban.position.set(x + .5, y, z + .3); }
