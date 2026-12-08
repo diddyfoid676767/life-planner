@@ -143,10 +143,29 @@ function tkScaled(key, ss) {
   if (ss <= 20) return t[0] * ss / 20;
   const i = Math.min(5, Math.floor((ss - 20) / 5)), f = (ss - 20 - i * 5) / 5; return t[i] + (t[i + 1] - t[i]) * f;
 }
-function tkGrades() {
-  const y = today().slice(0, 4), by = {};
+// 2.118: grade periods. Term dates come from your term list (school calendar or hand-edited); this year's
+// Victorian dates fill in any term that isn't there. Semester 1 = Terms 1+2, Semester 2 = Terms 3+4.
+const TK_VIC_TERMS = { 2026: [['2026-01-28', '2026-03-27'], ['2026-04-13', '2026-06-26'], ['2026-07-13', '2026-09-18'], ['2026-10-05', '2026-12-18']] };
+function tkTermRange(y, n) {
+  const t = termList().find(x => x.y === y && x.n === n && x.from && x.to);
+  if (t) return [t.from, t.to];
+  const v = (TK_VIC_TERMS[y] || [])[n - 1]; return v ? [v[0], v[1]] : [`${y}-${String((n - 1) * 3 + 1).padStart(2, '0')}-01`, addDays(n === 4 ? `${y + 1}-01-01` : `${y}-${String(n * 3 + 1).padStart(2, '0')}-01`, -1)];
+}
+function tkPeriods() {
+  const y = +today().slice(0, 4), T = [1, 2, 3, 4].map(n => tkTermRange(y, n));
+  return [['year', 'This year', `${y}-01-01`, `${y}-12-31`], ['s1', 'Semester 1', T[0][0], T[1][1]], ['s2', 'Semester 2', T[2][0], T[3][1]],
+    ...T.map((r, i) => [`t${i + 1}`, `Term ${i + 1}`, r[0], r[1]])];
+}
+function tkPeriod() {
+  const s = tkS(), k = s.gper || 'year';
+  if (k === 'custom') { const f = s.gfrom || `${today().slice(0, 4)}-01-01`, t = s.gto || today(); return { k, label: `${fmtDate(f)} to ${fmtDate(t)}`, from: f, to: t < f ? f : t }; }
+  const p = tkPeriods().find(x => x[0] === k) || tkPeriods()[0];
+  return { k: p[0], label: p[1].toLowerCase(), from: p[2], to: p[3] };
+}
+function tkGrades(per) {
+  const y = today().slice(0, 4), by = {}, P = per || tkPeriod();
   for (const a of D.assessments) {
-    const p = scorePct(a.score); if (p == null || !(a.date || '').startsWith(y)) continue;
+    const p = scorePct(a.score); if (p == null || !(a.date || '').startsWith(y) || a.date < P.from || a.date > P.to) continue;
     const w = +(/(\d+(?:\.\d+)?)\s*%?/.exec(a.weight || '') || [])[1] || 1;
     (by[a.subjectId] = by[a.subjectId] || { w: 0, t: 0, c: 0, e: 0 }); by[a.subjectId].w += w; by[a.subjectId].t += p * w; by[a.subjectId].c++;
     if (typeof gradeEst === 'function' && gradeEst(a.score)) by[a.subjectId].e++;
@@ -279,13 +298,15 @@ function tkPrTile() {
     `<button class="btn primary" data-tk="prLog">＋ PR</button><button class="iconbtn" data-tk="edit" data-k="pr" title="Pick which events show">${TK.edit === 'pr' ? '✓' : '✎'}</button><span class="tk-note tk-inline">Found from your workouts too</span>`, form);
 }
 function tkGradeTile() {
-  const g = tkGrades(), avg = g.subs.length ? g.subs.reduce((a, x) => a + x.avg, 0) / g.subs.length : null;
-  const body = g.subs.length ? `<div class="tk-list">${g.subs.sort((a, b) => b.avg - a.avg).map(x => `<div class="tk-row"><span class="dot" style="background:${x.s.color}"></span><span class="tk-nm">${esc(x.s.name)}</span><span class="tk-v" ${x.est ? `title="${x.est} of ${x.n} result${x.n === 1 ? ' is' : 's are'} estimated from a letter (middle of its band)"` : ''}>${x.est ? '~' : ''}${x.avg.toFixed(1)}%</span><small title="Rough study score estimate from ${x.n} result${x.n === 1 ? '' : 's'}">SS ~${x.lo}–${x.hi}</small></div>`).join('')}</div>
+  const P = tkPeriod(), g = tkGrades(P), avg = g.subs.length ? g.subs.reduce((a, x) => a + x.avg, 0) / g.subs.length : null, S = tkS();
+  const over = tkPeriods().slice(1).map(p => { const q = tkGrades({ from: p[2], to: p[3] }); return q.subs.length ? `${p[1].replace('Semester ', 'Sem ')} ${(q.subs.reduce((a, x) => a + x.avg, 0) / q.subs.length).toFixed(1)}%` : ''; }).filter(Boolean);
+  const pick = `<div class="tk-per"><select class="tk-sel" data-tkc="gper" title="Which part of the year to average">${tkPeriods().map(p => `<option value="${p[0]}" ${p[0] === P.k ? 'selected' : ''}>${p[1]}</option>`).join('')}<option value="custom" ${P.k === 'custom' ? 'selected' : ''}>Pick dates…</option></select>${P.k === 'custom' ? `<input type="date" class="tk-sel" data-tkc="gfrom" value="${P.from}"> to <input type="date" class="tk-sel" data-tkc="gto" value="${P.to}">` : ''}</div>${over.length ? `<p class="tk-note tk-over">Over the year: ${over.join(' · ')}</p>` : ''}`;
+  const body = pick + (g.subs.length ? `<div class="tk-list">${g.subs.sort((a, b) => b.avg - a.avg).map(x => `<div class="tk-row"><span class="dot" style="background:${x.s.color}"></span><span class="tk-nm">${esc(x.s.name)}</span><span class="tk-v" ${x.est ? `title="${x.est} of ${x.n} result${x.n === 1 ? ' is' : 's are'} estimated from a letter (middle of its band)"` : ''}>${x.est ? '~' : ''}${x.avg.toFixed(1)}%</span><small title="Rough study score estimate from ${x.n} result${x.n === 1 ? '' : 's'}">SS ~${x.lo}–${x.hi}</small></div>`).join('')}</div>
       <div class="tk-atar">${g.atar ? `<b>ATAR estimate ~${tkAtarTxt(g.atar[0])}–${tkAtarTxt(g.atar[1])}</b>` : `<b>ATAR estimate</b> <small>${g.hasEng ? 'needs results in 4 or more subjects' : 'needs an English result and 4+ subjects'}</small>`}</div>
       ${g.subs.some(x => x.est) ? '<p class="tk-note">~ means some results are only a letter, so they count as the middle of the letter\'s band.</p>' : ''}<p class="tk-note">Estimates only, from your SAC average and the VTAC 2025 scaling and ATAR tables. Real scores depend on the exam and moderation, and the tables change every year.</p>`
-    : '<p class="tk-note">Press 📥 Import to bring in your results from myWestbourne, or add a SAC result (like 42/50 or 84%) and its weighting to see your averages, a study score estimate and an ATAR estimate.</p>';
+    : P.k !== 'year' && D.assessments.length ? `<p class="tk-note">No results in ${P.label} yet.</p>` : '<p class="tk-note">Press 📥 Import to bring in your results from myWestbourne, or add a SAC result (like 42/50 or 84%) and its weighting to see your averages, a study score estimate and an ATAR estimate.</p>');
   const form = TK.add === 'grades' ? `<form class="tk-form" data-tkf="grades"><select name="s">${D.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><input name="sc" placeholder="e.g. 42/50, 84%, B+" required size="9"><input name="w" type="number" min="0" max="100" step="0.5" placeholder="Weight %" title="Weighting (% of the study score)"><button class="btn primary small">Save</button></form>` : '';
-  return tkTile('grades', '🎓', 'Grades', avg == null ? '–' : `${avg.toFixed(1)}%`, 'average this year', body,
+  return tkTile('grades', '🎓', 'Grades', avg == null ? '–' : `${avg.toFixed(1)}%`, `average ${P.label === 'this year' ? 'this year' : 'in ' + P.label}`, body,
     `<button class="btn primary" data-tk="add" data-k="grades">＋ SAC result</button><button class="btn" data-mwopen="1" title="Paste your results from myWestbourne">📥 Import</button><button class="btn" data-shell="bw" data-v="library">All SACs</button>`, form);
 }
 function tkToday() {
@@ -370,6 +391,9 @@ document.addEventListener('change', e => {
   switch (el.dataset.tkc) {
     case 'cmp': s.cmp[k] = el.checked; if (el.checked && s.scope !== 'friends') tkLoadBoard(); if (el.checked && typeof refreshFriends === 'function') refreshFriends(); break;
     case 'scope': s.scope = el.value; if (s.scope !== 'friends') tkLoadBoard(true); break;
+    case 'gper': s.gper = el.value; break;
+    case 'gfrom': s.gfrom = el.value; break;
+    case 'gto': s.gto = el.value; break;
     case 'prCmp': TK.prCmp = el.value; tkDraw(); return;
     case 'prShow': if (el.checked) s.prHide = s.prHide.filter(x => x !== k); else if (!s.prHide.includes(k)) s.prHide.push(k); break;
     case 'prAdd': if (el.value && !s.prAdd.includes(el.value)) s.prAdd.push(el.value); s.prHide = s.prHide.filter(x => x !== el.value); break;

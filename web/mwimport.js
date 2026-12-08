@@ -166,6 +166,7 @@ function importGrades(items) {
     const it = { ...raw };
     if (!it.subjectId && it.subject) it.subjectId = mwSubject(it.subject);
     if (!it.score) it.score = mwScore(it);
+    if (!String(it.date || '').startsWith(today().slice(0, 4))) { res.skipped++; res.old = (res.old || 0) + 1; continue; } // this year's results only
     if (!it.subjectId || !D.subjects.some(s => s.id === it.subjectId) || !String(it.name || '').trim() || !/^\d{4}-\d{2}-\d{2}$/.test(it.date || '')) { res.skipped++; continue; }
     const ex = mwFind(it);
     if (ex) {
@@ -193,7 +194,7 @@ function mwDlg() {
 }
 function mwOpen() {
   if (!D.subjects.length) { toast('Add your subjects first', 'Then results can be sorted into them.'); return; }
-  MWI.items = []; MWI.text = ''; MWI.bands = false;
+  MWI.items = []; MWI.text = ''; MWI.old = 0; MWI.bands = false;
   const d = mwDlg(); mwDraw(); d.showModal();
   setTimeout(() => d.querySelector('textarea')?.focus(), 0);
 }
@@ -213,7 +214,8 @@ function mwDraw() {
     <h2>📥 Import grades from myWestbourne</h2>
     <ol class="mwimp-steps"><li>In myWestbourne, open your <b>profile</b> and press <b>Load more</b> at the bottom until it stops.</li><li>Press <kbd>Ctrl</kbd>+<kbd>A</kbd> then <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li><li>Click the box below and press <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li></ol>
     <textarea data-mw="text" placeholder="Paste here. A class's Grades page works too (it has exact due dates), and you can paste more than one page.">${esc(MWI.text)}</textarea>
-    ${MWI.text && !its.length ? '<p class="tk-note">No results found in that. Make sure you copied the whole page (Ctrl+A first).</p>' : ''}
+    ${MWI.old ? `<p class="tk-note">Skipped ${MWI.old} result${MWI.old === 1 ? '' : 's'} from earlier years. Only ${today().slice(0, 4)} is imported.</p>` : ''}
+    ${MWI.text && !its.length ? '<p class="tk-note">No results found for this year in that. Make sure you copied the whole page (Ctrl+A first).</p>' : ''}
     ${its.length ? `<p class="tk-note">Found ${its.length} result${its.length === 1 ? '' : 's'}${its.some(x => x.have) ? `, ${its.filter(x => x.have).length} already in Solis` : ''}. Untick any you don't want and fix anything that looks wrong.${its.some(x => x.approx) ? ' Dates marked "about" come from "22 days ago" style times, so they are close, not exact.' : ''}</p>
       <div class="mwimp-list"><table><thead><tr><th></th><th>Subject</th><th>Assessment</th><th>Date</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
     <details class="mwimp-bands" ${MWI.bands ? 'open' : ''}><summary>Letter grades as percentages</summary>
@@ -224,7 +226,8 @@ function mwDraw() {
 }
 function mwRead(text) {
   MWI.text = text;
-  MWI.items = mwParse(text).map(x => { const have = !!(x.subjectId && mwFind(x) && (mwFind(x).score || !x.score)); return { ...x, have, on: !have && !!x.score && !mwSkipCat(x.category) && !!x.subjectId }; });
+  const all = mwParse(text), yr = today().slice(0, 4); MWI.old = all.filter(x => !String(x.date || '').startsWith(yr)).length;
+  MWI.items = all.filter(x => String(x.date || '').startsWith(yr)).map(x => { const have = !!(x.subjectId && mwFind(x) && (mwFind(x).score || !x.score)); return { ...x, have, on: !have && !!x.score && !mwSkipCat(x.category) && !!x.subjectId }; });
   mwDraw();
 }
 // a Ctrl+C from the browser also carries the page's HTML, which has the real dates: use it when it's there

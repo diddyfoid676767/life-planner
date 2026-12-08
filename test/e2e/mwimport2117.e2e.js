@@ -116,6 +116,21 @@ function feedHtml(txt) {
   ok(await p.evaluate(() => scorePct('B') === 72), '8b. reset back to 72');
   await p.click('#mwImp [data-mw="cancel"]');
 
+  // 10. 2.118: this year only, and period averages
+  const r10 = await p.evaluate(() => importGrades([{ subject: 'Physics', name: 'Old year SAC', date: '2025-10-01', pct: 50 }, { subject: 'Physics', name: 'Sem1 SAC', date: '2026-03-10', pct: 60 }, { subject: 'Physics', name: 'Sem2 SAC', date: '2026-08-10', pct: 80 }]));
+  ok(r10.added === 2 && r10.old === 1, `10. last year's result skipped (${JSON.stringify(r10)})`);
+  await p.evaluate(() => { mwOpen(); mwRead('Grades for Physics 1&2 - Eli\nOld SAC\nReviewed Summative Due Sep 2, 2025\n70 %\nNew SAC\nReviewed Summative Due Sep 2, 2026\n71 %'); });
+  ok(await p.evaluate(() => MWI.old === 1 && MWI.items.length === 1 && /Skipped 1 result from earlier years/.test(document.getElementById('mwImp').textContent)), '10b. preview skips the 2025 result and says so');
+  await p.evaluate(() => document.getElementById('mwImp').close());
+  const g1 = await p.evaluate(() => { const o = {}; for (const k of ['year', 's1', 's2', 't1', 't3']) { tkS().gper = k; const g = tkGrades(); o[k] = g.subs.find(x => x.id === 'ph')?.avg ?? null; } tkS().gper = 'year'; return o; });
+  ok(g1.s1 === 60 && g1.s2 > 60 && g1.t1 === 60 && g1.t3 === 80, `10c. Physics by period ${JSON.stringify(g1)}`);
+  await p.evaluate(() => { tkS().gper = 's1'; tkDraw(); }); await sleep(200);
+  ok(await p.evaluate(() => !!document.querySelector('#trackp [data-tkc="gper"]') && /60\.0%/.test(document.querySelector('#trackp .tk-grades').textContent)), '10d. Grades tile has the period picker and shows Semester 1');
+  await shot('grades-period');
+  await p.evaluate(() => { tkS().gper = 'custom'; tkS().gfrom = '2026-08-01'; tkS().gto = '2026-08-31'; tkDraw(); });
+  ok(await p.evaluate(() => tkGrades().subs.length === 1 && Math.round(tkGrades().subs[0].avg) === 80 && !!document.querySelector('#trackp [data-tkc="gfrom"]')), '10e. custom dates');
+  await p.evaluate(() => { tkS().gper = 'year'; tkDraw(); });
+
   ok(!errs.length, '9. no page errors ' + errs.join(' | '));
   await b.close(); app.kill();
   console.log(fails ? `${fails} FAILED` : 'ALL PASS'); process.exit(fails ? 1 : 0);

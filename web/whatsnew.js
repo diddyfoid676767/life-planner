@@ -10,6 +10,10 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.118.0', notes: [
+    { t: 'Grades import now only takes this year\'s results, and tells you how many older ones it skipped', k: 'fix' },
+    { t: 'The Grades tile has a new picker: see your average for the whole year, either semester, any term, or dates you choose, with each subject\'s average for that time', k: 'new' },
+  ] },
   { v: '2.117.0', notes: [
     { t: 'Import your grades from myWestbourne: open your profile, press Load more until it stops, copy the page (Ctrl+A, Ctrl+C), then press 📥 Import in the Grades tile and paste', k: 'new' },
     { t: 'Solis finds every result with its subject and real date, and skips ones you already have when you import again', k: 'new' },
