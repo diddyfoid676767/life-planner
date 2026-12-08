@@ -1112,6 +1112,14 @@ details.overdue[open] summary { margin-bottom: 10px; }
 .lkopt { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; border-radius: 10px; border: 2px solid transparent; background: var(--panel2); font-size: .75rem; cursor: pointer; color: var(--text); }
 .lkopt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 .lkface { display: block; width: 52px; height: 52px; }
+/* 2.119: hairstyle and facial hair pictures (hero/hairicons.jpg) */
+.hairic { display: block; flex: none; border-radius: 8px; background: url(hero/hairicons.jpg) no-repeat #1d2340; }
+.lkopt.lkhair { width: 74px; padding: 4px 3px 5px; position: relative; }
+.lkopt.lkhair span { font-size: .68rem; line-height: 1.15; text-align: center; }
+.lkopt.lkhair.locked .hairic { opacity: .75; }
+.lkopt.lkhair.trying { border-color: var(--accent); border-style: dashed; }
+.lkopt.lkhair .pfprice { font-size: .62rem; opacity: .85; }
+.wmini .hairic, .shopav .hairic { margin: 0 auto; }
 .lksw { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--panel); box-shadow: 0 0 0 1px var(--border); cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: .9rem; }
 .lksw.on { box-shadow: 0 0 0 3px var(--accent); }
 .lksw.custom { background: var(--panel2); position: relative; overflow: hidden; } .lksw.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }

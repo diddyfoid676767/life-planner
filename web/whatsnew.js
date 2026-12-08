@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.119.0', notes: [
+    { t: '21 hairstyles for your knight, each one different: spiky, mohawk, ponytail, bob, long straight and more', k: 'new' },
+    { t: 'Every hairstyle and beard now has a picture of your knight wearing it, so what you pick is what you get', k: 'fix' },
+    { t: 'Three new kinds of facial hair: Rugged, Long beard and Moustache', k: 'new' },
+    { t: 'A few old style names that looked the same were retired. If you bought one, you got its price back', k: 'tweak' },
+  ] },
   { v: '2.118.0', notes: [
     { t: 'Grades import now only takes this year\'s results, and tells you how many older ones it skipped', k: 'fix' },
     { t: 'The Grades tile has a new picker: see your average for the whole year, either semester, any term, or dates you choose, with each subject\'s average for that time', k: 'new' },

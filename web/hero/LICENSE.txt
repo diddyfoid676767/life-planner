@@ -8,3 +8,9 @@ Fetched from the GitHub mirrors Dallolz/moorfall-assets and Mesh2Motion/mesh2mot
 Sword, staff and spellbook: KayKit Adventurers Character Pack 1.0 by Kay Lousberg
 (www.kaylousberg.com), CC0 1.0 Universal.
 https://creativecommons.org/publicdomain/zero/1.0/
+
+Extra hairstyles and facial hair (2.119, web/hero/hair2.glb): Quaternius Ultimate Modular Men Pack and
+Ultimate Modular Women Pack (quaternius.com), CC0 1.0 Universal. The hair, beard and moustache parts of the
+characters' heads were cut out and refitted to the Universal head, without their colours; made by
+tools/hair2/ (extract.html, build.py, pack.mjs) from the copies in github.com/trebeljahr/quaternius-showcase (whose LICENSES.md lists
+both packs as CC0-1.0). web/hero/hairicons.jpg is rendered from the game itself (tools/hair-icons.js).
