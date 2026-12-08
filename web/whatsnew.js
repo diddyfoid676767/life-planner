@@ -14,6 +14,7 @@ const CHANGELOG = [
     { t: 'Removed walk mode: you can no longer walk around your island (the V key and the Walk button are gone). Docks are now just scenery, click an island to fly to it', k: 'tweak' },
     { t: 'Removed the third-person playable sieges (🎮 Play it yourself) and the auto-battle: sieges are now led Clash style with 🪖 Lead an army', k: 'tweak' },
     { t: 'Replays of past army sieges still work; runs played by hand in older versions can\'t be replayed any more', k: 'tweak' },
+  ] },
   { v: '2.128.0', notes: [
     { t: 'Boss fights run smoother on slow computers: Solis now spots a weak graphics card and shrinks the picture, drops shadows and extra lights, or draws every other frame if it needs to', k: 'new' },
     { t: 'New Boss fights setting under Settings > Graphics: Auto (default), Full quality, or Fast for school computers', k: 'new' },
