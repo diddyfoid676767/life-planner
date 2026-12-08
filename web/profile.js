@@ -229,7 +229,7 @@ function pfShop(av) {
   return `<div class="pfshophead"><span>This week's deals: 30% off · ${days === 1 ? 'new deals tomorrow' : `new deals in ${days} days`}</span><span class="cd-l">${LUMEN} <b>${w.lumen.toLocaleString()}</b></span><span class="cd-e">${EMBER} <b>${w.ember.toLocaleString()}</b></span></div>
   <div class="pfgrid pfshop">${cosShop().map(c => {
     const R = COS_RAR[c.rar], own = ownsCos(c.id), on = av[c.cat] === c.id, trying = ui.pfTry === c.id, p = cosCost(c), can = p.l <= w.lumen && p.e <= w.ember;
-    return `<div class="pfitem shopitem ${on ? 'on' : ''} ${trying ? 'trying' : ''}" style="--rc:${R[1]}"><button type="button" class="shoppic" data-pf="pick" data-id="${c.id}" title="Try it on">${c.e || c.cat === 'bg' ? (c.e || `<i class="shopbg" style="background:${BG_CSS[c.id]}"></i>`) : `<span class="shopav">${avatarFull({ ...avatarSpec(av), hat: c.cat === 'hat' ? c.id : 'hat_none', eyes: c.cat === 'eyes' ? c.id : 'eye_none', [c.cat]: c.id, ...(c.cat === 'kit' ? { kitC: c.c } : {}) }, { size: 70 })}</span>`}</button>
+    return `<div class="pfitem shopitem ${on ? 'on' : ''} ${trying ? 'trying' : ''}" style="--rc:${R[1]}"><button type="button" class="shoppic" data-pf="pick" data-id="${c.id}" title="Try it on">${c.cat === 'hair' && hairIcon(c.id) ? `<span class="shopav">${hairIcon(c.id, 70)}</span>` : c.e || c.cat === 'bg' ? (c.e || `<i class="shopbg" style="background:${BG_CSS[c.id]}"></i>`) : `<span class="shopav">${avatarFull({ ...avatarSpec(av), hat: c.cat === 'hat' ? c.id : 'hat_none', eyes: c.cat === 'eyes' ? c.id : 'eye_none', [c.cat]: c.id, ...(c.cat === 'kit' ? { kitC: c.c } : {}) }, { size: 70 })}</span>`}</button>
       <b>${esc(c.name)}</b><small style="color:${R[1]}">${R[0]} · ${PF_CATS.find(x => x[0] === c.cat)?.[1].replace(/^\S+ /, '') || ''}</small>
       ${own ? (on ? '<span class="tag green">Wearing</span>' : `<button class="btn small" data-act="wearCos" data-id="${c.id}">Wear</button>`) : `<button class="btn small ${can ? 'primary' : ''}" data-act="buyCos" data-id="${c.id}" ${can ? '' : 'title="Not enough yet"'}><s>${(c.price.l || c.price.e).toLocaleString()}</s> ${cosPrice(c)}</button>`}</div>`;
   }).join('')}</div>
@@ -238,13 +238,15 @@ function pfShop(av) {
 function pfGrid(cat, av, spec) {
   if (cat === 'shop') return pfShop(av);
   const items = COSMETICS.filter(c => c.cat === cat && !heroGone(c.id));
+  if (cat === 'hair') items.sort((a, b) => (LOOK_HAIR3D.indexOf(a.id) + 1 || 99) - (LOOK_HAIR3D.indexOf(b.id) + 1 || 99));
   const base = { ...spec, hat: av.hat, eyes: av.eyes }, w = cdWallet();
   const ownN = items.filter(c => ownsCos(c.id)).length;
   return `<div class="pfgridhead"><span>${ownN} of ${items.length} unlocked</span><span class="cd-l">${LUMEN} <b>${w.lumen.toLocaleString()}</b></span><span class="cd-e">${EMBER} <b>${w.ember.toLocaleString()}</b></span></div>
   <div class="pfgrid">${items.map(c => {
     const own = ownsCos(c.id), on = av[cat] === c.id, trying = ui.pfTry === c.id, r = cosReq(c), R = c.rar && COS_RAR[c.rar];
     const preview = { ...base, [cat]: c.id, ...(cat === 'kit' ? { kitC: c.id === 'kit_gear' ? avatarSpec({ ...av, kit: 'kit_gear' }).kitC : c.c } : {}) };
-    const pic = cat === 'bg' ? `<div class="wbg" style="background:${BG_CSS[c.id] || 'var(--panel2)'}"></div>` : cat === 'pet' ? `<div class="wbg dance">${c.e || '🚫'}</div>`
+    const pic = cat === 'hair' && hairIcon(c.id) ? `<div class="wmini">${hairIcon(c.id, 84)}</div>` // 2.120: the knight wearing it, not the 2D cartoon
+      : cat === 'bg' ? `<div class="wbg" style="background:${BG_CSS[c.id] || 'var(--panel2)'}"></div>` : cat === 'pet' ? `<div class="wbg dance">${c.e || '🚫'}</div>`
       : `<div class="wmini">${avatarFull(preview, { size: 92 })}</div>`;
     const tag = on ? '<span class="tag green">Wearing</span>' : own ? '<span class="tag">Owned</span>' : c.price ? `<span class="tag pfprice">${cosPrice(c)}${cosInShop(c.id) ? ' <small>deal</small>' : ''}</span>` : r ? `<span class="tag ${r.ok ? 'green' : ''}">🔒 ${esc(r.label)}</span>` : '';
     return `<button class="pfitem ${on ? 'on' : ''} ${own ? 'own' : 'locked'} ${trying ? 'trying' : ''}" data-pf="pick" data-id="${c.id}" ${R ? `style="--rc:${R[1]}" data-rar="${c.rar}"` : ''}>${pic}<b>${esc(c.name)}</b>${R && !own ? `<small class="pfrar">${R[0]}</small>` : ''}${tag}</button>`;
