@@ -23,13 +23,13 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
       D.settings.seenVersion = '9.9.9'; D.settings.guidesSeen = ['hexmove', 'hexhouse', 'launch', 'game']; ui.clsSeen = true; save(); localStorage.setItem('solisDev', '1'); });
     // 1. the refund: a bought look the new character can't show is paid back once and swapped
     const ref = await ev(() => {
-      D.arena.heroRefund = 0; D.arena.owned = { ...(D.arena.owned || {}), h_spiky: '2026-01-01' }; D.arena.av = { ...myAv(), hair: 'h_spiky' };
-      const w0 = cdWallet(), price = cos('h_spiky').price; heroRefund(); const w1 = cdWallet(); heroRefund(); const w2 = cdWallet();
-      return { got: (w1.lumen - w0.lumen) + (w1.ember - w0.ember), want: (price.l || 0) + (price.e || 0), once: w2.lumen === w1.lumen && w2.ember === w1.ember, hair: myAv().hair, owned: !!D.arena.owned.h_spiky };
+      D.arena.heroRefund = 0; D.arena.owned = { ...(D.arena.owned || {}), h_mullet: '2026-01-01' }; D.arena.av = { ...myAv(), hair: 'h_mullet' };
+      const w0 = cdWallet(), price = cos('h_mullet').price; heroRefund(); const w1 = cdWallet(); heroRefund(); const w2 = cdWallet();
+      return { got: (w1.lumen - w0.lumen) + (w1.ember - w0.ember), want: (price.l || 0) + (price.e || 0), once: w2.lumen === w1.lumen && w2.ember === w1.ember, hair: myAv().hair, owned: !!D.arena.owned.h_mullet };
     });
     ok(ref.got === ref.want && ref.want > 0, `1. a gone look is refunded (${ref.got} of ${ref.want})`);
-    ok(ref.once && ref.hair === 'h_short' && !ref.owned, '1b. only once, and you wear the nearest free look');
-    ok(await ev(() => pfGrid('hair', myAv(), pfSpec()).indexOf('h_spiky') < 0 && cosShop().every(c => !heroGone(c.id))), '1c. gone looks are out of the picker and the shop');
+    ok(ref.once && ref.hair === 'h_long' && !ref.owned, '1b. only once, and you wear the nearest free look');
+    ok(await ev(() => pfGrid('hair', myAv(), pfSpec()).indexOf('h_mullet') < 0 && cosShop().every(c => !heroGone(c.id))), '1c. gone looks are out of the picker and the shop');
     // 2. the You page: the new character, body A/B, matching hair
     await ev(() => { ui.youTab = 'me'; view = 'profile'; render(); });
     ok(await until(() => AV3.hero && AV3.hero.root.parent), '2. the You page shows the Quaternius character');

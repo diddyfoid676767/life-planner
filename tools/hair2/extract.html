@@ -1,0 +1,34 @@
+<script src="vendor/three.min.js"></script><script src="vendor/three-gltf.js"></script><script>
+const load = u => new Promise((ok, no) => new THREE.GLTFLoader().load(u, ok, undefined, no));
+// world positions of a skinned mesh in its current pose, then into the Head bone's local space
+function localVerts(m, headBone, minHeadW) {
+  m.skeleton.update(); const P = m.geometry.attributes.position, hp = new THREE.Vector3().setFromMatrixPosition(headBone.matrixWorld), inv = new THREE.Matrix4().makeTranslation(-hp.x, -hp.y, -hp.z);
+  const hi = m.skeleton.bones.indexOf(headBone), SI = m.geometry.attributes.skinIndex, SW = m.geometry.attributes.skinWeight;
+  const out = [], keep = [], v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i); m.boneTransform(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); out.push(v.x, v.y, v.z);
+    let hw = 0; if (SI) for (let k = 0; k < 4; k++) if (SI.array[i * 4 + k] === hi) hw += (SW.normalized ? SW.array[i * 4 + k] / (SW.array instanceof Uint8Array ? 255 : SW.array instanceof Uint16Array ? 65535 : 1) : SW.array[i * 4 + k]);
+    keep.push(hw);
+  }
+  return { pos: out, hw: keep, idx: m.geometry.index ? Array.from(m.geometry.index.array) : [...Array(P.count).keys()] };
+}
+function bbox(pos, filt) { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < pos.length / 3; i++) { if (filt && !filt(i)) continue; for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], pos[i * 3 + k]); mx[k] = Math.max(mx[k], pos[i * 3 + k]); } } return { mn, mx }; }
+(async () => {
+  const R = { heads: {}, src: {} };
+  const q = await load('hero/qhero.glb'); q.scene.updateMatrixWorld(true);
+  const qHead = q.scene.getObjectByName('Head');
+  for (const [k, n] of [['m', 'M_SuperHero_Male'], ['f', 'F_Superhero_Female'], ['hp', 'Hair_SimpleParted'], ['hl', 'Hair_Long'], ['hb', 'Hair_Buzzed'], ['hbf', 'Hair_BuzzedFemale'], ['beard', 'Hair_Beard'], ['buns', 'Hair_Buns'], ['mb', 'M_Eyebrows'], ['fb', 'F_Eyebrows'], ['me', 'M_Eyes']]) {
+    let mesh = null; q.scene.traverse(o => { if (o.isSkinnedMesh && (o.name === n || o.parent.name === n)) mesh = mesh || o; });
+    const L = localVerts(mesh, qHead); const top = bbox(L.pos).mx[1]; const bb = bbox(L.pos, i => L.pos[i*3+1] > top * .45);
+    R.heads[k] = { bb, all: bbox(L.pos) };
+  }
+  const files = ['men_Adventurer', 'men_Beach', 'men_Casual', 'men_Casual2', 'men_King', 'men_Punk', 'men_Suit', 'men_Worker', 'men_Farmer', 'women_Adventurer', 'women_Casual', 'women_Formal', 'women_Medieval', 'women_Punk', 'women_SciFi', 'women_Soldier', 'women_Witch', 'women_Worker'];
+  for (const f of files) {
+    const g = await load('um/' + f + '.glb'); g.scene.updateMatrixWorld(true); const hb = g.scene.getObjectByName('Head');
+    const prims = {}; g.scene.traverse(o => { if (o.isSkinnedMesh && /Head/.test(o.parent.name + o.name)) prims[o.material.name] = localVerts(o, hb); });
+    const skin = prims.Skin; const top = skin ? bbox(skin.pos).mx[1] : 0; R.src[f] = { skinBB: skin ? bbox(skin.pos, i => skin.pos[i*3+1] > top * .45) : null, skinAll: skin ? bbox(skin.pos) : null, prims: {} };
+    for (const [mn, L] of Object.entries(prims)) if (mn !== 'Skin') R.src[f].prims[mn] = { pos: L.pos.map(v => +v.toFixed(5)), idx: L.idx };
+  }
+  R.qHeadMat = qHead.matrixWorld.elements; window.RESULT = R; document.title = 'done';
+})().catch(e => { console.log('ERR', e.stack); document.title = 'done'; });
+</script>

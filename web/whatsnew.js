@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.120.0', notes: [
+    { t: '21 hairstyles for your knight, each one different: spiky, mohawk, ponytail, bob, long straight and more', k: 'new' },
+    { t: 'Every hairstyle and beard now has a picture of your knight wearing it, so what you pick is what you get', k: 'fix' },
+    { t: 'Three new kinds of facial hair: Rugged, Long beard and Moustache', k: 'new' },
+    { t: 'A few old style names that looked the same were retired. If you bought one, you got its price back', k: 'tweak' },
+  ] },
   { v: '2.119.0', notes: [
     { t: 'Sieges are now playable: in Test defences or when you march in a war, press 🎮 Play it yourself to walk onto the island and fight it yourself', k: 'new' },
     { t: 'Hold left click (or F) to smash walls, towers, guards and the great hall, press 1 for your class skill, and roll to dodge arrows', k: 'new' },

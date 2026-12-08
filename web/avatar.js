@@ -7,16 +7,19 @@ const COSMETICS = [
   // skin tones (free)
   ...[['sk1', '#f6d7b8'], ['sk2', '#f1c9a5'], ['sk3', '#d9a066'], ['sk4', '#a86b3c'], ['sk5', '#6b4226']].map(([id, c], i) => ({ id, cat: 'skin', name: `Tone ${i + 1}`, c })),
   // hair styles
-  { id: 'h_short', cat: 'hair', name: 'Short' }, { id: 'h_buzz', cat: 'hair', name: 'Buzz cut' },
+  { id: 'h_short', cat: 'hair', name: 'Short parted' }, { id: 'h_buzz', cat: 'hair', name: 'Buzz cut' },
   { id: 'h_long', cat: 'hair', name: 'Long' }, { id: 'h_curly', cat: 'hair', name: 'Curls' },
-  { id: 'h_side', cat: 'hair', name: 'Side part' }, { id: 'h_fringe', cat: 'hair', name: 'Fringe' }, { id: 'h_wavy', cat: 'hair', name: 'Wavy' },
+  { id: 'h_side', cat: 'hair', name: 'Long side part' }, { id: 'h_fringe', cat: 'hair', name: 'Tousled' }, { id: 'h_wavy', cat: 'hair', name: 'Side tail' },
   { id: 'h_afro', cat: 'hair', name: 'Afro' }, { id: 'h_pony', cat: 'hair', name: 'Ponytail' }, { id: 'h_bald', cat: 'hair', name: 'Shaved' },
   { id: 'h_spiky', cat: 'hair', name: 'Spiky', coins: 90 }, { id: 'h_bun', cat: 'hair', name: 'Man bun', coins: 100 },
   { id: 'h_mohawk', cat: 'hair', name: 'Mohawk', coins: 150 }, { id: 'h_mullet', cat: 'hair', name: 'Footy mullet', grit: 120 },
-  { id: 'h_crop', cat: 'hair', name: 'Textured crop' }, { id: 'h_quiff', cat: 'hair', name: 'Quiff' }, { id: 'h_bob', cat: 'hair', name: 'Bob' },
-  { id: 'h_flow', cat: 'hair', name: 'Surfer flow' }, { id: 'h_locs', cat: 'hair', name: 'Locs' }, { id: 'h_cornrows', cat: 'hair', name: 'Cornrows' },
-  { id: 'h_twists', cat: 'hair', name: 'Twists' }, { id: 'h_slick', cat: 'hair', name: 'Slicked back' }, { id: 'h_undercut', cat: 'hair', name: 'Undercut', coins: 80 },
+  { id: 'h_crop', cat: 'hair', name: 'Close crop' }, { id: 'h_quiff', cat: 'hair', name: 'Swept quiff' }, { id: 'h_bob', cat: 'hair', name: 'Bob' },
+  { id: 'h_flow', cat: 'hair', name: 'Flowing' }, { id: 'h_locs', cat: 'hair', name: 'Locs' }, { id: 'h_cornrows', cat: 'hair', name: 'Cornrows' },
+  { id: 'h_twists', cat: 'hair', name: 'Twists' }, { id: 'h_slick', cat: 'hair', name: 'Slicked back' }, { id: 'h_undercut', cat: 'hair', name: 'Punk crest', coins: 80 },
   { id: 'h_frosted', cat: 'hair', name: 'Frosted tips', coins: 140 }, { id: 'h_pigtails', cat: 'hair', name: 'Bunches', coins: 90 },
+  // 2.120: more 3D hairstyles (Quaternius Ultimate Modular Men / Women, CC0); as2d is the nearest flat 2D style for the badge
+  { id: 'h_straight', cat: 'hair', name: 'Long straight', as2d: 'h_long' }, { id: 'h_band', cat: 'hair', name: 'Side fringe', as2d: 'h_side' },
+  { id: 'h_shoulder', cat: 'hair', name: 'Shoulder length', as2d: 'h_bob' }, { id: 'h_hooded', cat: 'hair', name: 'Long swept', as2d: 'h_wavy' },
   // hair colours
   ...[['hc_brown', 'Brown', '#5c3a21'], ['hc_black', 'Black', '#1f1a17'], ['hc_blonde', 'Blonde', '#e0b44c']].map(([id, name, c]) => ({ id, cat: 'hairCol', name, c })),
   { id: 'hc_ginger', cat: 'hairCol', name: 'Ginger', c: '#c8541c' }, { id: 'hc_silver', cat: 'hairCol', name: 'Silver dye', c: '#c9ced6', coins: 80 },
@@ -85,7 +88,7 @@ const COSMETICS = [
   { id: 'bg_arena', cat: 'bg', name: 'Arena lights', drop: 'Reach wave 8 in Survival' },
   // 2.22.8: more styles, some unlocked by what you do rather than bought
   { id: 'h_braids', cat: 'hair', name: 'Box braids' }, { id: 'h_hightop', cat: 'hair', name: 'High top' },
-  { id: 'h_wolf', cat: 'hair', name: 'Wolf cut', coins: 120 }, { id: 'h_spacebuns', cat: 'hair', name: 'Space buns', coins: 120 },
+  { id: 'h_wolf', cat: 'hair', name: 'Shaggy', coins: 120 }, { id: 'h_spacebuns', cat: 'hair', name: 'Space buns', coins: 120 },
   { id: 'hc_purple', cat: 'hairCol', name: 'Purple haze', c: '#845ef7', coins: 120 }, { id: 'hc_flame', cat: 'hairCol', name: 'Flame red', c: '#f03e3e', grit: 150 },
   { id: 'hat_cowboy', cat: 'hat', name: 'Cowboy hat', coins: 220 }, { id: 'hat_tophat', cat: 'hat', name: 'Top hat', coins: 260 },
   { id: 'hat_wizard', cat: 'hat', name: 'Wizard hat', req: { level: 10 } }, { id: 'hat_beta', cat: 'hat', name: 'Beta tester cap', req: { badge: 'beta' } },
@@ -107,7 +110,7 @@ const COSMETICS = [
   // 2.58 (round 3 part C): hero looks for the 3D avatar. Some are free; the rest
   // are bought with Lumen (l) or Ember (e) from the weekly shop, which shows 6 of
   // them each week. rar is the rarity; as2d is what the flat 2D avatar draws instead.
-  { id: 'h_topknot', cat: 'hair', name: 'Warrior top knot', as2d: 'h_bun' }, { id: 'h_hero', cat: 'hair', name: 'Hero spikes', as2d: 'h_spiky' },
+  { id: 'h_topknot', cat: 'hair', name: 'Twin buns', as2d: 'h_spacebuns' }, { id: 'h_hero', cat: 'hair', name: 'Hero spikes', as2d: 'h_spiky' },
   { id: 'hat_hood', cat: 'hat', name: 'Ranger hood', as2d: 'hat_beanie' }, { id: 'eye_patch', cat: 'eyes', name: 'Eyepatch', as2d: 'eye_none' },
   { id: 'x_scarf', cat: 'extra', name: 'Hero scarf', as2d: 'x_none' },
   { id: 'hat_catears', cat: 'hat', name: 'Cat ears', rar: 'common', price: { l: 150 }, as2d: 'hat_none' },
@@ -142,7 +145,7 @@ const COS_RAR = { common: ['Common', '#868e96', 4], rare: ['Rare', '#1c7ed6', 3]
    a decent starter set of commons are free from the start. Any look you were
    already wearing or had unlocked stays yours (cosGrandfather). Everything can
    be bought any time; the weekly shop's six looks are 30% off. */
-const COS_START = new Set(['h_short', 'h_buzz', 'h_long', 'h_curly', 'h_side', 'h_fringe', 'h_wavy', 'h_afro', 'h_pony', 'h_bald', 'h_crop', 'h_bob', 'h_braids', 'h_cornrows', 'h_locs', 'h_twists', 'h_topknot', 'h_hero',
+const COS_START = new Set(['h_straight', 'h_band', 'h_shoulder', 'h_hooded', 'h_short', 'h_buzz', 'h_long', 'h_curly', 'h_side', 'h_fringe', 'h_wavy', 'h_afro', 'h_pony', 'h_bald', 'h_crop', 'h_bob', 'h_braids', 'h_cornrows', 'h_locs', 'h_twists', 'h_topknot', 'h_hero',
   'hc_brown', 'hc_black', 'hc_blonde', 'hc_ginger', 'f_smile', 'f_focus', 'hat_band', 'hat_cap', 'hat_beanie', 'hat_hood', 'eye_nerd', 'eye_sport', 'eye_patch',
   'kit_gear', 'kit_navy', 'kit_red', 'kit_green', 'kit_black', 'kit_white', 'sh_white', 'sh_black', 'x_scarf', 'x_backpack', 'bg_sunset']);
 const COS_BAND = { common: [30, 60], rare: [100, 160], epic: [250, 350], legendary: [600, 800] };
@@ -346,7 +349,8 @@ function avatarFull(spec = avatarSpec(), { size = 140, cls = '', face = 'right' 
   const beard = { none: '', stubble: `<path d="M45 44 Q47 58 62 60 Q77 58 79 44 Q76 54 62 55 Q48 54 45 44Z" fill="${hairC}" opacity=".28"/>`,
     moustache: `<path d="M55.5 46.3 Q59 44 62 45.5 Q65 44 68.5 46.3 Q65 47.6 62 46.6 Q59 47.6 55.5 46.3Z" fill="${hairC}"/>`,
     goatee: `<path d="M57 52 Q62 60 67 52 Q62 55 57 52Z" fill="${hairC}"/><path d="M56 46.3 Q62 44.3 68 46.3 Q62 47.6 56 46.3Z" fill="${hairC}"/>`,
-    full: `<path d="M44 40 Q44 60 62 61 Q80 60 80 40 Q78 52 70 51 Q62 47 54 51 Q46 52 44 40Z" fill="${hairC}"/>` }[L.beard];
+    full: `<path d="M44 40 Q44 60 62 61 Q80 60 80 40 Q78 52 70 51 Q62 47 54 51 Q46 52 44 40Z" fill="${hairC}"/>` };
+  beard.rugged = beard.full; beard.wizard = beard.full.replace('Q44 60 62 61 Q80 60', 'Q44 64 62 68 Q80 64'); // 2.120: the 3D-only beards' badge drawing
   const extra = { none: '', freckles: [[52, 43], [54.5, 45], [50.5, 45.5], [72, 43], [69.5, 45], [73.5, 45.5], [57, 42.5], [67, 42.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".7" fill="${shade(skin, .62)}"/>`).join(''),
     blush: `<ellipse cx="51" cy="45" rx="3.6" ry="2" fill="#ff8787" opacity=".45"/><ellipse cx="73" cy="45" rx="3.6" ry="2" fill="#ff8787" opacity=".45"/>`, mole: `<circle cx="69" cy="47" r=".9" fill="#4a2f1b"/>`,
     scar: `<path d="M71 31 L74 39" stroke="${shade(skin, .7)}" stroke-width="1.2"/><path d="M71.4 33.4 L73.6 33 M72 35.6 L74.2 35.2" stroke="${shade(skin, .7)}" stroke-width=".8"/>`,
@@ -362,7 +366,7 @@ function avatarFull(spec = avatarSpec(), { size = 140, cls = '', face = 'right' 
   const burns = { none: '', short: 4, long: 9 }[L.sideburns];
   const sideburns = burns ? `<path d="M${hl + 1.2} 34 L${hl + 1.6} ${34 + burns} L${hl + 4} ${34 + burns} L${hl + 4} 33Z M${hr - 1.2} 34 L${hr - 1.6} ${34 + burns} L${hr - 4} ${34 + burns} L${hr - 4} 33Z" fill="${hairC}"/>` : '';
   const lashes = L.lashes === 'lashes' ? [55, 69].map(x => `<path d="M${x - 3.6} 36.2 l-1.4 -1.4 M${x - 1.2} 35 l-.6 -1.8 M${x + 1.2} 35 l.6 -1.8 M${x + 3.6} 36.2 l1.4 -1.4" stroke="${ink}" stroke-width=".8" stroke-linecap="round"/>`).join('') : '';
-  const faces = `${sideburns}${eye(55)}${eye(69)}${lashes}<path d="${brows}" fill="none" stroke="${browCol}" stroke-width="${browW}" stroke-linecap="round"/>${browCut}${nose}${extra}${beard}${mouth}${glasses}`;
+  const faces = `${sideburns}${eye(55)}${eye(69)}${lashes}<path d="${brows}" fill="none" stroke="${browCol}" stroke-width="${browW}" stroke-linecap="round"/>${browCut}${nose}${extra}${beard[L.beard] || ''}${mouth}${glasses}`;
   const bw = { slim: .88, regular: 1, athletic: 1.08, broad: 1.18 }[L.build] || 1, armDx = (bw - 1) * 20;
   const hat = {
     hat_band: '<rect x="43" y="27" width="38" height="6" rx="3" fill="#e03131"/>',
@@ -456,8 +460,17 @@ const avatarBadge = (spec, size = 64) => `<span class="avbadge" style="backgroun
 // 2.116: Look like me, rebuilt for the 3D knight. Every pick here changes the character you see on the left
 // (it zooms to your face while this is open), on your island, in fights and for friends. The old cartoon-face
 // picks only ever changed the small 2D badge, so they now sit folded at the bottom under "Badge picture".
-const LOOK_HAIR3D = [['h_short', 'Short'], ['h_buzz', 'Buzz cut'], ['h_long', 'Long'], ['h_topknot', 'Top knot'], ['h_bald', 'Shaved']];
-const LOOK_BEARD3D = [['none', 'None'], ['stubble', 'Stubble'], ['full', 'Beard']];
+// 2.120: every hairstyle is its own 3D piece now, shown as a picture of the knight wearing it (hairIcon)
+const LOOK_HAIR3D = ['h_short', 'h_buzz', 'h_crop', 'h_bald', 'h_quiff', 'h_fringe', 'h_spiky', 'h_wolf', 'h_flow', 'h_pony', 'h_mohawk', 'h_undercut',
+  'h_band', 'h_shoulder', 'h_bob', 'h_side', 'h_hooded', 'h_straight', 'h_long', 'h_wavy', 'h_topknot'];
+const LOOK_BEARD3D = [['none', 'None'], ['stubble', 'Stubble'], ['full', 'Beard'], ['rugged', 'Rugged'], ['wizard', 'Long beard'], ['moustache', 'Moustache']];
+// the pictures: one sprite of the knight's head in each style (made by tools/hair-icons.js), then each facial hair
+const HAIR_ICONS = [...LOOK_HAIR3D, ...LOOK_BEARD3D.map(([v]) => 'b_' + v)], HAIR_ICON_COLS = 9, HAIR_ICON_PX = 96;
+function hairIcon(id, size = 56) {
+  const i = HAIR_ICONS.indexOf(id); if (i < 0) return '';
+  const rows = Math.ceil(HAIR_ICONS.length / HAIR_ICON_COLS);
+  return `<i class="hairic" style="width:${size}px;height:${size}px;background-size:${HAIR_ICON_COLS * size}px ${rows * size}px;background-position:${-(i % HAIR_ICON_COLS) * size}px ${-Math.floor(i / HAIR_ICON_COLS) * size}px"></i>`;
+}
 function lookEditor() {
   const L = myLook(), av = myAv(), body = typeof heroBody === 'function' ? heroBody({ ...L, _hair: av.hair }) : L.body || 'm';
   const chip = (k, v, n, on) => `<button class="lkopt ${on ? 'on' : ''}" data-act="setLook" data-k="${k}" data-v="${v}">${n}</button>`;
@@ -465,16 +478,17 @@ function lookEditor() {
   const opts = (k, list = LOOK_OPTS[k]) => list.map(([v, n]) => chip(k, v, n, L[k] === v)).join('');
   const sw = k => LOOK_OPTS[k].map(c => `<button class="lksw ${L[k] === c ? 'on' : ''}" style="background:${c}" data-act="setLook" data-k="${k}" data-v="${c}" title="${c}"></button>`).join('')
     + `<label class="lksw custom" title="Pick any colour"><input type="color" data-change="lookColor" data-k="${k}" value="${L[k] || (k === 'hairC' ? '#5c3a21' : k === 'skinC' ? '#f1c9a5' : '#6b4423')}">🎨</label>`;
-  const beard = L.beard === 'none' || L.beard === 'stubble' ? L.beard : 'full';
-  const hairOther = !LOOK_HAIR3D.some(([id]) => id === av.hair);
+  const beard = LOOK_BEARD3D.some(([v]) => v === L.beard) ? L.beard : 'full';
+  const hairBtn = id => { const c = cos(id); if (!c) return ''; const own = ownsCos(id);
+    return `<button class="lkopt lkhair ${av.hair === id ? 'on' : ''} ${ui.pfTry === id ? 'trying' : ''} ${own ? '' : 'locked'}" data-pf="pick" data-id="${id}" title="${esc(c.name)}${own ? '' : ' · click to try it on'}">${hairIcon(id)}<span>${esc(c.name)}</span>${own ? '' : `<small class="pfprice">${c.price ? cosPrice(c) : '🔒'}</small>`}</button>`; };
   const badge = (k, label) => `<div class="lookrow"><span class="lklabel">${label}</span><div class="lkopts">${LOOK_OPTS[k].map(([v, n]) => `<button class="lkopt ${L[k] === v ? 'on' : ''}" data-act="setLook" data-k="${k}" data-v="${v}"><span class="lkface">${avatarFace({ ...avatarSpec(), hat: 'hat_none', eyes: 'eye_none', face: 'f_smile', look: { ...L, [k]: v } })}</span>${n}</button>`).join('')}</div></div>`;
-  return `<div class="lookeditor"><p class="muted small-text" style="margin-top:0">All free. Every change shows on your knight straight away.</p>
+  return `<div class="lookeditor"><p class="muted small-text" style="margin-top:0">Every change shows on your knight straight away. Styles with a price can be tried on first.</p>
     ${row('Body', chip('body', 'm', 'Body A', body === 'm') + chip('body', 'f', 'Body B', body === 'f'))}
     ${row('Skin', sw('skinC'))}
-    ${row('Hairstyle', LOOK_HAIR3D.map(([id, n]) => `<button class="lkopt ${av.hair === id ? 'on' : ''}" data-pf="pick" data-id="${id}">${n}</button>`).join('') + `<button class="lkopt ${hairOther ? 'on' : ''}" data-pf="cat" data-v="hair">${hairOther ? esc(cos(av.hair)?.name || 'Other') + ' · ' : ''}More…</button>`)}
+    ${row('Hairstyle', LOOK_HAIR3D.map(hairBtn).join(''))}
     ${row('Hair colour', sw('hairC'))}
     ${row('Eye colour', sw('eyeCol'))}
-    ${row('Facial hair', LOOK_BEARD3D.map(([v, n]) => chip('beard', v, n, beard === v)).join(''))}
+    ${row('Facial hair', LOOK_BEARD3D.map(([v, n]) => `<button class="lkopt lkhair ${beard === v ? 'on' : ''}" data-act="setLook" data-k="beard" data-v="${v}">${hairIcon('b_' + v)}<span>${n}</span></button>`).join(''))}
     ${row('Glasses', opts('glasses'))}
     ${row('Earrings', opts('earrings'))}
     ${row('Build', opts('build'))}

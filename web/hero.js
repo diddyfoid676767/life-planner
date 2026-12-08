@@ -20,7 +20,7 @@
    heroMake({ spec, gear, cls, outfit, props, scale }) gives { root, play(name), update(dt), ... }.
    Old animation names (from the KayKit pack) still work: HERO_CLIP maps them. */
 
-const HERO = { gltf: null, loading: null, fail: false, tex: {} };
+const HERO = { gltf: null, loading: null, fail: false, tex: {}, hair2: null };
 const HERO_OUTFIT = { guardian: 'Knight', tactician: 'Knight', striker: 'Barbarian', monk: 'Barbarian', sage: 'Mage', bard: 'Mage', ranger: 'Rogue', rogue: 'Rogue' };
 const HERO_OUTFITS = ['Knight', 'Barbarian', 'Mage', 'Rogue'];
 // what each class wears: an outfit, the parts of it, parts borrowed from the other outfit, and its weapons
@@ -30,23 +30,30 @@ const HERO_KIT = {
   Mage: { o: 'Peasant', parts: ['Body', 'Legs', 'Arms', 'Feet'], more: ['Ranger_Belt_2'], r: 'Staff', l: 'Book' },
   Rogue: { o: 'Ranger', parts: ['Body', 'Legs', 'Arms', 'Feet', 'Belt_1', 'Belt_2'], r: 'Dagger', l: 'Dagger' },
 };
-// your hair style -> the nearest hair piece (null: none). Bought styles with no close piece are refunded.
+// your hair style -> its hair piece (null: none). 2.120: one piece per style, so every style looks like its picture.
+// Names are the Universal pieces in qhero.glb; '+name' is one of the extra pieces in hair2.glb (heroHair2).
 const HERO_HAIR = {
-  h_short: 'SimpleParted', h_side: 'SimpleParted', h_fringe: 'SimpleParted', h_quiff: 'SimpleParted', h_slick: 'SimpleParted', h_crop: 'Buzzed', h_hero: 'SimpleParted',
-  h_buzz: 'Buzzed', h_bald: null, h_cornrows: 'Buzzed', h_hightop: 'Buzzed', h_twists: 'Buzzed', h_undercut: 'Buzzed', h_curly: 'SimpleParted', h_afro: 'Buzzed',
-  h_long: 'Long', h_wavy: 'Long', h_flow: 'Long', h_locs: 'Long', h_braids: 'Long', h_bob: 'Long',
-  h_bun: 'Buns', h_topknot: 'Buns', h_pony: 'Buns', h_spacebuns: 'Buns', h_pigtails: 'Buns',
-  h_spiky: 'SimpleParted', h_mohawk: 'Buzzed', h_mullet: 'Long', h_frosted: 'SimpleParted', h_wolf: 'Long',
+  h_short: 'SimpleParted', h_buzz: 'Buzzed', h_long: 'Long', h_topknot: 'Buns', h_bald: null,
+  h_wolf: '+shaggy', h_spiky: '+spiky', h_fringe: '+messy', h_pony: '+tail', h_flow: '+flowing', h_mohawk: '+mohawk', h_quiff: '+swept',
+  h_side: '+sidepart', h_wavy: '+layered', h_undercut: '+sideshave', h_bob: '+bob', h_straight: '+straight', h_band: '+headband', h_shoulder: '+shoulder', h_crop: '+pixie', h_hooded: '+hooded',
+  // retired names (2.120): each still draws the style it's swapped to (HERO_SWAP)
+  h_slick: 'SimpleParted', h_hero: '+messy', h_curly: '+messy', h_afro: 'Buzzed', h_cornrows: 'Buzzed', h_hightop: 'Buzzed', h_twists: 'Buzzed',
+  h_locs: '+straight', h_braids: '+straight', h_bun: 'Buns', h_spacebuns: 'Buns', h_pigtails: 'Buns', h_mullet: 'Long', h_frosted: 'SimpleParted',
 };
-// bought looks that the new character can't show any more (refunded once, see heroRefund)
-const HERO_GONE = ['h_spiky', 'h_mohawk', 'h_mullet', 'h_frosted', 'h_wolf', 'h_spacebuns', 'h_pigtails', 'f_focus', 'f_grin', 'f_fierce'];
+// facial hair (look.beard) -> its piece; stubble is the Universal beard pulled flat (heroStubble)
+const HERO_BEARD = { full: 'Beard', goatee: 'Beard', stubble: 'Beard', moustache: '+b_tache', rugged: '+b_rugged', wizard: '+b_wizard' };
+// looks the character can't show, or that now share a piece with another name (hidden from the pickers; see heroRefund)
+const HERO_GONE = ['h_mullet', 'h_frosted', 'h_spacebuns', 'h_pigtails', 'f_focus', 'f_grin', 'f_fierce',
+  'h_slick', 'h_hero', 'h_curly', 'h_afro', 'h_cornrows', 'h_hightop', 'h_twists', 'h_locs', 'h_braids', 'h_bun'];
 const heroGone = id => HERO_GONE.includes(id);
-// what you wear instead of a look that's gone (all free looks)
-const HERO_SWAP = { h_spiky: 'h_short', h_mohawk: 'h_buzz', h_mullet: 'h_long', h_frosted: 'h_short', h_wolf: 'h_long', h_spacebuns: 'h_topknot', h_pigtails: 'h_pony', f_focus: 'f_smile', f_grin: 'f_smile', f_fierce: 'f_smile' };
+// what you wear instead of a look that's gone (all free looks; the same piece where that one is free too)
+const HERO_SWAP = { h_mullet: 'h_long', h_frosted: 'h_short', h_spacebuns: 'h_topknot', h_pigtails: 'h_topknot', f_focus: 'f_smile', f_grin: 'f_smile', f_fierce: 'f_smile',
+  h_slick: 'h_short', h_hero: 'h_fringe', h_curly: 'h_fringe', h_afro: 'h_buzz', h_cornrows: 'h_buzz', h_hightop: 'h_buzz', h_twists: 'h_buzz', h_locs: 'h_straight', h_braids: 'h_straight', h_bun: 'h_topknot' };
 // 2.84: once, give back what you paid for those looks and switch to the nearest free one
+// 2.120: again for the styles retired when every style got its own piece (heroRefund 2)
 function heroRefund() {
-  if (!D?.arena || D.arena.heroRefund) return;
-  D.arena.heroRefund = 1;
+  if (!D?.arena || (D.arena.heroRefund || 0) >= 2) return;
+  D.arena.heroRefund = 2;
   const own = D.arena.owned || {}, back = { l: 0, e: 0 }, names = [];
   for (const id of HERO_GONE) {
     const c = cos(id); if (!c || !own[id]) continue;
@@ -54,11 +61,12 @@ function heroRefund() {
     if (c.price) { back.l += c.price.l || 0; back.e += c.price.e || 0; names.push(c.name); }
   }
   const av = myAv(); let swapped = false;
+  if (heroGone(av.hair) && !D.arena.look?.body) D.arena.look = { ...(D.arena.look || {}), body: heroBody({ ...myLook(), _hair: av.hair }) }; // keep the body the old style guessed
   for (const k of ['hair', 'face']) if (heroGone(av[k])) { av[k] = HERO_SWAP[av[k]] || AV_DEFAULT[k]; swapped = true; }
   if (swapped) D.arena.av = av;
   if (back.l || back.e) { const s = cdState(); s.got = s.got || { l: 0, e: 0 }; s.got.l = (s.got.l || 0) + back.l; s.got.e = (s.got.e || 0) + back.e; }
   save();
-  if (names.length) toast('💸 Looks refunded', `The new 3D character can't wear ${names.join(', ')}, so you got back ${[back.l && LUMEN + ' ' + back.l, back.e && EMBER + ' ' + back.e].filter(Boolean).join(' and ')}.`);
+  if (names.length) toast('💸 Looks refunded', `${names.join(', ')} ${names.length > 1 ? 'were' : 'was'} retired from the 3D character, so you got back ${[back.l && LUMEN + ' ' + back.l, back.e && EMBER + ' ' + back.e].filter(Boolean).join(' and ')}.`);
 }
 // old animation names -> Universal Animation Library clips
 const HERO_CLIP = {
@@ -97,7 +105,10 @@ function heroLoad() {
   if (HERO.loading) return HERO.loading;
   if (!window.THREE?.GLTFLoader) return Promise.resolve(null);
   const model = new Promise((ok, no) => new THREE.GLTFLoader().load('hero/qhero.glb', ok, undefined, no));
-  HERO.loading = Promise.all([model, ...HERO_TEXS.map(heroTexLoad)]).then(([g]) => {
+  // 2.120: the extra hair and beard pieces (hero/hair2.glb); the character still loads without them
+  const hair2 = new Promise(ok => new THREE.GLTFLoader().load('hero/hair2.glb', ok, undefined, e => { console.warn('hair2', e); ok(null); }));
+  HERO.loading = Promise.all([model, hair2, ...HERO_TEXS.map(heroTexLoad)]).then(([g, h2]) => {
+    if (h2) { HERO.hair2 = {}; h2.scene.traverse(m => { if (m.isMesh) { const k = (m.parent?.name?.startsWith('H_') ? m.parent.name : m.name).replace(/^H_/, '').replace(/_\d+$/, ''); (HERO.hair2[k] = HERO.hair2[k] || []).push(m); } }); }
     // play every clip in place: the hips may bob and lean but never wander off
     for (const a of g.animations) for (const t of a.tracks) if (/^pelvis\.position/.test(t.name)) { const v = t.values, x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0 + (v[i] - x0) * .25; } }
     HERO.gltf = g; return g;
@@ -107,7 +118,7 @@ function heroLoad() {
 function heroReady() { if (!HERO.gltf) heroLoad(); return !!HERO.gltf; }
 function heroOutfitOf(clsId) { return HERO_OUTFIT[clsId] || 'Rogue'; }
 // which body: picked on the You page; before that, a guess from the look (it's one click to change)
-function heroBody(L) { return L.body === 'f' || L.body === 'm' ? L.body : (L.lashes === 'lashes' || ['h_long', 'h_bob', 'h_pony', 'h_bun', 'h_pigtails', 'h_spacebuns', 'h_braids', 'h_wavy'].includes(L._hair) ? 'f' : 'm'); }
+function heroBody(L) { return L.body === 'f' || L.body === 'm' ? L.body : (L.lashes === 'lashes' || ['h_long', 'h_bob', 'h_pony', 'h_bun', 'h_pigtails', 'h_spacebuns', 'h_braids', 'h_wavy', 'h_straight', 'h_band', 'h_shoulder', 'h_hooded'].includes(L._hair) ? 'f' : 'm'); }
 
 // ---------- materials: toon light, painted texture, your colours on the masked parts ----------
 let HERO_GRAD = null;
@@ -161,6 +172,42 @@ function heroStubble(m) {
   }
   m.geometry = g; m.userData.ink = 1;
 }
+// ---------- 2.120: the extra hair pieces (Quaternius Ultimate Modular Men / Women, CC0) ----------
+// hair2.glb keeps each piece in its source head's units (x by half-width, y by height above the head bone, z by
+// half-depth around the head's middle); HERO_HEADBOX turns that into each body's head. pad lifts it off the scalp.
+const HERO_HEADBOX = { m: { hx: .094, top: .212, z0: -.104, z1: .132 }, f: { hx: .089, top: .219, z0: -.101, z1: .123 }, pad: 1.04, lift: .008 };
+const HERO_H2GEO = new Map();
+function heroHair2Geo(src, body) {
+  const key = src.geometry.uuid + body; let g = HERO_H2GEO.get(key);
+  if (g) return g;
+  const B = HERO_HEADBOX[body] || HERO_HEADBOX.m, zc = (B.z0 + B.z1) / 2, hz = (B.z1 - B.z0) / 2, k = HERO_HEADBOX.pad, yc = B.top * .55;
+  g = src.geometry.clone(); const P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) * B.hx * k, yc + (P.getY(i) * B.top - yc) * k + HERO_HEADBOX.lift, zc + P.getZ(i) * hz * k);
+  g.computeVertexNormals(); g.computeBoundingSphere();
+  HERO_H2GEO.set(key, g); return g;
+}
+function heroHair2(key, body, K, skin) {
+  const parts = HERO.hair2?.[key]; if (!parts) return null;
+  const G = new THREE.Group(), mats = [], lowQ = typeof D === 'object' && D?.settings?.lowQuality;
+  const hairC = new THREE.Color(K.hair), shaveC = new THREE.Color(av3mix(skin, K.hair, .7));
+  for (const src of parts) {
+    const geo = heroHair2Geo(src, body), shave = /shave/.test(src.material?.name || '');
+    const m = new THREE.MeshToonMaterial({ color: shave ? shaveC : hairC.clone().multiplyScalar(.72), gradientMap: heroGrad() });
+    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <output_fragment>', HERO_RIM + '#include <output_fragment>'); };
+    m.customProgramCacheKey = () => 'qhair2';
+    const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.name = 'Hair2_' + key; G.add(mesh); mats.push(m);
+    if (!lowQ) { const ink = new THREE.Mesh(geo, heroInkThin()); ink.name = 'Hair2Ink'; ink.userData.ink = 1; G.add(ink); }
+  }
+  G.userData.mats = mats; return G;
+}
+// put g on a bone, in the rig's own axes at the bone (the pieces were measured that way, in the rest pose)
+function heroOnBone(rig, b, g) {
+  if (!b) return;
+  rig.updateMatrixWorld(true);
+  const rel = new THREE.Matrix4().copy(rig.matrixWorld).invert().multiply(b.matrixWorld), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  rel.decompose(p, q, sc);
+  g.quaternion.copy(q).invert(); g.scale.set(1 / sc.x, 1 / sc.y, 1 / sc.z); b.add(g);
+}
 // ---------- building one ----------
 function heroMake(o = {}) {
   const G = HERO.gltf; if (!G) return null;
@@ -174,9 +221,12 @@ function heroMake(o = {}) {
   const shoeOn = (spec.shoes && spec.shoes !== 'sh_white') || tint.shoe;
   const K = { kitK: (spec.kit && spec.kit !== 'kit_gear') || tint.kit ? 1 : o.cls ? .45 : 0, skin: heroSkin(K0.skin), kit: kitC, shoe: tint.shoe || K0.shoe, hair: K0.hair, eye: K0.eye, pat: K0.pattern ? av3pattern(K0.pattern, kitC) : null };
   const hood = spec.hat === 'hat_hood' && !Object.keys(gear).some(b => ['Study Cap', 'Helm', 'Headband'].includes(b));
-  const hairPiece = HERO_HAIR[spec.hair] === undefined ? 'SimpleParted' : HERO_HAIR[spec.hair];
-  const hairName = hairPiece === 'Buzzed' && body === 'f' ? 'BuzzedFemale' : hairPiece;
-  const beard = ['full', 'goatee', 'moustache', 'stubble'].includes(L.beard), stubble = L.beard === 'stubble'; // 2.116: either body; stubble is the beard piece, barely darker than your skin
+  let hairPiece = HERO_HAIR[spec.hair] === undefined ? 'SimpleParted' : HERO_HAIR[spec.hair];
+  if (hairPiece?.[0] === '+' && !HERO.hair2?.[hairPiece.slice(1)]) hairPiece = 'SimpleParted'; // the extra pieces didn't load
+  const hair2 = hairPiece?.[0] === '+' ? hairPiece.slice(1) : '';
+  const hairName = hair2 ? '' : hairPiece === 'Buzzed' && body === 'f' ? 'BuzzedFemale' : hairPiece;
+  const beardPiece = HERO_BEARD[L.beard] || '', beard2 = beardPiece[0] === '+' && HERO.hair2?.[beardPiece.slice(1)] ? beardPiece.slice(1) : '';
+  const beard = beardPiece === 'Beard', stubble = L.beard === 'stubble'; // 2.116: either body; stubble is the beard piece, barely darker than your skin
   // the parts to show
   const want = new Set([`${body.toUpperCase()}_SuperHero_Male`, `${body.toUpperCase()}_Superhero_Female`, `${body.toUpperCase()}_Eyes`, `${body.toUpperCase()}_Eyebrows`]);
   const partName = (out, p) => { const b = `${Gd}_${out}_`; return { Feet: [b + 'Feet', b + 'Feet_Boots'], Pauldron: [b + 'Acc_Pauldron', b + 'Acc_Pauldrons'], Bracer: [b + 'Arms_Bracer'], Belt_1: [b + 'Body_Belt_1'], Belt_2: [b + 'Body_Belt_2'], Hood: [b + 'Head_Hood'] }[p] || [b + p]; };
@@ -204,6 +254,8 @@ function heroMake(o = {}) {
   root.add(rig);
   const bone = n => rig.getObjectByName(n);
   rig.updateMatrixWorld(true);
+  // 2.120: the extra hair and beard pieces sit on the head bone (they move with it like the skinned ones)
+  for (const k of [!hood && hair2, beard2]) if (k) { const g = heroHair2(k, body, K, K0.skin); if (g) { heroOnBone(rig, bone('Head'), g); mats.push(...g.userData.mats); } }
 
   // weapons: copies of the loose prop meshes, in your hands
   const weapons = {};
@@ -219,7 +271,7 @@ function heroMake(o = {}) {
   if (o.props) { if (kit.r) prop(kit.r, 'hand_r', 'r'); if (kit.l) prop(kit.l, 'hand_l', 'l'); }
 
   // the toon cosmetics: headwear, eyewear, extras, charm and pet, without a toon head or body
-  const fig = av3figure({ ...spec, force: '', bare: true, hat: hood ? 'hat_none' : spec.hat, hairPiece: !!hairName || beard, heroHead: HERO_HEAD[body] }, gear, o.cls || ''), P = fig.userData.P;
+  const fig = av3figure({ ...spec, force: '', bare: true, hat: hood ? 'hat_none' : spec.hat, hairPiece: !!hairName || !!hair2 || beard || !!beard2, heroHead: HERO_HEAD[body] }, gear, o.cls || ''), P = fig.userData.P;
   for (const m of P.base) m.parent?.remove(m);
   fig.scale.set(1, 1, 1); fig.updateMatrixWorld(true);
   const rootInv = new THREE.Matrix4().copy(rig.matrixWorld).invert(), wp = n => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(rootInv, bone(n).matrixWorld));
@@ -319,12 +371,26 @@ function heroMake(o = {}) {
 const HERO_STYLE = { bones: { Head: 1.15, hand_l: 1.12, hand_r: 1.12 }, outline: .011, stubble: .04, ink: '#1a1426' };
 // an ink outline: a slightly fattened copy of each body part, drawn inside out in dark ink, on the same bones
 let HERO_INK = null;
-function heroOutline(rig) {
+function heroInk() {
   if (!HERO_INK) {
     HERO_INK = new THREE.MeshBasicMaterial({ color: HERO_STYLE.ink, side: THREE.BackSide });
     HERO_INK.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${HERO_STYLE.outline.toFixed(4)};`); };
     HERO_INK.customProgramCacheKey = () => 'qink1';
   }
+  return HERO_INK;
+}
+// a thinner ink for the extra hair pieces: their strands are thin open sheets, so the full outline swamps them
+let HERO_INK2 = null;
+function heroInkThin() {
+  if (!HERO_INK2) {
+    HERO_INK2 = new THREE.MeshBasicMaterial({ color: HERO_STYLE.ink, side: THREE.BackSide });
+    HERO_INK2.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${(HERO_STYLE.outline * .45).toFixed(4)};`); };
+    HERO_INK2.customProgramCacheKey = () => 'qink2';
+  }
+  return HERO_INK2;
+}
+function heroOutline(rig) {
+  heroInk();
   const list = []; rig.traverse(m => { if (m.isSkinnedMesh && !m.userData.ink) list.push(m); });
   const made = [];
   for (const m of list) {
