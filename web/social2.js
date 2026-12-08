@@ -125,11 +125,19 @@ function scorePct(s) {
   m = /(\d+(?:\.\d+)?)\s*%/.exec(s); if (m) return Math.min(100, +m[1]);
   return typeof letterPct === 'function' ? letterPct(s) : null; // 2.117: a letter only counts as the middle of its band
 }
+// 2.120: weights for a list of results. A result with no weighting, in a subject where others have one,
+// counts like an average weighted task there (so an exam isn't drowned out by 25% SACs); with none at all, all count 1.
+function gradeWeights(list, re) {
+  re = re || /(\d+(?:\.\d+)?)\s*%/;
+  const raw = list.map(a => { const w = +(re.exec(a.weight || '') || [])[1]; return w > 0 ? w : 0; }), mean = {};
+  list.forEach((a, i) => { if (raw[i]) { const m = mean[a.subjectId] = mean[a.subjectId] || [0, 0]; m[0] += raw[i]; m[1]++; } });
+  return list.map((a, i) => raw[i] || (mean[a.subjectId] ? mean[a.subjectId][0] / mean[a.subjectId][1] : 1));
+}
 function myGrades() {
   const y = today().slice(0, 4), by = {};
-  for (const a of D.assessments) {
-    const p = scorePct(a.score); if (p == null || !(a.date || '').startsWith(y)) continue;
-    const w = +(/(\d+(?:\.\d+)?)\s*%/.exec(a.weight || '') || [])[1] || 1, k = a.subjectId;
+  const L = D.assessments.filter(a => scorePct(a.score) != null && (a.date || '').startsWith(y)), W = gradeWeights(L);
+  for (const [i, a] of L.entries()) {
+    const p = scorePct(a.score), w = W[i], k = a.subjectId;
     (by[k] = by[k] || { w: 0, t: 0, c: 0 }); by[k].w += w; by[k].t += p * w; by[k].c++;
   }
   const subs = Object.entries(by).map(([id, b]) => [subj(id).name.slice(0, 30), Math.round(b.t / b.w * 10) / 10, b.c]);
