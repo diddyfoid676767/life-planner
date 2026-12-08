@@ -48,7 +48,10 @@
     let r = all().filter(x => words.every(w => (x.t + ' ' + (x.sub || '') + ' ' + x.k).toLowerCase().includes(w)));
     if (!s) r = r.filter(x => x.k === 'Page' || x.k === 'Action');
     r.sort((a, b) => (a.old - b.old) || (b.t.toLowerCase().startsWith(s) - a.t.toLowerCase().startsWith(s)));
-    rows = r.slice(0, 12); at = Math.min(at, Math.max(0, rows.length - 1));
+    rows = r.slice(0, 12);
+    // 2.125: one box for search and quick add: type a sentence and press Enter on the add row
+    if (s.length > 2 && typeof quickAdd === 'function') { const raw = q.value.trim(); rows.push({ k: 'Add', t: `＋ Add “${raw}”`, sub: 'a task, SAC, event or workout, checked before it saves', run: () => quickAdd(raw) }); }
+    at = Math.min(at, Math.max(0, rows.length - 1));
     list.innerHTML = rows.length ? rows.map((x, i) => `<li role="option" data-i="${i}" class="${i === at ? 'on' : ''}"><span class="cmdk-k">${esc(x.k)}</span><span class="cmdk-t">${esc(x.t)}</span>${x.sub ? `<span class="cmdk-s">${esc(x.sub)}</span>` : ''}</li>`).join('') : '<li class="cmdk-none">Nothing found</li>';
   }
   function open(on) {

@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.125.0', notes: [
+    { t: 'The search box (Ctrl+K) is now also quick add: type "Biology SAC Thursday 9am" and press Enter on the Add row', k: 'new' },
+    { t: 'Settings tabs are now Account, Look & sound, Reminders & calendars and Data & updates, and Send feedback lives at the top of Settings', k: 'tweak' },
+    { t: 'The Menu is shorter: Feedback moved to Settings, and the old menu-layout card for the sidebar is gone', k: 'tweak' },
+  ] },
   { v: '2.124.0', notes: [
     { t: 'Tidied Solis: removed the Ask Claude chat, the posture check, the pop-out mini player and friend challenges, none of which were being used', k: 'tweak' },
     { t: 'Cleared out leftover email-checking and Brain.fm code, so Solis is smaller and starts a little quicker', k: 'tweak' },
