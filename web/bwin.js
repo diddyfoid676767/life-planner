@@ -32,7 +32,6 @@ function bwOpen(id, tab) {
   }
   if ((ui.isTab || 'personal') !== 'personal' && view === 'islands') ui.isTab = 'personal';
   const same = view === 'bw' && ui.bw?.id === id;
-  if (id === 'workshop' && typeof WK === 'object' && WK.on && typeof wkToggle === 'function') wkToggle(false);
   ui.bw = { id, tab: tab || (same ? ui.bw.tab : null), dots: false };
   Object.assign(ui, { hxSel: null, isPanel: null }); view = 'bw'; window.scrollTo(0, 0); render();
   if (!same && typeof sfx === 'function') try { sfx('open'); } catch (e) { }

@@ -60,7 +60,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   await p.screenshot({ path: S + '/army-brief.png' });
   await clk('#isfull [data-sga="go"]');
   await p.waitForFunction(() => SGA_P && ui.sgRun?.army, null, { timeout: 15000 }).catch(() => { }); await sleep(800);
-  const s3 = await ev(() => [!!document.getElementById('sgabar'), document.querySelectorAll('#sgabar .sga-c').length, SGA_P.M.coast.length, !!SGA_P.coast, SGR.H.root.visible, !WK.on]);
+  const s3 = await ev(() => [!!document.getElementById('sgabar'), document.querySelectorAll('#sgabar .sga-c').length, SGA_P.M.coast.length, !!SGA_P.coast, SGR.H.root.visible, true]);
   ok(s3[0] && s3[1] >= 5 && s3[2] > 10 && s3[3] && !s3[4] && s3[5], '3. you look down on the island with the troop bar and the coast lit up ' + JSON.stringify(s3));
   await p.screenshot({ path: S + '/army-start.png' });
   // 4. tap the coast: drop the hero, then drag a line of swordsmen
@@ -89,7 +89,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   await clk('#sgabar [data-sga="speed"]'); ok(await ev(() => ui.sgRun.speed === 2), '6b. the speed button goes 2x');
   await ev(() => { ui.sgRun.speed = 40; }); // headless draws slowly: hurry it along
   await p.waitForFunction(() => ui.sgRun?.done && !SGA_P, null, { timeout: 200000 }).catch(() => { }); await sleep(800);
-  const r7 = await ev(() => { const R = ui.sgRun, back = sgLiveRun(HI.doc, R.ch, R.A, R.seed, R.res.tr); return [/Test result/.test(document.querySelector('#isfull .ispanel')?.innerText || ''), /Led by hand/.test(document.querySelector('#isfull .ispanel')?.innerText || ''), R.res.stars, R.res.pct, back.stars, back.pct, JSON.stringify(back.ev) === JSON.stringify(R.res.ev), R.res.tr.length, R.res.t, R.why]; });
+  const r7 = await ev(() => { const R = ui.sgRun, back = sgArmyRun(HI.doc, R.ch, R.A, R.seed, R.res.tr); return [/Test result/.test(document.querySelector('#isfull .ispanel')?.innerText || ''), /Led by hand/.test(document.querySelector('#isfull .ispanel')?.innerText || ''), R.res.stars, R.res.pct, back.stars, back.pct, JSON.stringify(back.ev) === JSON.stringify(R.res.ev), R.res.tr.length, R.res.t, R.why]; });
   ok(r7[0] && r7[1], '7. the run ends with the result ' + JSON.stringify(r7));
   ok(r7[6] && r7[2] === r7[4] && r7[3] === r7[5], '7b. the orders replay to exactly the same result ' + JSON.stringify(r7.slice(2)));
   await p.screenshot({ path: S + '/army-result.png' });

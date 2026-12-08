@@ -75,7 +75,7 @@ function shellRing(on) {
 // 2.83: settings are the gear in the top-right corner (and Esc when nothing else is open), not part of the Hall
 function shellSettings() { shellMap(false); shellRing(false); view = 'settings'; window.scrollTo(0, 0); render(); }
 function shellNothingOpen() {
-  return view === 'islands' && !ui.hxP && !ui.hxSel && !ui.isPanel && !ui.hxVisit && !ui.isSel && !ui.isPlace && !(typeof WK === 'object' && WK.on) && !(typeof SO !== 'undefined' && SO)
+  return view === 'islands' && !ui.hxP && !ui.hxSel && !ui.isPanel && !ui.hxVisit && !ui.isSel && !ui.isPlace && !(typeof SO !== 'undefined' && SO)
     && !document.querySelector('dialog[open], #guidefx, #cmdk:not([hidden]), #gqa.open, #ftov') && !(typeof focusFullOpen !== 'undefined' && focusFullOpen) && !(typeof tourAt === 'number' && tourAt >= 0);
 }
 function shellInit() {
@@ -239,7 +239,7 @@ function stewardHtml() {
     ${row('🔒', 'Privacy', 'Your planner stays on this computer. Only your name, avatar, house and leaderboard numbers are shared.', '<a class="btn small" href="https://diddyfoid676767.github.io/life-planner/download/privacy.html" target="_blank" rel="noopener noreferrer">Read the privacy page</a>')}
     ${row('🔔', 'Notifications', perm === 'granted' ? 'On: reminders and timers can pop up.' : perm === 'denied' ? 'Blocked in this browser.' : 'Off for now.', perm === 'granted' || perm === 'unsupported' ? '' : '<button class="btn small" data-shell="notify">Turn on</button>')}
     ${row('🎨', 'Graphics', 'High shows the real sun with moving shadows and water reflections. Medium is simpler and faster; Low drops shadows, the sun and weather. The 2D map is for computers that struggle with 3D.', `${gfxPick()}<label class="row"><input type="checkbox" data-mn="map2d" ${D.settings.map2d ? 'checked' : ''}> 2D map</label>`)}
-    ${typeof rollPick === 'function' ? row('🤸', 'Roll key', 'The key that rolls when you walk the island and in boss fights. A mouse side button always rolls too.', rollPick()) : ''}
+    ${typeof rollPick === 'function' ? row('🤸', 'Roll key', 'The key that rolls in boss fights. A mouse side button always rolls too.', rollPick()) : ''}
     ${typeof ONLINE !== 'undefined' && ONLINE ? '' : row('⬆️', 'Updates', `Solis ${esc(typeof appVersion === 'string' ? appVersion : '')}. Updates install by themselves.`, '<button class="btn small primary" data-act="checkUpdateNow">Check for updates</button>')}
   </div>`;
 }
@@ -278,7 +278,7 @@ document.addEventListener('keydown', e => {
     if (view !== 'islands' && !e.defaultPrevented && !(typeof focusFullOpen !== 'undefined' && focusFullOpen)) { view = 'islands'; render(); e.preventDefault(); return; }
     if (!e.defaultPrevented && shellNothingOpen()) { e.preventDefault(); shellSettings(); }
   } else if ((e.key === 'm' || e.key === 'M') && !e.repeat && !ui.hxP) { e.preventDefault(); shellMap(!document.getElementById('shmap')); }
-  else if (/^[1-6]$/.test(e.key) && !e.repeat && !ui.hxP && !(typeof WK === 'object' && WK.on)) { e.preventDefault(); shellRing(false); if (typeof bwOpen === 'function') bwOpen(SHELL_RING[+e.key - 1][0]); }
+  else if (/^[1-6]$/.test(e.key) && !e.repeat && !ui.hxP) { e.preventDefault(); shellRing(false); if (typeof bwOpen === 'function') bwOpen(SHELL_RING[+e.key - 1][0]); }
 });
 shellInit();
 
