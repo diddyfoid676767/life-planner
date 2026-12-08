@@ -39,13 +39,46 @@ const SGA = {
   },
   order: ['sword', 'archer', 'brute', 'healer', 'scamp', 'boom', 'stone', 'charger', 'lmage', 'bee', 'drake', 'wisp'],
   def: { sword: 5, archer: 4, brute: 1, healer: 0, scamp: 0, boom: 0, stone: 0, charger: 0, lmage: 0, bee: 0, drake: 0, wisp: 0 },
-  v: 5, // the rules a new run is played with (ch.v). 3 = 2.137: the mage tower's blind spot, archer towers finish what they hurt, Sunlances and Gust traps.
+  v: 6, // the rules a new run is played with (ch.v). 3 = 2.137: the mage tower's blind spot, archer towers finish what they hurt, Sunlances and Gust traps.
         // 4 = 2.138: flyers, Skybolts and Sky snares; the mage tower can't hit flyers
         // 5 = 2.139: siege spells (ch.sp) and Wisps that can't be seen for their first seconds
+        // 6 = 2.140: the balance pass (t6 below, SG.t6 in sgT6), spells grow with your Mind, and allies (ch.al) who lent a hand
   alt: 1.7, // 2.138: how high flyers fly above the ground
   lvm: [1, 1.12, 1.25, 1.4, 1.55], // troop level: × its health and damage shares
   jumpT: .6, // 2.137: seconds a charger's jump over a wall adds (before its speed)
+  // 2.140 (troop stage T6): the balance pass. Changes to the troops above for runs played with the v6 rules (older runs keep
+  // the numbers they were played with). Why each one changed is in siege-troops/t6-tuning.md
+  t6: {
+    scamp: { hp: .08, dps: .07, loot: 2.5 },
+    boom: { hp: .07 },
+    healer: { heal: .035 },
+    stone: { hp: .75 },
+    charger: { hp: .3, dps: .12 },
+    bee: { hp: .3, dps: .14 },
+    drake: { hp: .85, dps: .24 },
+    wisp: { hp: .1 },
+  },
+  // 2.140: a housemate who lent a hand, dropped like a troop: their own published character (stats, health, class passives,
+  // no class skill). keep: × their health and damage by Keep of Allies level; n: how many can come, by Keep level
+  ally: { n: 'Ally', ns: 'Allies', e: '🤝', sz: 0, r: 0, pref: 'any', bar: 1.6, keep: [1, 1.05, 1.1, 1.15, 1.2], max: [1, 1, 2, 2, 3] },
+  // 2.140: siege spells grow with your Mind (v6): × (a + Mind / b), between lo and hi
+  spMind: { a: .75, b: 200, lo: .8, hi: 1.5 },
 };
+// the troop list a run is played with: the v6 balance pass on top of the old numbers (and the ally), or the old numbers
+let SGA_T6 = null;
+function sgaT6() {
+  if (SGA_T6) return SGA_T6;
+  const o = {}; for (const [t, C] of Object.entries(SGA.types)) o[t] = { ...C, ...(SGA.t6[t] || {}) };
+  o.ally = { ...SGA.ally };
+  return (SGA_T6 = o);
+}
+// 2.140: an ally's fighting stats from what was saved with the run (numbers only, with safe defaults)
+function sgaAllyA(x) {
+  const A = x?.A || {}, n = (v, d) => Number.isFinite(+v) ? +v : d;
+  return { n: x?.n || 'Ally', cls: A.cls || '', pw: n(A.pw, 1), max: Math.max(50, Math.min(5000, n(A.max, 240))), body: Math.max(1, Math.min(2000, n(A.body, 12))), mind: Math.max(1, Math.min(2000, n(A.mind, 10))), spd: Math.max(.8, Math.min(1.6, n(A.spd, 1.05))), spot: 0, dr: Math.min(.3, n(A.dr, 0)), dodge: Math.min(.3, n(A.dodge, 0)), regen: Math.min(.01, n(A.regen, 0)), noRoot: !!A.noRoot };
+}
+// how much your Mind adds to your siege spells (v6 runs)
+const sgsMindK = A => { const M = SGA.spMind; return Math.round(Math.max(M.lo, Math.min(M.hi, M.a + (+A?.mind || 0) / M.b)) * 100) / 100; };
 // 2.139 (troop stage T5): siege spells. No spell shop: your equipped Mind spells (fight.js) each get a siege effect,
 // cast by tapping the island (keys 2 to 4). Once a run each, twice with 3+ points in the Arcana talents. They go with the run (ch.sp, ch.spn).
 const SGSP = {
@@ -91,6 +124,7 @@ function sgArmySim(d, ch, A, seed = 'test') {
   const H = k => hxHt(k, st), pos = k => hxPos(...hxQR(k)), dist = (x1, z1, x2, z2) => Math.hypot(x1 - x2, z1 - z2) / 2;
   const coast = sgRim(st).filter(k => sgReach(st, k)), coastSet = new Set(coast), start = sgSpawn(st, ch.side || 0);
   const left = { hero: 1, ...ch.army }, U = [], ev = [], frames = [];
+  if ((ch.v || 0) >= 6 && ch.al?.length) left.ally = Math.min(3, ch.al.length); // 2.140: allies who lent a hand
   const sum = { dmgBy: {}, trapsHit: 0, trapsSpot: 0, guardsBeat: 0, broke: 0, walls: 0, lost: {}, sent: {} };
   let t = 0, step = 0, over = false, banner = 0, planted = false, stars = 0;
   const E = (kind, o = {}) => ev.push({ t: +t.toFixed(2), kind, ...o });
@@ -105,19 +139,27 @@ function sgArmySim(d, ch, A, seed = 'test') {
   // 2.138 (troop stage T4, ch.v 4): flyers (u.air), Skybolts and Sky snares. Runs from before only ever had ground troops
   // 2.139 (troop stage T5, ch.v 5): siege spells (SP, casts, zones Z, frozen towers frz) and hidden wisps (u.hide)
   const V5 = (ch.v || 0) >= 5, SP = V5 ? (ch.sp || []).slice(0, 3) : [], casts = SP.map(() => ch.spn || 1), Z = [], frz = {}; let lastAuto = -9;
+  // 2.140 (troop stage T6, ch.v 6): the balance pass (TYP, DF), spells that grow with your Mind (spK) and allies (ch.al)
+  const V6 = (ch.v || 0) >= 6, TYP = V6 ? sgaT6() : SGA.types, DF = V6 ? sgT6() : SG, spK = V6 ? sgsMindK(A) : 1, AL = V6 ? (ch.al || []).slice(0, 3) : [];
+  if (V6 && DF.lvm !== SG.lvm) { // 2.140: towers, guards, buildings and traps of levels 4 and 5 are stronger in v6 runs (walls, gates and the hall as before)
+    const r = lv => { const i = Math.max(0, Math.min(4, (lv || 1) - 1)); return DF.lvm[i] / SG.lvm[i]; };
+    for (const s of S) { if (s.kind === 'hall' || s.kind === 'wall' || s.kind === 'gate') continue; const k = r(s.lv); s.hp *= k; s.max *= k; s.m = (s.m || 1) * k; if (s.guard) { s.guard.hp *= k; s.guard.max *= k; s.guard.dps *= k; } }
+    for (const tr of Object.values(traps)) tr.lvm *= r(tr.lv);
+  }
   const V4 = (ch.v || 0) >= 4, landR = hxW(st).R || HH_R, onMap = k => { const [q, r] = hxQR(k); return hxDist(q, r) <= landR; };
   // how hard a unit hits a structure kind, per second
   const LOOT = ['lbank', 'ebank', 'vault', 'treasury'], lvK = t => sgaLvK(ch, t);
   const dps = (u, kind, base) => {
     if (u.hero) return u.ban > 0 ? sgDps(A, kind, u) * u.banK : sgDps(A, kind, u); // 2.139: a War banner or Sunburst
-    const C = SGA.types[u.t]; let v = (C.dps || 0) * sgDps(A, kind, u) * lvK(u.t);
+    if (u.al) { const v = sgDps(u.A0, kind, u) * u.alk; return u.ban > 0 ? v * u.banK : v; } // 2.140: an ally hits with their own character
+    const C = TYP[u.t]; let v = (C.dps || 0) * sgDps(A, kind, u) * lvK(u.t);
     if (C.guard && (kind === 'guard' || kind === 'guardU')) v *= C.guard; // 2.139: wisps hit guards harder
     if (u.ban > 0) v *= u.banK;
     if ((kind === 'wall' || kind === 'gate') && C.wall) v *= C.wall;
     if (C.loot && LOOT.includes(base)) v *= C.loot; // 2.134: scamps hit banks harder
     return v;
   };
-  const reach = u => u.hero ? 1 : Math.floor((SGA.types[u.t].r || 0) + 1); // in hexes from your hex to the target's hex (1 = next to it)
+  const reach = u => u.hero ? 1 : Math.floor((TYP[u.t].r || 0) + 1); // in hexes from your hex to the target's hex (1 = next to it)
   // cheapest route (in seconds) for this unit; breaking through costs the time to break it
   const dij = (u, tgt) => {
     const cost = new Map([[u.k, 0]]), prev = new Map(), done = new Set(), q = [[0, u.k]];
@@ -136,7 +178,7 @@ function sgArmySim(d, ch, A, seed = 'test') {
         if (b != null) w += u.t === 'boom' ? 1 : S[b].hp / Math.max(1, dps(u, S[b].kind, S[b].base));
         const nc = c + w; if (nc < (cost.get(n) ?? 1e9)) { cost.set(n, nc); prev.set(n, k); q.push([nc, n]); }
       }
-      if (SGA.types[u.t]?.jump) for (const [n2, w] of jumps(k)) { if (done.has(n2)) continue; const nc = c + w / u.sp; if (nc < (cost.get(n2) ?? 1e9)) { cost.set(n2, nc); prev.set(n2, k); q.push([nc, n2]); } }
+      if (TYP[u.t]?.jump) for (const [n2, w] of jumps(k)) { if (done.has(n2)) continue; const nc = c + w / u.sp; if (nc < (cost.get(n2) ?? 1e9)) { cost.set(n2, nc); prev.set(n2, k); q.push([nc, n2]); } }
     }
     return { cost, prev };
   };
@@ -167,7 +209,7 @@ function sgArmySim(d, ch, A, seed = 'test') {
       if (s.hp <= 0) continue;
       let best = 1e9; for (const n of spots(u, s)) { const c = R.cost.get(n); if (c != null && c < best) best = c; }
       if (best >= 1e9) continue;
-      const isDef = s.kind === 'tower' || s.kind === 'guard', isBank = LOOT.includes(s.base), isWall = s.kind === 'wall' || s.kind === 'gate', pref = u.hero ? '' : SGA.types[u.t].pref;
+      const isDef = s.kind === 'tower' || s.kind === 'guard', isBank = LOOT.includes(s.base), isWall = s.kind === 'wall' || s.kind === 'gate', pref = u.hero ? '' : TYP[u.t].pref;
       if (isWall && u.air) continue; // 2.138: flyers have no reason to break walls
       let pen = 0;
       // 2.134: each troop's own target. Brutes don't mind walls; boomcaps want them; the rest only break what's in the way
@@ -194,6 +236,7 @@ function sgArmySim(d, ch, A, seed = 'test') {
     if (u.hp <= 0) return;
     if (u.hero && A.dodge && rnd() < A.dodge) { E('dodge', { from, u: u.id }); return; }
     if (u.hero) { dmg *= 1 - A.dr; if (u.shield > 0 && !pierce) { const s = Math.min(u.shield, dmg); u.shield -= s; dmg -= s; } }
+    if (u.al) { if (u.A0.dodge && rnd() < u.A0.dodge) { E('dodge', { from, u: u.id }); return; } dmg *= 1 - (u.A0.dr || 0); } // 2.140: an ally keeps its class passives
     if (u.ward > 0 && !pierce) { const s = Math.min(u.ward, dmg); u.ward -= s; dmg -= s; } // 2.139: a Ward spell's shield
     u.hp -= dmg; sum.dmgBy[from] = (sum.dmgBy[from] || 0) + dmg;
     if (u.hp <= 0) { u.hp = 0; u.act = 'dead'; sum.lost[u.t] = (sum.lost[u.t] || 0) + 1; E('fall', { u: u.id, ut: u.t }); if (u.hero) E('dead'); }
@@ -201,7 +244,7 @@ function sgArmySim(d, ch, A, seed = 'test') {
   // 2.134: a boomcap blows up on what it reached: a share of a wall's (or gate's) strength, and the walls next to it;
   // anything else takes 8 seconds of its hits. It's gone after.
   const boom = (u, s) => {
-    const C = SGA.types.boom, k = lvK('boom'), hit = [];
+    const C = TYP.boom, k = lvK('boom'), hit = [];
     const one = o => { if (o.hp <= 0) return; const dm = o.kind === 'wall' || o.kind === 'gate' ? o.max * C.boom * k : dps(u, o.kind, o.base) * 8; o.hp -= dm; sum.dmgDone = (sum.dmgDone || 0) + dm; hit.push(o.i); if (o.hp <= 0) sgaBreak(o); };
     one(s);
     for (const o of S) if (o !== s && o.hp > 0 && (o.kind === 'wall' || o.kind === 'gate') && o.hexes.some(h => s.hexes.some(h2 => hexDist(h, h2) <= 1))) one(o);
@@ -217,7 +260,7 @@ function sgArmySim(d, ch, A, seed = 'test') {
       if (rnd() < (u.eagle ? 1 : Math.min(.95, A.spot))) { tr.done = 'spot'; sum.trapsSpot++; E('spot', { k: n, n: tr.n }); }
     }
   };
-  const small = o => !o.hero && !o.air && (SGA.types[o.t]?.sz || 9) <= SG.trap.gust.sz;
+  const small = o => !o.hero && !o.air && (TYP[o.t]?.sz || 9) <= DF.trap.gust.sz;
   const trigger = u => {
     if (u.hide > 0) return; // 2.139: a wisp nobody can see yet
     if (u.air) { skyTrap(u); return; } // 2.138: flyers pass over ground traps; Sky snares wait for them
@@ -225,20 +268,20 @@ function sgArmySim(d, ch, A, seed = 'test') {
     if (tr.kind === 'gust' && (!V3 || !small(u))) return; // 2.137: a Gust trap waits for a small troop (the hero and big troops don't set it off)
     tr.done = 'hit'; sum.trapsHit++; E('trap', { k: u.k, tk: tr.kind, n: tr.n });
     if (tr.kind === 'gust') { // throws up to 1 to 3 small troops (by its level) on and next to it back to the coast
-      const n = SG.trap.gust.n[Math.max(0, Math.min(4, (tr.lv || 1) - 1))];
+      const n = DF.trap.gust.n[Math.max(0, Math.min(4, (tr.lv || 1) - 1))];
       for (const o of U.filter(o => o.hp > 0 && !o.fly && small(o) && (o === u || hexDist(o.k, u.k) <= 1)).sort((a, b) => (b === u) - (a === u) || a.id - b.id).slice(0, n)) gust(o, tr);
       return;
     }
-    if (tr.kind === 'spike') { for (const o of U) if (o.hp > 0 && o.k === u.k) hurt(o, SG.trap.spike.dmg * tr.lvm, tr.n, true); }
-    else if (tr.kind === 'snare') { if (!(u.hero && A.noRoot)) u.root = SG.trap.snare.root * tr.lvm; }
-    else if (tr.kind === 'rune') u.sil = SG.trap.rune.sil * tr.lvm;
+    if (tr.kind === 'spike') { for (const o of U) if (o.hp > 0 && o.k === u.k) hurt(o, DF.trap.spike.dmg * tr.lvm, tr.n, true); }
+    else if (tr.kind === 'snare') { if (!(u.hero && A.noRoot) && !(u.al && u.A0.noRoot)) u.root = DF.trap.snare.root * tr.lvm; }
+    else if (tr.kind === 'rune') u.sil = DF.trap.rune.sil * tr.lvm;
   };
   // 2.138: a Sky snare springs on the first flyer that passes over it or next to it: a net that hurts it and holds it in the air
   const skyTrap = u => {
     for (const n of [u.k, ...hxNb(u.k)]) {
       const tr = traps[n]; if (!tr || tr.done || tr.kind !== 'skysnare' || tr.frz > t) continue;
       tr.done = 'hit'; sum.trapsHit++; E('trap', { k: n, tk: tr.kind, n: tr.n, u: u.id });
-      hurt(u, SG.trap.sky.dmg * tr.lvm, tr.n, true); if (u.hp > 0) u.root = SG.trap.sky.hold;
+      hurt(u, DF.trap.sky.dmg * tr.lvm, tr.n, true); if (u.hp > 0) u.root = DF.trap.sky.hold;
       return;
     }
   };
@@ -246,18 +289,20 @@ function sgArmySim(d, ch, A, seed = 'test') {
   const gust = (o, tr) => {
     let ck = start, bd = 1e9; for (const k of coast) { const [x, z] = pos(k), dd = Math.hypot(x - o.x, z - o.z); if (dd < bd) { bd = dd; ck = k; } }
     const [cx, cz] = pos(ck);
-    o.fly = { from: [o.x, o.z, o.y || 0], to: [cx, cz, H(ck)], k: ck, t: 0, T: SG.trap.gust.fly }; o.next = null; o.path = null; o.tgt = null; o.fight = null; o.repick = null; o.want = null;
+    o.fly = { from: [o.x, o.z, o.y || 0], to: [cx, cz, H(ck)], k: ck, t: 0, T: DF.trap.gust.fly }; o.next = null; o.path = null; o.tgt = null; o.fight = null; o.repick = null; o.want = null;
     E('gust', { u: o.id, ut: o.t, k: ck }); sum.thrown = (sum.thrown || 0) + 1;
-    hurt(o, SG.trap.gust.dmg * tr.lvm, tr.n, true);
+    hurt(o, DF.trap.gust.dmg * tr.lvm, tr.n, true);
   };
   const drop = (type, k) => {
     if (!(left[type] > 0)) return false;
     if (!coastSet.has(k)) k = start;
     const [x, z] = pos(k), j = U.length, off = j ? [(rnd() - .5) * .9, (rnd() - .5) * .9] : [0, 0];
-    const C = type === 'hero' ? null : SGA.types[type];
-    const hp0 = C ? C.hp * A.max * lvK(type) : A.max;
+    const C = type === 'hero' ? null : TYP[type];
+    const ai = type === 'ally' ? AL.length - left.ally : -1, A0 = ai >= 0 ? sgaAllyA(AL[ai]) : null, alk = ai >= 0 ? +ch.alk || 1 : 1; // 2.140: the next ally
+    const hp0 = A0 ? Math.round(A0.max * alk) : C ? C.hp * A.max * lvK(type) : A.max;
     const air = !!(C?.air && V4); // 2.138
     const u = { id: j, t: type, hero: type === 'hero', air, hide: V5 && C?.hide ? C.hide : 0, x: x + off[0], z: z + off[1], y: H(k) + (air ? SGA.alt : 0), k, hp: hp0, max: hp0, sp: C ? C.sp : A.spd, tgt: null, path: null, next: null, prog: 0, fight: null, act: 'walk', yaw: 0, root: 0, sil: 0, buff: 0, buffK: 1, shield: 0, smoke: 0, eagle: 0, skill: false, want: null, A };
+    if (A0) Object.assign(u, { al: 1, ai, A0, alk, sp: A0.spd, n: AL[ai].n || 'Ally' });
     left[type]--; U.push(u); sum.sent[type] = (sum.sent[type] || 0) + 1;
     if (u.hero) hero = u;
     E('drop', { u: j, ut: type, k }); spotAround(u); return true;
@@ -266,7 +311,7 @@ function sgArmySim(d, ch, A, seed = 'test') {
   const autoPlan = () => {
     const a0 = (ch.side || 0) * Math.PI / 3, near = coast.map(k => { const [x, z] = pos(k); let dd = Math.atan2(z, x) - a0; return [Math.abs(Math.atan2(Math.sin(dd), Math.cos(dd))), k]; }).sort((a, b) => a[0] - b[0]).slice(0, 3).map(x => x[1]);
     const plan = []; let n = 0;
-    for (const ty of ['boom', 'stone', 'brute', 'charger', 'drake', 'sword', 'scamp', 'wisp', 'bee', 'archer', 'lmage', 'healer', 'hero']) for (let i = 0; i < (left[ty] || 0); i++) plan.push([Math.round(n++ * 2.5), ty, near[n % near.length] || start]);
+    for (const ty of ['boom', 'stone', 'brute', 'charger', 'drake', 'sword', 'scamp', 'wisp', 'bee', 'archer', 'lmage', 'healer', 'ally', 'hero']) for (let i = 0; i < (left[ty] || 0); i++) plan.push([Math.round(n++ * 2.5), ty, near[n % near.length] || start]);
     return plan;
   };
   const plan = ch.auto ? autoPlan() : [];
@@ -277,18 +322,19 @@ function sgArmySim(d, ch, A, seed = 'test') {
     if (F[0] === 'bolt') {
       let tg = null, bd = 1.6; for (const o of S) { if (o.hp <= 0) continue; const dd = dist(o.x, o.z, x, z) + (o.kind === 'wall' || o.kind === 'gate' ? 1 : 0); if (dd < bd) { bd = dd; tg = o; } }
       if (!tg) return false;
-      const tw = S.filter(o => o.kind === 'tower'), base = tg.kind === 'tower' ? tg.max : tw.length ? tw.reduce((a, o) => a + o.max, 0) / tw.length : tg.max, dm = base * F[1];
+      const tw = S.filter(o => o.kind === 'tower'), base = tg.kind === 'tower' ? tg.max : tw.length ? tw.reduce((a, o) => a + o.max, 0) / tw.length : tg.max, dm = V6 ? base * F[1] * spK : base * F[1]; // 2.140: × your Mind
       const one = (o, d) => { if (o.hp <= 0) return; o.hp -= d; sum.dmgDone = (sum.dmgDone || 0) + d; if (o.hp <= 0) sgaBreak(o); };
       one(tg, dm); if (F[2]) for (const o of S) if (o !== tg && o.hp > 0 && o.hexes.some(h => tg.hexes.some(h2 => hexDist(h, h2) <= F[2]))) one(o, dm / 2);
       starCheck();
     } else if (F[0] === 'reveal') {
       for (const tr of Object.values(traps)) { if (tr.done || hexDist(tr.k, k) > F[1]) continue; tr.done = 'spot'; sum.trapsSpot++; E('spot', { k: tr.k, n: tr.n }); }
     } else if (F[0] === 'frost') {
-      for (const o of S) if (o.kind === 'tower' && o.hp > 0 && near(o, K.r)) frz[o.i] = t + K.T;
-      for (const tr of Object.values(traps)) if (!tr.done && hexDist(tr.k, k) <= 1) tr.frz = t + K.T;
-      for (const g of guards) if (g.guard.hp > 0 && near(g.guard, K.r)) g.guard.frz = t + K.T;
-    } else if (F[0] === 'ward') { for (const u of U) if (u.hp > 0 && near(u, K.r)) { u.ward = u.max * K.sh; u.wardT = K.T; } }
-    else if (F[0] === 'sun') { for (const u of U) if (u.hp > 0) { u.ban = K.T; u.banK = Math.max(u.banK || 1, K.k); } }
+      const fT = V6 ? K.T * spK : K.T;
+      for (const o of S) if (o.kind === 'tower' && o.hp > 0 && near(o, K.r)) frz[o.i] = t + fT;
+      for (const tr of Object.values(traps)) if (!tr.done && hexDist(tr.k, k) <= 1) tr.frz = t + fT;
+      for (const g of guards) if (g.guard.hp > 0 && near(g.guard, K.r)) g.guard.frz = t + fT;
+    } else if (F[0] === 'ward') { for (const u of U) if (u.hp > 0 && near(u, K.r)) { u.ward = V6 ? u.max * K.sh * spK : u.max * K.sh; u.wardT = K.T; } }
+    else if (F[0] === 'sun') { const kk = V6 ? 1 + (K.k - 1) * spK : K.k; for (const u of U) if (u.hp > 0) { u.ban = K.T; u.banK = Math.max(u.banK || 1, kk); } }
     casts[i]--; sum.spells = (sum.spells || 0) + 1;
     if (K.T) Z.push({ kd: F[0], x, z, r: K.r || 0, end: t + K.T });
     E('spell', { i, sp: F[0], n: K.n, e: K.e, k, x: +x.toFixed(2), z: +z.toFixed(2) });
@@ -326,10 +372,11 @@ function sgArmySim(d, ch, A, seed = 'test') {
         if (u.hide > 0) { u.hide = Math.max(0, u.hide - dt); if (!u.hide) E('show', { u: u.id }); }
       }
       if (u.hero && A.regen) u.hp = Math.min(u.max, u.hp + u.max * A.regen * dt);
+      if (u.al && u.A0.regen) u.hp = Math.min(u.max, u.hp + u.max * u.A0.regen * dt);
     }
     if (V5) { // 2.139: Mend circles heal and War banners lift everyone inside them
       for (let j = Z.length - 1; j >= 0; j--) if (Z[j].end <= t) Z.splice(j, 1);
-      for (const zn of Z) { const K = SGSP.kinds[zn.kd]; if (zn.kd !== 'mend' && zn.kd !== 'banner') continue; for (const u of live) { if (dist(u.x, u.z, zn.x, zn.z) > zn.r) continue; if (zn.kd === 'mend') u.hp = Math.min(u.max, u.hp + u.max * K.heal / K.T * dt); else { u.ban = Math.max(u.ban || 0, dt * 1.5); u.banK = Math.max(u.banK || 1, K.k); } } }
+      for (const zn of Z) { const K = SGSP.kinds[zn.kd]; if (zn.kd !== 'mend' && zn.kd !== 'banner') continue; for (const u of live) { if (dist(u.x, u.z, zn.x, zn.z) > zn.r) continue; if (zn.kd === 'mend') u.hp = Math.min(u.max, u.hp + (V6 ? u.max * K.heal * spK / K.T * dt : u.max * K.heal / K.T * dt)); else { u.ban = Math.max(u.ban || 0, dt * 1.5); u.banK = Math.max(u.banK || 1, V6 ? 1 + (K.k - 1) * spK : K.k); } } }
       if (ch.auto && SP.length && step % 5 === 0) autoCast(live);
     }
     if (hero && hero.hp > 0 && !hero.skill && ch.auto) { const w = ch.when || 'hurt'; if ((w === 'early' && hero.act === 'hit') || (w === 'hurt' && hero.hp < hero.max * .45) || (w === 'hall' && hero.tgt != null && S[hero.tgt].kind === 'hall' && hero.act === 'hit')) useSkill(); }
@@ -339,10 +386,10 @@ function sgArmySim(d, ch, A, seed = 'test') {
       if (G.frz > t) { G.act = 'idle'; continue; } // 2.139: frozen
       let near = null, nd = 1e9; for (const u of live) { if (u.hp <= 0 || u.hide > 0) continue; const dd = dist(u.x, u.z, G.x, G.z); if (dd < nd) { nd = dd; near = u; } }
       if (!near) { G.act = 'idle'; continue; }
-      if (!G.out && dist(near.x, near.z, g.x, g.z) <= (G.forest ? SG.guardU.seeForest : G.see || SG.guardU.see)) { G.out = true; G.first = G.forest; E('guard', { id: g.id, forest: G.forest }); }
+      if (!G.out && dist(near.x, near.z, g.x, g.z) <= (G.forest ? DF.guardU.seeForest : G.see || DF.guardU.see)) { G.out = true; G.first = G.forest; E('guard', { id: g.id, forest: G.forest }); }
       if (!G.out) continue;
-      if (nd > 1.05) { const sp = SG.guardU.sp * 2 * dt / Math.max(.01, nd * 2); G.x += (near.x - G.x) * Math.min(1, sp); G.z += (near.z - G.z) * Math.min(1, sp); G.act = 'walk'; }
-      else { G.act = 'hit'; hurt(near, G.dps * dt * (G.first ? SG.guardU.ambush : 1) * (near.air ? SG.guardU.air : 1), 'Guard', false); if (G.first) { G.firstT = (G.firstT || 0) + dt; if (G.firstT > 1.5) G.first = false; } if (near.fight == null && !(near.t === 'healer') && !near.air) near.fight = g.i; } // 2.138: guards swing up at flyers for half, and flyers don't stop to fight them
+      if (nd > 1.05) { const sp = DF.guardU.sp * 2 * dt / Math.max(.01, nd * 2); G.x += (near.x - G.x) * Math.min(1, sp); G.z += (near.z - G.z) * Math.min(1, sp); G.act = 'walk'; }
+      else { G.act = 'hit'; hurt(near, G.dps * dt * (G.first ? DF.guardU.ambush : 1) * (near.air ? DF.guardU.air : 1), 'Guard', false); if (G.first) { G.firstT = (G.firstT || 0) + dt; if (G.firstT > 1.5) G.first = false; } if (near.fight == null && !(near.t === 'healer') && !near.air) near.fight = g.i; } // 2.138: guards swing up at flyers for half, and flyers don't stop to fight them
     }
     // towers shoot the nearest attacker in range (higher ground reaches further); smoke hides the hero
     // 2.137 (ch.v 3): archer towers finish off what they already hurt, the mage tower can't hit right under itself,
@@ -356,7 +403,7 @@ function sgArmySim(d, ch, A, seed = 'test') {
       if (frz[s.i] > t) continue; // 2.139: frozen by a Frost spell
       if (s.base === 'sunlance') { if (V3) lance(s, live, dt); continue; }
       if (s.base === 'skybolt' && !V4) continue;
-      const C = s.base === 'magetw' ? SG.mage : s.base === 'skybolt' ? SG.sky : SG.archer, r = C.r + Math.min(SG.hiRMax, (s.h || 0) * SG.hiR), blind = V3 && s.base === 'magetw' ? SG.mage.min : 0;
+      const C = s.base === 'magetw' ? DF.mage : s.base === 'skybolt' ? DF.sky : DF.archer, r = C.r + Math.min(SG.hiRMax, (s.h || 0) * SG.hiR), blind = V3 && s.base === 'magetw' ? DF.mage.min : 0;
       towerCd[s.i] = (towerCd[s.i] || 0) - dt; if (towerCd[s.i] > 0) continue;
       let tg = null, td = r;
       if (V3 && !blind) { const f = towerTg[s.i]; if (f && seen(f) && can(s, f) && dist(f.x, f.z, s.x, s.z) <= r) tg = f; }
@@ -380,10 +427,10 @@ function sgArmySim(d, ch, A, seed = 'test') {
       if (u.t === 'healer') { sgaHealer(u, live, dt); continue; }
       if (u.fight != null) {
         const g = S[u.fight], G = g.guard;
-        if (!G || G.hp <= 0 || dist(u.x, u.z, G.x, G.z) > 1.3 + (SGA.types[u.t]?.r || 0)) u.fight = null;
+        if (!G || G.hp <= 0 || dist(u.x, u.z, G.x, G.z) > 1.3 + (TYP[u.t]?.r || 0)) u.fight = null;
         else {
           u.act = 'hit'; u.yaw = Math.atan2(G.x - u.x, G.z - u.z); hitGuard(g, dps(u, 'guardU') * dt, live);
-          if (SGA.types[u.t]?.splash) for (const g2 of guards) if (g2 !== g && g2.guard.out && g2.guard.hp > 0 && dist(g2.guard.x, g2.guard.z, G.x, G.z) <= SGA.types[u.t].splash * .6) hitGuard(g2, dps(u, 'guardU') * dt, live);
+          if (TYP[u.t]?.splash) for (const g2 of guards) if (g2 !== g && g2.guard.out && g2.guard.hp > 0 && dist(g2.guard.x, g2.guard.z, G.x, G.z) <= TYP[u.t].splash * .6) hitGuard(g2, dps(u, 'guardU') * dt, live);
           continue;
         }
       }
@@ -397,15 +444,15 @@ function sgArmySim(d, ch, A, seed = 'test') {
         if (T0.kind === 'hall' && !planted) { banner += dt; if (banner >= SG.bannerT) { planted = true; E('banner', { u: u.id }); } }
         const dm = dps(u, T0.kind, T0.base) * dt; T0.hp -= dm; sum.dmgDone = (sum.dmgDone || 0) + dm;
         if (T0.hp <= 0) sgaBreak(T0);
-        if (SGA.types[u.t]?.splash) splash(u, T0, dt, live);
+        if (TYP[u.t]?.splash) splash(u, T0, dt, live);
         starCheck(); continue;
       }
       if (!u.next) {
         if (!u.path?.length) { u.path = T0 ? routeTo(u, u.tgt) : null; if (!u.path) { u.tgt = null; u.act = 'idle'; continue; } if (!u.path.length) continue; }
         const n = u.path[0], b = u.air ? null : blocker(n);
-        if (b != null) { const s = S[b]; if (u.t === 'boom') { boom(u, s); continue; } u.act = 'hit'; u.yaw = Math.atan2(s.x - u.x, s.z - u.z); u.hit = s.i; s.hp -= dps(u, s.kind, s.base) * dt; if (s.hp <= 0) sgaBreak(s); if (SGA.types[u.t]?.splash) splash(u, s, dt, live); starCheck(); continue; }
+        if (b != null) { const s = S[b]; if (u.t === 'boom') { boom(u, s); continue; } u.act = 'hit'; u.yaw = Math.atan2(s.x - u.x, s.z - u.z); u.hit = s.i; s.hp -= dps(u, s.kind, s.base) * dt; if (s.hp <= 0) sgaBreak(s); if (TYP[u.t]?.splash) splash(u, s, dt, live); starCheck(); continue; }
         u.next = n; u.from = [u.x, u.z]; u.prog = 0; u.path.shift();
-        const tn = terr(n); u.jumping = !!SGA.types[u.t]?.jump && jumpOver(u.k, n); // 2.137: a charger's jump over a wall (two hexes in one go)
+        const tn = terr(n); u.jumping = !!TYP[u.t]?.jump && jumpOver(u.k, n); // 2.137: a charger's jump over a wall (two hexes in one go)
         u.legT = u.air ? 1 / u.sp : u.jumping ? (tn.cost * 2 + SGA.jumpT) / u.sp : (tn.cost + (tn.h > terr(u.k).h ? SG.move.up : 0)) / u.sp;
         const [nx0, nz0] = pos(n); u.to = [nx0 + (rnd() - .5) * .6, nz0 + (rnd() - .5) * .6];
         if (u.jumping) E('jump', { u: u.id });
@@ -420,8 +467,8 @@ function sgArmySim(d, ch, A, seed = 'test') {
     if (allDead || S.every(s => s.hp <= 0)) over = true;
   };
   function sgaHealer(u, live, dt) {
-    let tg = null, worst = .999; for (const o of live) { if (o === u || o.hp <= 0) continue; const f = o.hp / o.max; if (f < worst && dist(u.x, u.z, o.x, o.z) <= SGA.types.healer.r) { worst = f; tg = o; } }
-    if (tg) { tg.hp = Math.min(tg.max, tg.hp + SGA.types.healer.heal * A.max * lvK('healer') * dt); u.act = 'heal'; u.yaw = Math.atan2(tg.x - u.x, tg.z - u.z); u.hit = -2 - tg.id; return; }
+    let tg = null, worst = .999; for (const o of live) { if (o === u || o.hp <= 0) continue; const f = o.hp / o.max; if (f < worst && dist(u.x, u.z, o.x, o.z) <= TYP.healer.r) { worst = f; tg = o; } }
+    if (tg) { tg.hp = Math.min(tg.max, tg.hp + TYP.healer.heal * A.max * lvK('healer') * dt); u.act = 'heal'; u.yaw = Math.atan2(tg.x - u.x, tg.z - u.z); u.hit = -2 - tg.id; return; }
     // follow the nearest fighter
     let f = null, fd = 1e9; for (const o of live) { if (o === u || o.t === 'healer' || o.hp <= 0) continue; const dd = dist(u.x, u.z, o.x, o.z); if (dd < fd) { fd = dd; f = o; } }
     if (!f || fd < 1.2) { u.act = 'idle'; return; }
@@ -434,13 +481,13 @@ function sgArmySim(d, ch, A, seed = 'test') {
   function hitGuard(g, dm, live) { const G = g.guard; if (G.hp <= 0) return; G.hp -= dm; if (G.hp <= 0) { sum.guardsBeat++; E('guardDown', { id: g.id }); for (const o2 of live) if (o2.fight === g.i) o2.fight = null; } }
   // 2.137: a Lumen Mage's spell also hits everything within its splash (in hexes) of what it hit: structures and guards
   function splash(u, T0, dt, live) {
-    const r = SGA.types[u.t].splash;
+    const r = TYP[u.t].splash;
     for (const o of S) { if (o === T0 || o.hp <= 0 || !o.hexes.some(h => T0.hexes.some(h2 => hexDist(h, h2) <= r))) continue; const dm = dps(u, o.kind, o.base) * dt; o.hp -= dm; sum.dmgDone = (sum.dmgDone || 0) + dm; if (o.hp <= 0) sgaBreak(o); }
     for (const g of guards) if (g.guard.out && g.guard.hp > 0 && dist(g.guard.x, g.guard.z, T0.x, T0.z) <= r + .6) hitGuard(g, dps(u, 'guardU') * dt, live);
   }
   // 2.137: a Sunlance holds its beam on one attacker in range (the nearest when it picks), ×1 to ×4 over 4 seconds; a new target starts at ×1
   function lance(s, live, dt) {
-    const L = SG.lance, r = L.r + Math.min(SG.hiRMax, (s.h || 0) * SG.hiR), ok = u => u && u.hp > 0 && !(u.smoke > 0) && !u.fly && !(u.hide > 0) && dist(u.x, u.z, s.x, s.z) <= r;
+    const L = DF.lance, r = L.r + Math.min(SG.hiRMax, (s.h || 0) * SG.hiR), ok = u => u && u.hp > 0 && !(u.smoke > 0) && !u.fly && !(u.hide > 0) && dist(u.x, u.z, s.x, s.z) <= r;
     let b = lanceOn[s.i];
     if (!b || !ok(b.u)) {
       let tg = null, td = 1e9; for (const u of live) { if (!ok(u)) continue; const dd = dist(u.x, u.z, s.x, s.z); if (dd < td) { td = dd; tg = u; } }
@@ -466,7 +513,7 @@ function sgArmySim(d, ch, A, seed = 'test') {
   const res = () => {
     starCheck();
     const sent = U.length, lostN = U.filter(u => u.hp <= 0).length;
-    return { stars: starN(), pct: Math.round(pct() * 100), t: +t.toFixed(1), dead: !!U.length && U.every(u => u.hp <= 0), hp: hero ? Math.max(0, Math.round(hero.hp)) : A.max, max: A.max, frames, ev, sum, start, army: { ...ch.army }, sentN: sent, lostN, U: U.map(u => ({ id: u.id, t: u.t, max: Math.round(u.max) })),
+    return { stars: starN(), pct: Math.round(pct() * 100), t: +t.toFixed(1), dead: !!U.length && U.every(u => u.hp <= 0), hp: hero ? Math.max(0, Math.round(hero.hp)) : A.max, max: A.max, frames, ev, sum, start, army: { ...ch.army }, sentN: sent, lostN, U: U.map(u => u.al ? { id: u.id, t: u.t, max: Math.round(u.max), ai: u.ai, n: u.n } : { id: u.id, t: u.t, max: Math.round(u.max) }),
       S: S.map(s => ({ id: s.id, kind: s.kind, base: s.base, lv: s.lv, n: s.n, e: s.e, x: s.x, z: s.z, k: s.k, hexes: s.hexes, left: Math.round(s.hp), max: Math.round(s.max), gmax: s.guard ? Math.round(s.guard.max) : 0 })), traps: Object.values(traps).map(t => ({ k: t.k, n: t.n, kind: t.kind, done: t.done || '' })) };
   };
   return { S, U, ev, frames, sum, st, start, coast, left, res, sp: SP, casts: () => casts.slice(), t: () => t, n: () => step, over: () => over, hero: () => hero, end: () => { over = true; },
@@ -475,16 +522,16 @@ function sgArmySim(d, ch, A, seed = 'test') {
 
 // ---------- the track: what you dropped, where, and when ----------
 // Each order is tick (base 36), then a letter (x = you retreated or left here): h/s/a/b/l = drop the hero, a swordsman, an archer, a brute or a
-// healer on that coast hex (c/p scamp, boomcap; 2.137: n/r/m stoneback, charger, Lumen Mage; 2.138: e/d Armabee, Ember Drake; 2.139: w Wisp) ("12h3,-9"); k = class skill; g = send the hero at structure n ("40g12");
+// healer on that coast hex (c/p scamp, boomcap; 2.137: n/r/m stoneback, charger, Lumen Mage; 2.138: e/d Armabee, Ember Drake; 2.139: w Wisp; 2.140: y the next ally) ("12h3,-9"); k = class skill; g = send the hero at structure n ("40g12");
 // 2.139: z = cast spell slot 0 to 2 on a hex ("50z1-2,3"). Orders are joined by ';'. Since 2.139 a tick with several orders writes each one
 // (before, a skill or target given in the same tick as a drop was left out of the track).
-const SGA_CODE = { hero: 'h', sword: 's', archer: 'a', brute: 'b', healer: 'l', scamp: 'c', boom: 'p', stone: 'n', charger: 'r', lmage: 'm', bee: 'e', drake: 'd', wisp: 'w' }, SGA_UNCODE = Object.fromEntries(Object.entries(SGA_CODE).map(([a, b]) => [b, a]));
+const SGA_CODE = { hero: 'h', sword: 's', archer: 'a', brute: 'b', healer: 'l', scamp: 'c', boom: 'p', stone: 'n', charger: 'r', lmage: 'm', bee: 'e', drake: 'd', wisp: 'w', ally: 'y' }, SGA_UNCODE = Object.fromEntries(Object.entries(SGA_CODE).map(([a, b]) => [b, a]));
 const sgaEnc = list => list.flatMap(([n, o]) => { const p = n.toString(36); if (o.x) return [p + 'x']; const out = []; if (o.d) out.push(p + SGA_CODE[o.d[0]] + o.d[1]); if (o.s) out.push(p + 'k'); if (o.g != null) out.push(p + 'g' + o.g); if (o.c) out.push(p + 'z' + o.c[0] + o.c[1]); return out; }).join(';');
 function sgaDec(s) {
   const m = new Map();
   for (const p of (s || '').split(';')) {
     // 2.134: the whole order has to match, so a tick with a letter in it (base 36, like "1a") reads back right
-    const x = /^([0-9a-z]+?)(?:([hsablcpnrmedw])(-?\d+,-?\d+)|(k)|(x)|g(\d+)|z([0-2])(-?\d+,-?\d+))$/.exec(p); if (!x) continue;
+    const x = /^([0-9a-z]+?)(?:([hsablcpnrmedwy])(-?\d+,-?\d+)|(k)|(x)|g(\d+)|z([0-2])(-?\d+,-?\d+))$/.exec(p); if (!x) continue;
     const n = parseInt(x[1], 36), o = x[5] ? { x: 1 } : x[4] ? { s: 1 } : x[6] != null ? { g: +x[6] } : x[7] != null ? { c: [+x[7], x[8]] } : { d: [SGA_UNCODE[x[2]], x[3]] };
     (m.get(n) || m.set(n, []).get(n)).push(o);
   }
@@ -505,13 +552,14 @@ function sgaPickHtml(A) {
   const row = t => { const C = SGA.types[t], on = open.has(t), lv = L[t] || 1;
     if (!on) return `<div class="sga-tr off" title="${esc(C.d)}"><b>${C.e}</b><span>${C.ns}<small>🔒 ${esc(typeof trLockWhy === 'function' ? trLockWhy(t) : 'Locked')}</small></span></div>`;
     return `<div class="sga-tr" title="${esc(C.d)}"><b>${C.e}</b><span><div>${C.ns} <em class="sga-lv">Lv ${lv}</em></div><small>${C.sz} space · ${esc(C.d)}</small></span><button class="btn small" data-sga="dec" data-t="${t}" ${a[t] ? '' : 'disabled'}>−</button><i>${a[t]}</i><button class="btn small" data-sga="inc" data-t="${t}" ${used + C.sz <= cap ? '' : 'disabled'}>+</button></div>`; };
-  return `<div class="ftlbl">🪖 Your army <span class="muted">(${used}/${cap} space, plus you as the hero)</span></div>${typeof trSavedHtml === 'function' ? trSavedHtml(a) : ''}<div class="sga-pick">${SGA.order.map(row).join('')}</div>${typeof trPickNote === 'function' ? trPickNote() : ''}${sgsPickHtml()}`;
+  return `<div class="ftlbl">🪖 Your army <span class="muted">(${used}/${cap} space, plus you as the hero)</span></div>${typeof trSavedHtml === 'function' ? trSavedHtml(a) : ''}<div class="sga-pick">${SGA.order.map(row).join('')}</div>${typeof trPickNote === 'function' ? trPickNote() : ''}${sgsPickHtml()}${typeof alPickHtml === 'function' ? alPickHtml() : ''}`;
 }
 // 2.139: what your equipped Mind spells do in the siege
 function sgsPickHtml() {
   const sp = sgsSpells(), n = sgsCasts();
   if (!sp.length) return `<div class="sgs-pick muted small-text">🔮 Equip Mind spells (Battles → Your build) to cast them in sieges.</div>`;
-  return `<div class="sgs-pick"><div class="ftlbl">🔮 Your siege spells <span class="muted">(keys 2 to 4, ${n > 1 ? 'twice each' : 'once each'} a run${n > 1 ? '' : '; twice with 3 Arcana talent points'})</span></div>${sp.map(id => { const K = sgsOf(id); return `<div class="sgs-row"><b>${K.se} ${esc(K.sn)}</b> → <b>${K.e} ${esc(K.n)}</b> <small class="muted">${esc(K.d)}</small></div>`; }).join('')}</div>`;
+  const mk = sgsMindK(sgAttacker()); // 2.140: spells grow with your Mind
+  return `<div class="sgs-pick"><div class="ftlbl">🔮 Your siege spells <span class="muted">(keys 2 to 4, ${n > 1 ? 'twice each' : 'once each'} a run${n > 1 ? '' : '; twice with 3 Arcana talent points'}; ×${mk} strength from your Mind)</span></div>${sp.map(id => { const K = sgsOf(id); return `<div class="sgs-row"><b>${K.se} ${esc(K.sn)}</b> → <b>${K.e} ${esc(K.n)}</b> <small class="muted">${esc(K.d)}</small></div>`; }).join('')}</div>`;
 }
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-sga]'); if (!el) return;
@@ -541,6 +589,7 @@ async function sgaStart(mode) {
   } else if (B.who !== 'me') { const k = B.who === 'weak' ? .5 : 1.5; A = { ...A, n: B.who === 'weak' ? 'A weaker raider' : 'A stronger raider', body: A.body * k, mind: A.mind * k, pw: (A.pw || 1) * k, max: Math.round(A.max * (k > 1 ? 1.35 : .7)) }; }
   const army = sgaArmy(A), tl = typeof trLevels === 'function' ? trLevels() : {}, ch = { side: B.side, prio: B.prio, when: B.when, army, v: SGA.v }; // 2.134: troop levels go with the run; 2.137: and the rules it's played by
   const sp = sgsSpells(); if (sp.length) { ch.sp = sp; ch.spn = sgsCasts(); } // 2.139: your siege spells go with the run
+  const al = typeof alForRun === 'function' ? alForRun(W) : null; if (al) { ch.al = al.al; ch.alk = al.alk; } // 2.140: housemates who lent a hand
   if (Object.keys(tl).some(t => army[t] > 0 && tl[t] > 1)) ch.tl = Object.fromEntries(Object.entries(tl).filter(([t, v]) => army[t] > 0 && v > 1));
   const M = sgArmySim(d, ch, A, seed);
   const res = { ev: M.ev, S: M.S, frames: M.frames, max: A.max, t: 1e9, sum: M.sum, U: [] };
@@ -623,7 +672,7 @@ function sgaCoastAt(pt) {
 function sgaDropAt(pt, drag) {
   const P = SGA_P, k = sgaCoastAt(pt); if (!P || !k) return;
   const now = performance.now(); if (drag && now - P.lastDrop < 160) return; P.lastDrop = now;
-  let t = P.sel; if (!(P.M.left[t] > 0)) t = ['hero', ...SGA.order].find(x => P.M.left[x] > 0 && x !== 'hero') || (P.M.left.hero > 0 ? 'hero' : null);
+  let t = P.sel; if (!(P.M.left[t] > 0)) t = ['hero', 'ally', ...SGA.order].find(x => P.M.left[x] > 0 && x !== 'hero') || (P.M.left.hero > 0 ? 'hero' : null);
   if (!t) { sgaTip('Everyone is ashore. Tap a building to send your hero at it.'); return; }
   const queued = P.q.filter(x => x.d && x.d[0] === t).length; if (queued >= P.M.left[t]) return;
   P.q.push({ d: [t, k] }); if (t === 'hero') P.sel = SGA.order.find(x => P.M.left[x] > 0) || 'sword';
@@ -655,19 +704,19 @@ function sgaHudHtml() {
   const L = P.M.left, h = P.M.hero(), sk = SG_SKILL[P.A.cls] || SG_SKILL[''];
   const keys = sgaCardKeys(), card = (t, e, n) => `<button class="sga-c ${P.sel === t ? 'on' : ''}" data-sga="pick" data-t="${t}" ${L[t] > 0 ? '' : 'disabled'} title="${keys[t] ? 'Key ' + keys[t] : ''}"><b>${e}</b><span>${n}</span><i>×${L[t] || 0}${keys[t] ? ' · ' + keys[t] : ''}</i></button>`;
   return `<div class="sga-tip">${esc(P.hint || (Object.values(L).some(v => v > 0) ? 'Pick a troop, then tap or drag along the glowing coast. Right-drag turns the camera.' : 'Everyone is ashore. Tap a building to send your hero at it.'))}</div>
-    <div class="sga-row">${card('hero', '🦸', 'You')}${SGA.order.filter(t => P.ch.army[t] > 0).map(t => card(t, SGA.types[t].e, SGA.types[t].ns)).join('')}
+    <div class="sga-row">${card('hero', '🦸', 'You')}${P.ch.al?.length ? card('ally', '🤝', P.ch.al.length === 1 ? esc(P.ch.al[0].n || 'Ally') : 'Allies') : ''}${SGA.order.filter(t => P.ch.army[t] > 0).map(t => card(t, SGA.types[t].e, SGA.types[t].ns)).join('')}
     <button class="sga-c sk" data-sga="skill" ${h && h.hp > 0 && !h.skill ? '' : 'disabled'} title="Your class skill (key 1), once a run"><b>${esc(sk[0].split(' ')[0])}</b><span>${esc(sk[0].split(' ').slice(1).join(' '))}</span><i>1</i></button>
     ${P.M.sp.map((id, i) => { const K = sgsOf(id); if (!K) return ''; const n = P.M.casts()[i] - P.q.filter(o => o.c && o.c[0] === i).length; return `<button class="sga-c sp ${P.arm === i ? 'on' : ''}" data-sga="spell" data-i="${i}" ${n > 0 ? '' : 'disabled'} title="${esc(K.sn)}: ${esc(K.d)} (key ${i + 2})"><b>${K.e}</b><span>${esc(K.n)}</span><i>×${n} · ${i + 2}</i></button>`; }).join('')}
     <button class="btn small" data-sga="speed">⏩ ${ui.sgRun?.speed || 1}×</button><button class="btn small" data-sga="retreat" title="End the run now and keep the stars you have">🏳️ Retreat</button></div>`;
 }
 // 2.139: the keys for the cards on the bar: you (the hero), then each troop you brought, from 5
 const SGA_KEYS = ['5', '6', '7', '8', '9', '0', '-', '=', '[', ']', '\\'];
-function sgaCardKeys() { const P = SGA_P; if (!P) return {}; const L = ['hero', ...SGA.order.filter(t => P.ch.army[t] > 0)]; return Object.fromEntries(L.slice(0, SGA_KEYS.length).map((t, i) => [t, SGA_KEYS[i]])); }
+function sgaCardKeys() { const P = SGA_P; if (!P) return {}; const L = ['hero', ...(P.ch.al?.length ? ['ally'] : []), ...SGA.order.filter(t => P.ch.army[t] > 0)]; return Object.fromEntries(L.slice(0, SGA_KEYS.length).map((t, i) => [t, SGA_KEYS[i]])); }
 addEventListener('keydown', e => {
   const P = SGA_P; if (!P || P.ending || view !== 'islands' || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
   // 2.139: 1 = class skill, 2 to 4 = your spells, then your cards in order from 5 (shown on each card); Tab picks the next one, Esc puts a spell away
   if (e.key === 'Escape' && P.arm != null) { e.preventDefault(); e.stopImmediatePropagation(); P.arm = null; sgaTip('Spell put away.'); return; }
-  if (e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); const L = ['hero', ...SGA.order].filter(t => P.M.left[t] > 0); if (L.length) { P.sel = L[(L.indexOf(P.sel) + 1) % L.length]; sgaHud(); } return; }
+  if (e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); const L = ['hero', 'ally', ...SGA.order].filter(t => P.M.left[t] > 0); if (L.length) { P.sel = L[(L.indexOf(P.sel) + 1) % L.length]; sgaHud(); } return; }
   const keys = { '1': 'skill', '2': 0, '3': 1, '4': 2, ...Object.fromEntries(Object.entries(sgaCardKeys()).map(([t, k]) => [k, t])) }, a = keys[e.key]; if (a == null) return;
   e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return;
   if (a === 'skill') P.q.push({ s: 1 }); else if (typeof a === 'number') sgsArm(a); else if (P.M.left[a] > 0) { P.sel = a; sgaHud(); }
@@ -755,10 +804,11 @@ function sgaDraw(R, f, f2, p, dt) {
     let O = SGR.us[id];
     if (O && O.stand && typeof tmReady === 'function' && tmReady()) { O.H.dispose?.(); O.H.root.parent?.remove(O.H.root); O.fx?.forEach(f => SGR.g.remove(f.m)); if (O.shadow) SGR.g.remove(O.shadow); delete SGR.us[id]; O = null; } // 2.136: the real models have loaded
     if (!O) {
-      let h = null; const C = SGA.types[t];
-      try { h = sgaMake(t, (R.ch || ui.sgRun?.ch)?.tl?.[t] || 1); } catch (e) { }
+      let h = null; const C = SGA.types[t], uu = SGA_P?.M.U.find(x => x.id === id) || res.U?.find(x => x.id === id);
+      if (t === 'ally') { try { h = typeof alMake === 'function' ? alMake((R.ch || ui.sgRun?.ch)?.al?.[uu?.ai || 0]) : null; } catch (e) { console.error(e); } } // 2.140: an ally looks like themselves
+      else try { h = sgaMake(t, (R.ch || ui.sgRun?.ch)?.tl?.[t] || 1); } catch (e) { }
       if (!h) { const w = new THREE.Group(); is3mesh(new THREE.CylinderGeometry(.2, .2, .8, 8), '#ff922b', 0, .4, 0, w); h = { root: w, play() { }, update() { } }; }
-      SGR.g.add(h.root); O = SGR.us[id] = { H: h, t, stand: !h.tm, max: res.U?.find(x => x.id === id)?.max || SGA.types[t].hp * R.A.max };
+      SGR.g.add(h.root); O = SGR.us[id] = { H: h, t, stand: t !== 'ally' && !h.tm, max: uu?.max || (SGA.types[t]?.hp || 1) * R.A.max };
       if (typeof sfx === 'function') sfx('step', { gap: 80 });
     }
     const X = x + (n[2] - x) * p, Z = z + (n[4] - z) * p; let Y = y + (n[3] - y) * p;

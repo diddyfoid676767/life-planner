@@ -184,12 +184,14 @@ function sgTally(vt, d) {
 const sgVoteEnd = vt => vt.at + SGW.voteH * SG_HR;
 
 // ---------- keeping the house document up to date (called from hiTidy) ----------
-function sgTidyDue(d) { const m = sgDoc(d).mb?.[HI.uid]; return !SG_VIS && !!HI.uid && (!m || m.d !== today() || m.n !== HI.user); }
+function sgTidyDue(d) { const g = sgDoc(d), m = g.mb?.[HI.uid]; return !SG_VIS && !!HI.uid && (!m || m.d !== today() || m.n !== HI.user || (!!g.lh?.[HI.uid] && g.lh[HI.uid].at !== today())); }
 function sgTidy(d) {
   const g = sgG(d), p = sgMyPow(); g.mb = g.mb || {};
   g.mb[HI.uid] = { n: HI.user, d: today(), p };
   for (const [u, m] of Object.entries(g.mb)) if (!m || m.d < addDays(today(), -60)) delete g.mb[u];
   if (g.gd?.[HI.uid]) g.gd[HI.uid] = { ...g.gd[HI.uid], at: today(), p, A: sgRoundA(sgAttacker()) };
+  if (g.lh?.[HI.uid] && typeof alMine === 'function') g.lh[HI.uid] = alMine(); // 2.140: a lent hand stays up to date
+  for (const [u, x] of Object.entries(g.lh || {})) if (!x || x.at < addDays(today(), -60)) delete g.lh[u];
 }
 
 // ---------- the things only the passing of time does: close votes, end wars, take hits ----------
@@ -374,6 +376,7 @@ function sgWarHtml(d) {
     parts.push(`<div class="sgcard"><h4>🗳️ Go to war</h4><p class="small-text">The Champion calls a siege vote and pays a war chest of ${hxCost(sgChestOf(d).l, sgChestOf(d).x)} from the pool (back if the vote fails). Members have ${SGW.voteH} hours to vote, pick a target and say if they'll fight. If it passes, war is declared and the siege window opens ${SGW.declH} hours later.</p>${last}
       ${champ ? `<button class="btn ${why ? '' : 'primary'}" data-sg="call" ${why ? 'disabled' : ''}>⚔️ Call a siege vote · ${hxCost(sgChestOf(d).l, sgChestOf(d).x)}</button>${why ? ` <span class="muted small-text">${esc(why)}</span>` : ''}` : `<span class="muted small-text">Only the Champion can call a siege vote.${why ? ' ' + esc(why) + '.' : ''}</span>`}</div>`);
   }
+  if (typeof alWarHtml === 'function') parts.push(alWarHtml(d)); // 2.140: lend a hand
   // the other houses
   const myP = sgPow(d);
   parts.push(`<div class="ftlbl">🏰 The houses · ours: rating ${sgRt(d)}, power ${myP}, ${act.length} active</div><table class="sgtab"><tr><th>House</th><th>Rating</th><th>Active</th><th>Power</th><th></th></tr>${T.map(t => `<tr><td>${esc(sgHn(t.h))}</td><td>${t.rt}</td><td>${t.act}</td><td>${t.pow}${t.act ? ` <span class="tag">${t.M.n}</span>` : ''}</td><td class="small-text ${t.ok ? '' : 'muted'}">${t.ok ? (t.rev ? '🔥 Revenge: +20%' : 'Can be sieged') : esc(t.why)}</td></tr>`).join('')}</table>`);
@@ -402,7 +405,7 @@ function sgWarCard(W, d) {
   return `<div class="sgcard"><h4>⚔️ War on ${esc(sgHn(W.tgt))} <span class="tag">${esc(W.mN || '')}${W.rev ? ' · 🔥 revenge' : ''}</span></h4>
     <p>${now < W.open ? `The siege window opens in <b>${sgLeft(W.open - now)}</b>. Get ready: gear, spells and moves all count. ${SGW.lateH}h of late joining after it opens.` : open ? `The siege is on: <b>${sgLeft(W.end - now)}</b> left. Each volunteer gets ${per} run${per === 1 ? '' : 's'}.` : 'The siege is over. The result is being counted.'}</p>
     <p class="small-text">⚔️ Volunteers: ${Object.values(W.vol || {}).map(esc).join(', ') || 'none'} · Score so far: <b>${sc.avg}</b> stars average, ${sc.pct}% destroyed (over ${SGW.win} wins; exactly ${SGW.win} needs ${SGW.tieP}%+ destroyed)</p>
-    ${runs.length ? `<div class="sgruns">${runs.map(r => `<div>${esc(r.n)}: ${'★'.repeat(r.s)}${'☆'.repeat(3 - r.s)} ${r.p}% <button class="btn tiny ghost" data-sg="watch" data-w="${W.id}" data-u="${r.u}" data-i="${r.i}">▶ Watch</button></div>`).join('')}</div>` : ''}
+    ${runs.length ? `<div class="sgruns">${runs.map(r => `<div>${esc(r.n)}${r.ch?.al?.length ? ` <span class="muted">with 🤝 ${r.ch.al.map(a => esc(a.n || 'an ally')).join(', ')}</span>` : ''}: ${'★'.repeat(r.s)}${'☆'.repeat(3 - r.s)} ${r.p}% <button class="btn tiny ghost" data-sg="watch" data-w="${W.id}" data-u="${r.u}" data-i="${r.i}">▶ Watch</button></div>`).join('')}</div>` : ''}
     <div class="row wrap" style="gap:8px">${act}</div>${off && !SGS.cfg?.paused ? '' : ''}</div>`;
 }
 function sgLogHtml(L) {
@@ -513,6 +516,8 @@ function sgFortDoc(lv = 5) {
   add('archer', Math.ceil(tw / 2) - ln); add('magetw', Math.floor(tw / 2) - sk); add('sunlance', ln); add('skybolt', sk);
   add('spike', Math.ceil(sl.trap / 3) - gu); add('snare', Math.ceil((sl.trap - 1) / 3) - (sk && !ru ? 1 : 0)); add('rune', ru - (sk && ru ? 1 : 0)); add('gust', gu); add('skysnare', sk);
   add('guard', sl.guard);
+  // 2.140: banks (and a Treasury from level 5), so Scamps have something to go for. Added last, so everything else stays where it was
+  add('lbank', 1); add('ebank', 1); if (lv >= 5) add('treasury', 1);
   hhMigrate(d);
   const rings = lv >= 7 ? [4, 5] : lv >= 6 ? [5] : [4], wl = [];
   for (const R of rings) for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) if (hxDist(q, r) === R) wl.push(hxK(q, r));
