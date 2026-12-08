@@ -29,7 +29,7 @@ function shellWorld() {
   if (ui.isTab === 'rank') { ui.isTab = SHELL.tab && SHELL.tab !== 'rank' ? SHELL.tab.replace(/\+v|2d/g, '') : 'personal'; view = 'bw'; ui.bw = { id: 'tavern', tab: 'rank' }; } // 2.84: Rankings is a Tavern tab
   if (typeof VIEW_ALIAS === 'object' && VIEW_ALIAS[view]) view = VIEW_ALIAS[view];
   const only = view === 'islands', cl = document.body.classList;
-  cl.add('world-on'); cl.toggle('world-only', only); cl.toggle('shp-card', view === 'todaycard'); cl.toggle('hall-on', view === 'profile'); // 2.113: the Hall fills the screen
+  cl.add('world-on'); cl.toggle('world-only', only); cl.toggle('shp-card', view === 'todaycard'); cl.toggle('hall-on', view === 'profile' || view === 'study' || view === 'training'); // 2.125: so do the Library and Training hall // 2.113: the Hall fills the screen
   // 2.78: a window slides in from the right; the island moves left so it stays in view
   const open = !only && view !== 'todaycard'; cl.toggle('win-open', open);
   if (SHELL.view !== view) { SHELL.view = view; const c = document.querySelector('.content'); if (c) c.scrollTop = 0; }

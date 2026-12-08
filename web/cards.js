@@ -300,9 +300,9 @@ document.addEventListener('click', e => {
 // 2.57: Study shows a read-only summary; results are added in You, Records
 function cdScoresMini() {
   const latest = cdScores(), term = cdTerm();
-  return `<div class="card cdscores mini"><div class="card-head"><h2>🎓 SAC averages</h2><span style="flex:1"></span><button class="btn small" data-pf="goRec">+ Add a result</button></div>
+  return `<div class="card cdscores mini"><div class="card-head"><h2>🎓 SAC averages</h2><span style="flex:1"></span><button class="btn small" data-rm="jump" data-v="grades" data-rmv="study">＋ Add a result</button></div>
     ${D.subjects.length ? `<div class="cdmini">${D.subjects.map(s => { const x = latest[s.id]; return `<div><span><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</span><b>${x ? x.pct + '%' : '–'}</b><small class="muted">${x ? x.term !== term ? cdTermName(x.term) : x.n ? `${x.n} result${x.n === 1 ? '' : 's'}` : 'term average' : 'no score yet'}</small></div>`; }).join('')}</div>` : '<p class="empty">Add your subjects first.</p>'}
-    <p class="muted small-text">Your results and PRs live together in You, Records.</p></div>`;
+    <p class="muted small-text">The averages of this term's results, which build your Mind stats.</p></div>`;
 }
 // 2.51: add one result at a time (Enter in the % box works too)
 function cdAddRes(sid) {

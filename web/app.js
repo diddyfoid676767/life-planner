@@ -456,7 +456,7 @@ function render() {
   const fresh = v.dataset.view !== view;
   if (fresh) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); v.dataset.view = view; }
   else v.classList.remove('enter'); // staying on the same page: no entrance animation, only the parts that changed are updated
-  const page = { islands: () => '', bw: () => typeof viewBw === 'function' ? viewBw() : '', todaycard: () => typeof viewTodayCard === 'function' ? viewTodayCard() : viewToday(), today: viewToday, calendar: viewCalendar, study: viewStudy, training: viewTraining, friends: viewFriends, board: viewLeaderboard, profile: viewProfile, settings: viewSettings };
+  const page = { islands: () => '', bw: () => typeof viewBw === 'function' ? viewBw() : '', todaycard: () => typeof viewTodayCard === 'function' ? viewTodayCard() : viewToday(), today: viewToday, calendar: viewCalendar, study: typeof viewLibrary === 'function' ? viewLibrary : viewStudy, training: typeof viewTrainHall === 'function' ? viewTrainHall : viewTraining, friends: viewFriends, board: viewLeaderboard, profile: viewProfile, settings: viewSettings };
   if (!page[view]) view = 'today';
   // 2.57.3: a page that breaks shows what went wrong, never the last page you were on
   let html;
@@ -720,11 +720,11 @@ function viewStudy() {
 </div>`;
 }
 
-function trainingPlan() {
+// 2.125: split in two so the Training hall page can show the week and the events as their own sections
+function trEventsCard() {
   const t = today();
   const events = D.trainingEvents.filter(e => e.date >= t).sort((a, b) => a.date.localeCompare(b.date));
   const past = D.trainingEvents.filter(e => e.date < t).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
-  const next = events[0];
   const evRow = e => {
     const dd = diffDays(t, e.date), ws = D.workouts.filter(w => w.eventId === e.id);
     const done = ws.filter(w => w.done && w.date <= t).length, due = ws.filter(w => w.date <= t).length;
@@ -733,19 +733,26 @@ function trainingPlan() {
       <div class="meta">${[e.time && fmtTime(e.time), e.sport, e.goal && 'Goal: ' + e.goal, ws.length && `${ws.length} planned sessions, ${done}/${due} done`].filter(Boolean).map(esc).join(' · ')}</div></div>
       <button class="btn small" data-act="planTraining" data-id="${e.id}">${ws.length ? 'Rebuild plan' : 'Build plan'}</button><button class="iconbtn" data-act="edit" data-kind="tevent" data-id="${e.id}">✎</button></li>`;
   };
-  const twk = mondayOf(t), twkEnd = addDays(twk, 6);
+  return `<div class="card"><div class="card-head"><h2>Events I'm training for</h2><span style="flex:1"></span><button class="btn small primary" data-act="new" data-kind="tevent">＋ Add event</button></div>
+      ${events.length ? `<ul class="evtiles">${events.map(evRow).join('')}</ul>` : '<div class="empty">Add an event (fun run, race, game, comp, hike…) and build a training plan toward it.</div>'}
+      ${past.length ? `<details style="margin-top:8px"><summary class="muted small-text">Past events</summary><ul class="list">${past.map(e => `<li class="item"><span class="dot" style="background:${TEVENT_COLOR}"></span><div class="main"><div class="title">${esc(e.name)}</div><div class="meta">${fmtDate(e.date)}${e.result ? ' · Result: ' + esc(e.result) : ''}</div></div><button class="iconbtn" data-act="edit" data-kind="tevent" data-id="${e.id}">✎</button></li>`).join('')}</ul></details>` : ''}</div>`;
+}
+function trWeekData() {
+  const t = today(), twk = mondayOf(t), twkEnd = addDays(twk, 6);
   const thisWeek = agenda(twk, twkEnd).filter(e => e.kind === 'workout');
-  const doneMins = thisWeek.filter(e => e.done).reduce((a, e) => a + (+e.mins || 0), 0);
-  const planMins = thisWeek.reduce((a, e) => a + (+e.mins || 0), 0);
-  const weeks = [];
+  return { t, twk, thisWeek, doneMins: thisWeek.filter(e => e.done).reduce((a, e) => a + (+e.mins || 0), 0), planMins: thisWeek.reduce((a, e) => a + (+e.mins || 0), 0) };
+}
+function trLoadChart() {
+  const { twk } = trWeekData(), weeks = [];
   for (let i = 5; i >= 0; i--) {
     const s = addDays(twk, -7 * i), e = addDays(s, 6), ws = D.workouts.filter(w => w.date >= s && w.date <= e);
     weeks.push({ s, done: ws.filter(w => w.done).reduce((a, w) => a + (+w.duration || 0), 0), plan: ws.reduce((a, w) => a + (+w.duration || 0), 0) });
   }
   const max = Math.max(60, ...weeks.map(w => Math.max(w.done, w.plan)));
-  const chart = `<div class="vbars">${weeks.map(w => `<div class="vb" title="${i18nWeek(w.s)}: ${fmtMins(w.done) || '0m'} of ${fmtMins(w.plan) || '0m'}"><div class="vtrack"><i class="vp" style="height:${w.plan / max * 100}%"></i><i class="vd" style="height:${w.done / max * 100}%"></i></div><span>${parseYmd(w.s).getDate()} ${MON[parseYmd(w.s).getMonth()]}</span></div>`).join('')}</div>`;
-
-  // week board of workouts
+  return `<div class="vbars">${weeks.map(w => `<div class="vb" title="${i18nWeek(w.s)}: ${fmtMins(w.done) || '0m'} of ${fmtMins(w.plan) || '0m'}"><div class="vtrack"><i class="vp" style="height:${w.plan / max * 100}%"></i><i class="vd" style="height:${w.done / max * 100}%"></i></div><span>${parseYmd(w.s).getDate()} ${MON[parseYmd(w.s).getMonth()]}</span></div>`).join('')}</div>`;
+}
+function trWeekBoard() {
+  const { t, twk } = trWeekData();
   const wk = addDays(twk, 7 * (ui.trainWeek || 0)), wkEnd = addDays(wk, 6);
   const items = agenda(wk, wkEnd).filter(e => e.kind === 'workout' || e.kind === 'tevent');
   const cols = Array.from({ length: 7 }, (_, i) => {
@@ -759,6 +766,20 @@ function trainingPlan() {
       <button class="wadd" data-act="new" data-kind="workout" data-date="${d}" title="Add a workout">+</button></div></div>`;
   }).join('');
   const wkLabel = !ui.trainWeek ? 'This week' : ui.trainWeek === 1 ? 'Next week' : ui.trainWeek === -1 ? 'Last week' : `${fmtDate(wk)} – ${fmtDate(wkEnd)}`;
+  return `<div class="card board"><div class="card-head"><h2>${wkLabel}</h2>
+      <div class="seg"><button data-act="trainWeek" data-v="-1" title="Previous week">‹</button><button class="${!ui.trainWeek ? 'on' : ''}" data-act="trainWeek" data-v="0">Today</button><button data-act="trainWeek" data-v="1" title="Next week">›</button></div></div>
+      <div class="weekboard short">${cols}</div></div>`;
+}
+// the Training hall's This week section: the week board, then how this week compares
+function trWeekCards() {
+  const { thisWeek, doneMins, planMins } = trWeekData();
+  return `${trWeekBoard()}
+    <div class="hduo"><div class="card"><div class="card-head"><h3>This week</h3></div><p class="hnote">${fmtMins(doneMins) || '0m'} of ${fmtMins(planMins) || '0m'} planned is done · ${thisWeek.filter(e => e.done).length}/${thisWeek.length} sessions. Tick off workouts on the board to earn Ember.</p></div>
+      <div class="card"><div class="card-head"><h3>Training load</h3><span class="muted small-text">last 6 weeks, done over planned</span></div>${trLoadChart()}</div></div>`;
+}
+function trainingPlan() {
+  const t = today(), { thisWeek, doneMins, planMins } = trWeekData();
+  const next = D.trainingEvents.filter(e => e.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];
   const nd = next ? diffDays(t, next.date) : 0, nws = next ? D.workouts.filter(w => w.eventId === next.id) : [];
   return `<p class="muted" style="margin:0 0 10px">${fmtMins(doneMins) || '0m'} of ${fmtMins(planMins) || '0m'} done this week. Tick off workouts to grow your athlete.</p>${stravaCard()}
     <div class="train-top">
@@ -768,14 +789,10 @@ function trainingPlan() {
         <button class="btn white small" data-act="planTraining" data-id="${next.id}">${nws.length ? 'Rebuild plan' : 'Build a plan'}</button></div>`
         : `<div class="card nextev empty-ev"><div class="lbl">Next event</div><h2>Nothing booked</h2><div class="nemeta">Add a race, game or comp and build a plan toward it.</div><button class="btn white small" data-act="new" data-kind="tevent">+ Add event</button></div>`}
       <div class="card ringcard">${ringHtml(planMins ? doneMins / planMins : 0, TRAIN_COLOR, 'this week', `${fmtMins(doneMins) || '0m'}`)}<div class="small-text muted">${thisWeek.filter(e => e.done).length}/${thisWeek.length} sessions done</div></div>
-      <div class="card"><div class="card-head"><h3 style="margin:0">Training load</h3><span class="muted small-text">last 6 weeks</span></div>${chart}</div>
+      <div class="card"><div class="card-head"><h3 style="margin:0">Training load</h3><span class="muted small-text">last 6 weeks</span></div>${trLoadChart()}</div>
     </div>
-    <div class="card board"><div class="card-head"><h2>${wkLabel}</h2>
-      <div class="seg"><button data-act="trainWeek" data-v="-1" title="Previous week">‹</button><button class="${!ui.trainWeek ? 'on' : ''}" data-act="trainWeek" data-v="0">Today</button><button data-act="trainWeek" data-v="1" title="Next week">›</button></div></div>
-      <div class="weekboard short">${cols}</div></div>
-    <div class="card"><div class="card-head"><h2>Events I'm training for</h2></div>
-      ${events.length ? `<ul class="evtiles">${events.map(evRow).join('')}</ul>` : '<div class="empty">Add an event (fun run, race, game, comp, hike…) and build a training plan toward it.</div>'}
-      ${past.length ? `<details style="margin-top:8px"><summary class="muted small-text">Past events</summary><ul class="list">${past.map(e => `<li class="item"><span class="dot" style="background:${TEVENT_COLOR}"></span><div class="main"><div class="title">${esc(e.name)}</div><div class="meta">${fmtDate(e.date)}${e.result ? ' · Result: ' + esc(e.result) : ''}</div></div><button class="iconbtn" data-act="edit" data-kind="tevent" data-id="${e.id}">✎</button></li>`).join('')}</ul></details>` : ''}</div>
+    ${trWeekBoard()}
+    ${trEventsCard()}
     ${linksHtml(['Training', 'Other'], 'chips')}`;
 }
 
