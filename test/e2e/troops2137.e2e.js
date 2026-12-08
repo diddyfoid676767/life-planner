@@ -75,7 +75,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   ok(g2.yard1.every(x => !x) && g2.yard2.every(x => x) && g2.lv7.every(x => !x) && /level 8/.test(g2.why), '2. tier 2 opens at player level 8 with a level 2 Drill Yard ' + JSON.stringify(g2));
   ok(g2.drill, '2b. the Drill Yard lists the new troops to train');
   const pk = await ev(() => { const h = sgaPickHtml(sgAttacker()), d = document.createElement('div'); d.innerHTML = h; return [d.querySelectorAll('.sga-tr').length, d.querySelectorAll('.sga-tr.off').length, d.querySelector('[data-t="stone"]') ? 1 : 0]; });
-  ok(pk[0] === 11 && pk[1] === 2 && pk[2], '2c. the army picker shows all 11 troops, only the 2.138 flyers (tier 3) locked ' + JSON.stringify(pk));
+  ok(pk[0] === 12 && pk[1] === 3 && pk[2], '2c. the army picker shows all 12 troops, only tier 3 (flyers and the Wisp) locked ' + JSON.stringify(pk));
 
   // 3. the sim, run straight in the page (no drawing)
   const s3 = await ev(() => {

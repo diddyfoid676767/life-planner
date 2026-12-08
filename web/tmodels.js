@@ -4,7 +4,8 @@
    - the KayKit Adventurers (CC0): Knight = Swordsman, Rogue (hooded) = Archer, Barbarian = Brute, Mage = Healer,
      on one shared rig ("K"), each body one skinned mesh, with their weapons, hats and capes on the bones;
    - Quaternius Ultimate Monsters (CC0): Mushnub = Scamp, Spiky Blob = Boomcap; 2.137: Yeti = Stoneback, Dino = Charger,
-     Wizard blob = Lumen Mage; 2.138 (troop stage T4): Armabee = Armabee, Dragon = Ember Drake (the flyers).
+     Wizard blob = Lumen Mage; 2.138 (troop stage T4): Armabee = Armabee, Dragon = Ember Drake (the flyers);
+     2.139 (troop stage T5): Ghost = Wisp.
    Each type looks different at each troop level (bigger weapons, a shield, a helmet or hat, a cape, then gold at
    level 5). A troop is a clone of a ready-made template for its type and level, so every troop of a type shares
    the same meshes and materials (only the bones are its own). tmMake() returns the same shape as heroMake()
@@ -15,7 +16,7 @@
 const TM_CREDITS = [
   'Your character, villagers and hair: Quaternius (quaternius.com), Universal Animation Library, Ultimate Modular Men and Women, Modular Character Outfits, CC0.',
   'Swordsmen, archers, brutes and healers: KayKit Adventurers by Kay Lousberg (kaylousberg.com), CC0.',
-  'Scamps, Boomcaps, Stonebacks, Chargers, Lumen Mages, Armabees and Ember Drakes: Quaternius Ultimate Monsters (quaternius.com), CC0.',
+  'Scamps, Boomcaps, Stonebacks, Chargers, Lumen Mages, Armabees, Ember Drakes and Wisps: Quaternius Ultimate Monsters (quaternius.com), CC0.',
   'Island buildings and tiles: KayKit Medieval Hexagon by Kay Lousberg, CC0.',
 ];
 const TM = { gltf: null, loading: null, fail: false, tpl: {}, mats: {}, ht: {} };
@@ -35,6 +36,8 @@ const TM_LOOK = {
   // 2.138 (troop stage T4): the flyers. They have no walk or plain idle, only flying clips
   bee: { rig: 'M_bee', ht: .95, col: { Main: '#3b3f48', Secondary: '#ffc531', Wings: '#d0ebff' }, map: { Idle: 'Flying_Idle', Walking_A: 'Fast_Flying', Walking_C: 'Fast_Flying', Running_A: 'Fast_Flying', Running_B: 'Fast_Flying', Hit_A: 'HitReact', Hit_B: 'HitReact', Cheer: 'Yes', Spellcast_Raise: 'Yes', Jump_Idle: 'Fast_Flying' }, lv: [[], ['stripe'], ['stripe', 'sting'], ['stripe', 'sting', 'plate'], ['stripe', 'sting', 'plate', 'crown']] },
   drake: { rig: 'M_drake', ht: 1.7, col: { Main: '#e8590c', Secondary: '#7a1f0b', Horn: '#ffe8cc' }, map: { Idle: 'Flying_Idle', Walking_A: 'Fast_Flying', Walking_C: 'Fast_Flying', Running_A: 'Fast_Flying', Running_B: 'Fast_Flying', Hit_A: 'HitReact', Hit_B: 'HitReact', Cheer: 'Yes', Spellcast_Raise: 'Yes', Jump_Idle: 'Fast_Flying' }, lv: [['ember'], ['ember', 'collar'], ['ember2', 'collar', 'spines'], ['ember2', 'collar', 'spines', 'saddle'], ['ember2', 'collar', 'spines', 'saddle', 'crown']] },
+  // 2.139 (troop stage T5): the Ghost as the Wisp. It floats (siege4 lifts it a little) and only has the flying clips
+  wisp: { rig: 'M_wisp', ht: .95, col: { Main: '#e7f5ff', White: '#ffffff', Black: '#1b1e3d' }, map: { Idle: 'Flying_Idle', Walking_A: 'Fast_Flying', Walking_C: 'Fast_Flying', Running_A: 'Fast_Flying', Running_B: 'Fast_Flying', Hit_A: 'HitReact', Hit_B: 'HitReact', Cheer: 'Yes', Spellcast_Raise: 'Yes', Jump_Idle: 'Fast_Flying' }, lv: [['glow'], ['glow', 'lantern'], ['glow', 'lantern', 'hood'], ['glow2', 'lantern', 'hood', 'chain'], ['glow2', 'lantern', 'hood', 'chain', 'crown']] },
   lmage: { rig: 'M_lmage', ht: .9, col: { Main: '#3b5bdb', Secondary: '#ffd43b' }, lv: [['orb'], ['orb', 'halo'], ['orb2', 'halo'], ['orb2', 'halo', 'stars'], ['orb2', 'halo', 'stars', 'crown']] },
 };
 // what each type plays: the siege view asks with the old (KayKit) names; the monsters have their own clips
@@ -49,6 +52,7 @@ function tmSwing(t, lv, sw, id) {
   if (t === 'stone' || t === 'charger') return 'Punch';
   if (t === 'bee') return 'Punch';
   if (t === 'drake') return 'Headbutt';
+  if (t === 'wisp') return 'Punch';
   return 'Idle';
 }
 
@@ -114,6 +118,12 @@ function tmBits(g, t, parts, L5, h) {
       if (p === 'spines') for (let i = 0; i < 4; i++) { const c = add(new THREE.ConeGeometry(.045, .16, 4), '#ffe8cc', 0, .7 - i * .04, .1 - i * .16); c.rotation.x = -.4; }
       if (p === 'saddle') { add(new THREE.BoxGeometry(.3, .07, .3), '#7a4a26', 0, .64, -.05); add(new THREE.BoxGeometry(.33, .03, .33), gold, 0, .61, -.05); }
       if (p === 'crown') tmCrown(add, 0, .86, .12, .1);
+    } else if (t === 'wisp') { // 2.139: a pale glow inside, a little lantern, a hood, a ghostly chain
+      if (p === 'glow' || p === 'glow2') { const o = add(new THREE.IcosahedronGeometry(p === 'glow2' ? .11 : .08, 1), '#a5f3fc', 0, .5, .05, true); o.userData.spark = 1; }
+      if (p === 'lantern') { add(new THREE.BoxGeometry(.09, .12, .09), '#495057', .32, .4, .14); const l = add(new THREE.SphereGeometry(.045, 8, 6), '#ffe066', .32, .4, .14, true); l.userData.bob = 1; }
+      if (p === 'hood') { const h = add(new THREE.SphereGeometry(.25, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#5f3dc4', 0, .8, -.02); h.scale.set(1, .7, 1.05); }
+      if (p === 'chain') for (let i = 0; i < 4; i++) { const r = add(new THREE.TorusGeometry(.04, .012, 4, 8), '#adb5bd', -.25, .3 - i * .06, -.05); r.rotation.y = i % 2 ? Math.PI / 2 : 0; }
+      if (p === 'crown') tmCrown(add, 0, 1.02, 0, .1);
     } else if (t === 'lmage') { // a floating Lumen orb, then a halo, then little stars
       if (p === 'orb' || p === 'orb2') { const o = add(new THREE.IcosahedronGeometry(p === 'orb2' ? .1 : .075, 1), '#7fdcff', .32, .75, .12, true); o.userData.bob = 1; }
       if (p === 'halo') { const r = add(new THREE.TorusGeometry(.2, .02, 4, 20), '#ffe066', 0, 1.12, 0, true); r.rotation.x = Math.PI / 2; }

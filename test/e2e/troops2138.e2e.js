@@ -76,7 +76,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   ok(g2.yard2.every(x => !x) && g2.yard3.every(x => x) && g2.lv13.every(x => !x) && /level 14/.test(g2.why), '2. tier 3 opens at player level 14 with a level 3 Drill Yard ' + JSON.stringify(g2));
   ok(g2.drill, '2b. the Drill Yard lists the flyers to train');
   const pk = await ev(() => { const h = sgaPickHtml(sgAttacker()), d = document.createElement('div'); d.innerHTML = h; return [d.querySelectorAll('.sga-tr').length, d.querySelectorAll('.sga-tr.off').length, d.querySelector('[data-t="bee"]') ? 1 : 0, d.querySelector('[data-t="drake"]') ? 1 : 0]; });
-  ok(pk[0] === 11 && pk[1] === 0 && pk[2] && pk[3], '2c. the army picker shows all 11 troops, none locked ' + JSON.stringify(pk));
+  ok(pk[0] === 12 && pk[1] === 0 && pk[2] && pk[3], '2c. the army picker shows all 12 troops, none locked ' + JSON.stringify(pk));
   const tr2 = await ev(() => { const s = sgaEnc([[5, { d: ['bee', '9,-3'] }], [40, { d: ['drake', '-9,2'] }], [41, { s: 1 }]]), m = sgaDec(s); return [s, m.get(5)?.[0]?.d, m.get(40)?.[0]?.d]; });
   ok(tr2[1]?.[0] === 'bee' && tr2[1][1] === '9,-3' && tr2[2]?.[0] === 'drake', '2d. played runs record and read back flyer drops ' + JSON.stringify(tr2));
 
@@ -152,10 +152,11 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   await clk('#isfull [data-sga="go"]');
   await p.waitForFunction(() => SGA_P && ui.sgRun?.army, null, { timeout: 15000 }).catch(() => { }); await sleep(600);
   const c5 = await ev(() => [SGA_P.ch.v, SGA_P.ch.army, SGA_P.ch.tl, sgaHudHtml().includes('Armabees') && sgaHudHtml().includes('Ember Drakes')]);
-  ok(c5[0] === 4 && c5[1].bee === 4 && c5[1].drake === 1 && c5[2]?.bee === 3 && c5[3], '5. the run carries the v4 rules, the flyers and their levels ' + JSON.stringify(c5));
+  ok(c5[0] >= 4 && c5[1].bee === 4 && c5[1].drake === 1 && c5[2]?.bee === 3 && c5[3], '5. the run carries the v4 rules, the flyers and their levels ' + JSON.stringify(c5));
   // the flyers by key, on the coast nearest the Skybolt
-  await p.keyboard.press('='); const selB = await ev(() => SGA_P.sel); await p.keyboard.press('['); const selD = await ev(() => SGA_P.sel);
-  ok(selB === 'bee' && selD === 'drake', '5b. keys = and [ pick the Armabee and the Ember Drake ' + [selB, selD]);
+  const kk = await ev(() => sgaCardKeys()); // 2.139: the keys follow the cards on the bar
+  await p.keyboard.press(kk.bee); const selB = await ev(() => SGA_P.sel); await p.keyboard.press(kk.drake); const selD = await ev(() => SGA_P.sel);
+  ok(selB === 'bee' && selD === 'drake', '5b. their keys pick the Armabee and the Ember Drake ' + [selB, selD]);
   await ev(() => { const s = SGA_P.M.S.find(s => s.base === 'skybolt'), near = [...SGA_P.M.coast].sort((a, b) => { const [ax, az] = hxPos(...hxQR(a)), [bx, bz] = hxPos(...hxQR(b)); return Math.hypot(ax - s.x, az - s.z) - Math.hypot(bx - s.x, bz - s.z); }).slice(0, 3); let i = 0; for (const t of ['drake', 'bee', 'hero', 'sword', 'archer', 'healer']) for (let j = 0; j < SGA_P.M.left[t]; j++) SGA_P.q.push({ d: [t, near[i++ % near.length]] }); });
   await p.waitForFunction(() => !SGA_P || SGA_P.M.U.length >= 15, null, { timeout: 60000 }).catch(() => { }); await sleep(3500);
   const d5 = await ev(() => { const O = Object.values(SGR.us || {}), st = SGA_P?.M.st, air = O.filter(o => o.t === 'bee' || o.t === 'drake'); return { n: O.length, tm: O.filter(o => o.H.tm).length, air: air.length, high: air.filter(o => o.H.root.visible && o.H.root.position.y - hxHt(hxFromXZ(o.H.root.position.x, o.H.root.position.z), st) > 1).length, shadows: air.filter(o => o.shadow?.visible).length }; });

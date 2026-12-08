@@ -29,3 +29,5 @@ Siege troops (2.136, web/hero/troops.glb, packed by tools/troops-pack.mjs):
   - Armabee and Ember Drake (2.138): Quaternius Ultimate Monsters (quaternius.com), CC0 1.0 Universal: Armabee and
     Dragon, recoloured in the app, from the same npm package and with the same CC0 record
     (Armabee: poly.pizza/m/42djT5zJnx, Dragon: poly.pizza/m/LlwD0QNUPj).
+  - Wisp (2.139): Quaternius Ultimate Monsters (quaternius.com), CC0 1.0 Universal: Ghost, recoloured in the app,
+    from the same npm package and with the same CC0 record (poly.pizza/m/Iip30bDHmu).

@@ -50,7 +50,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   await ev(P => { ui.hxSel = P.drill; render(); }, placed); await sleep(300);
   ok(await ev(() => !!document.querySelector('#isfull [data-v="i2drill"]')), '2. the Drill Yard popup has Train troops');
   await clk('#isfull [data-v="i2drill"]'); await sleep(400);
-  ok(await ev(() => document.querySelectorAll('#isfull .tr-row').length === 11), '2b. the Drill Yard lists all eleven troops (2.138: with the flyers)');
+  ok(await ev(() => document.querySelectorAll('#isfull .tr-row').length === 12), '2b. the Drill Yard lists all twelve troops (2.139: with the Wisp)');
   const w0 = await ev(() => cdWallet());
   await clk('#isfull [data-tr="up"][data-t="archer"]'); await sleep(300);
   const u2 = await ev(w0 => { const A = hxState().army, w = cdWallet(); return { up: A.up, dl: w0.lumen - w.lumen, dx: w0.ember - w.ember, days: (A.up.r - A.up.at) / 864e5, other: !!document.querySelector('#isfull [data-tr="up"][data-t="sword"]:not([disabled])') }; }, w0);
@@ -63,7 +63,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   // 3. the army picker: 6 troops with levels, 32 space, saved armies
   await ev(() => { ui.isPanel = 'i2army'; render(); }); await sleep(300);
   const p3 = await ev(() => [document.querySelectorAll('#isfull .sga-tr').length, /\/32 space/.test(document.querySelector('#isfull .sga-pick').parentElement.innerText) || document.querySelector('#isfull .sga-pick').parentElement.innerText.slice(0, 200), document.querySelector('#isfull .sga-tr .sga-lv')?.innerText]);
-  ok(p3[0] === 11 && p3[1] && p3[2] === 'Lv 3', '3. the army picker has all eleven troops (2.138), their levels and 32 space ' + JSON.stringify(p3));
+  ok(p3[0] === 12 && p3[1] && p3[2] === 'Lv 3', '3. the army picker has all twelve troops (2.139), their levels and 32 space ' + JSON.stringify(p3));
   for (let i = 0; i < 14; i++) await clk('#isfull [data-sga="dec"][data-t="sword"]');
   for (let i = 0; i < 3; i++) await clk('#isfull [data-sga="inc"][data-t="boom"]');
   for (let i = 0; i < 4; i++) await clk('#isfull [data-sga="inc"][data-t="scamp"]');
@@ -100,7 +100,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   await p.waitForFunction(() => HI.doc && IS3.house === 'hexh', null, { timeout: 25000 }).catch(() => { }); await sleep(800);
   await ev(() => sgFortGo(5));
   await p.waitForFunction(() => SG_VIS?.why === 'fort' && HI.doc?.b?._wl?.length, null, { timeout: 8000 }).catch(() => { }); await sleep(1500);
-  ok(await ev(() => document.querySelectorAll('#isfull .sga-tr').length === 11 && !!document.querySelector('#isfull .tr-svs')), '6. the test briefing has the eleven troops and the saved armies');
+  ok(await ev(() => document.querySelectorAll('#isfull .sga-tr').length === 12 && !!document.querySelector('#isfull .tr-svs')), '6. the test briefing has the twelve troops and the saved armies');
   await clk('#isfull [data-sga="go"]');
   await p.waitForFunction(() => SGA_P && ui.sgRun?.army, null, { timeout: 15000 }).catch(() => { }); await sleep(800);
   const c6 = await ev(() => [SGA_P.ch.tl, SGA_P.ch.army, document.querySelectorAll('#sgabar .sga-c').length]);

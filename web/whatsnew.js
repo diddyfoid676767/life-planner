@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.139.0', notes: [
+    { t: 'Siege spells: your equipped Mind spells now work in sieges too (keys 2 to 4, tap the island to cast). Bolt, Frost, Mend circle, War banner, Ward, Reveal and, with the Solar Crown, Sunburst', k: 'new' },
+    { t: 'New troop from player level 14 with a level 3 Drill Yard: the 👻 Wisp, unseen for its first 5 seconds, slips past towers and traps to ambush the guards', k: 'new' },
+    { t: 'Troop keys during a siege now follow the cards on the bar (from 5, shown on each card), and Tab picks the next one', k: 'tweak' },
+    { t: 'The auto-battle casts your spells for you. Old siege replays still play exactly as they did', k: 'tweak' },
+  ] },
   { v: '2.138.0', notes: [
     { t: 'Flyers! From player level 14 with a level 3 Drill Yard: 🐝 Armabees fly straight over walls, moats and cliffs to the towers, and 🐉 Ember Drakes breathe fire on everything round their target', k: 'new' },
     { t: 'New air defences for your house: the 🪁 Skybolt (house level 5) only shoots flyers and hits them hard, and the ☁️ Sky snare nets the first flyer that passes', k: 'new' },
