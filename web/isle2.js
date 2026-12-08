@@ -190,14 +190,14 @@ const I2_LVX = {
 // the troops in the Critter Pen: your real troops once the character models have loaded, little stand-ins until then
 let I2_HERO_WAIT = false;
 function i2PenTroops(g, n, from = 0, anim) {
-  const order = ['sword', 'archer', 'brute', 'healer'], A = anim || HX3.anim;
+  const order = typeof SGA === 'object' ? SGA.order : ['sword', 'archer', 'brute', 'healer'], A = anim || HX3.anim, L = typeof trLevels === 'function' ? trLevels() : {};
   for (let i = from; i < n; i++) {
-    const t = order[i % 4], C = typeof SGA === 'object' ? SGA.types[t] : null, w = new THREE.Group(); g.add(w);
+    const t = order[i % order.length], C = typeof SGA === 'object' ? SGA.types[t] : null, w = new THREE.Group(); g.add(w);
     let H = null;
-    try { if (C && typeof heroReady === 'function' && heroReady() && typeof heroMake === 'function') H = heroMake({ outfit: C.o, cls: t === 'healer' ? '#9775fa' : t === 'archer' ? '#51cf66' : t === 'brute' ? '#e8590c' : '#4dabf7', scale: t === 'brute' ? .4 : .3, spec: { ...avatarSpec(), hair: (typeof SGA_HAIR === 'object' && SGA_HAIR[t]) || 'h_short' } }); } catch (e) { H = null; }
+    try { if (C && typeof heroReady === 'function' && heroReady() && typeof sgaMake === 'function') H = sgaMake(t, L[t] || 1, .3 / .46); } catch (e) { H = null; }
     if (H) w.add(H.root);
     else {
-      I2M.figure(w, t === 'healer' ? '#9775fa' : t === 'archer' ? '#51cf66' : t === 'brute' ? '#e8590c' : '#4dabf7', 0, 0, t === 'brute' ? 1.5 : 1.15);
+      I2M.figure(w, C?.col || '#4dabf7', 0, 0, t === 'brute' ? 1.5 : 1.15);
       if (!I2_HERO_WAIT && typeof heroLoad === 'function' && window.THREE?.GLTFLoader) { I2_HERO_WAIT = true; Promise.resolve(heroLoad()).then(x => { if (x && typeof HX3 === 'object') { HX3.sig = ''; if (view === 'islands') render(); } }).catch(() => { }); }
     }
     const ph = i * 1.7, r = .28 + (i % 3) * .12, sp = .35 + (i % 2) * .15; let last = 0;
@@ -293,11 +293,13 @@ function i2TrophyHtml() {
 // ---------- Critter Pen ----------
 function i2PenHtml(lv) {
   if (typeof SGA !== 'object') return '';
-  return `<div class="i2troops">${SGA.order.map(t => { const C = SGA.types[t]; return `<div><b>${C.e} ${C.n}</b><small>Level 1 · space ${C.sz} · ${esc(C.d)}</small></div>`; }).join('')}</div><p class="muted small-text">Troop levels and new troops come with the War Camp and Drill Yard.</p>`;
+  const L = typeof trLevels === 'function' ? trLevels() : {};
+  return `<div class="i2troops">${SGA.order.map(t => { const C = SGA.types[t]; return `<div><b>${C.e} ${C.n}</b><small>Level ${L[t] || 1} · space ${C.sz} · ${esc(C.d)}</small></div>`; }).join('')}</div><p class="muted small-text">Level your troops up in the 🎯 Drill Yard. The ⛺ War Camp gives you room for more of them.</p>`;
 }
 
 // ---------- the popup extras: buttons and a panel for each new personal building ----------
 function i2PopActs(it, k, lv) {
+  if (typeof trPopActs === 'function') { const x = trPopActs(it, k, lv); if (x) return x; } // 2.134 (troops.js)
   if (it.id === 'garden') { const g = i2GardenNow(); return g && g.l ? `<button class="bp-collect" data-i2="harvest"><span>🌱 Harvest</span><b>${LUMEN} ${g.l} · ${g.n}/${I2.garden.cap} days</b><i style="width:${Math.round(g.n / I2.garden.cap * 100)}%"></i></button>` : `<button class="bp-collect empty" disabled><span>🌱 ${g?.today ? 'Today\'s goal is in: harvest tomorrow, or keep it growing' : `Study ${g?.goal || 60} minutes today to grow some Lumen`}</span><b>${LUMEN} 0</b><i style="width:0%"></i></button>`; }
   if (it.id === 'dock') return `<div class="i2dock">${!plannerOnly() ? '<button class="btn small primary" data-is="tab" data-v="house">🏰 House island</button>' : ''}<button class="btn small" data-is="tab" data-v="boss">${typeof hsBoss === 'function' ? hsBoss(mondayOf(today())).e : '💀'} Boss island</button><button class="btn small" data-is="tab" data-v="plaza">🏛️ Plaza</button></div>`;
   if (it.id === 'trophyh') return `<button class="btn small primary" data-hx="panel" data-v="i2trophy">🏆 See your trophies</button>`;
@@ -307,12 +309,14 @@ function i2PopActs(it, k, lv) {
   return '';
 }
 function i2Panel(pn) {
+  if (typeof trPanel === 'function') { const x = trPanel(pn); if (x) return x; }
   if (pn === 'i2trophy') return isPanel('🏆 Your Trophy Hall', i2TrophyHtml());
   if (pn === 'i2pen') { const o = i2On('pen'); return isPanel('🐾 Critter Pen', i2PenHtml(o?.lv || 1)); }
   return '';
 }
 // the bubble over a garden with something to harvest
 function i2Bubble(it, k) {
+  if (typeof trBubble === 'function') { const x = trBubble(it, k); if (x) return x; }
   if (it.id !== 'garden') return '';
   const g = i2GardenNow(); return g && g.l ? `<button class="isbub collect" data-b="${k}" data-i2="harvest">🌱 ${LUMEN} ${g.l}</button>` : '';
 }

@@ -50,7 +50,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   // 2. the briefing has Lead an army and the army picker
   await ev(() => { ui.isPanel = 'sgtest'; render(); }); await sleep(400);
   const b2 = await ev(() => [!!document.querySelector('#isfull [data-sga="go"]'), document.querySelectorAll('#isfull .sga-tr').length, document.querySelector('#isfull .sga-pick')?.innerText]);
-  ok(b2[0] && b2[1] === 4, '2. the briefing offers Lead an army with the army picker ' + JSON.stringify(b2.slice(0, 2)));
+  ok(b2[0] && b2[1] >= 4, '2. the briefing offers Lead an army with the army picker ' + JSON.stringify(b2.slice(0, 2)));
   await clk('#isfull [data-sga="inc"][data-t="archer"]'); await sleep(150);
   await clk('#isfull [data-sga="dec"][data-t="sword"]'); await sleep(150);
   await clk('#isfull [data-sga="dec"][data-t="sword"]'); await sleep(150);
