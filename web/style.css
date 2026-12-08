@@ -4431,6 +4431,15 @@ dialog#mwImp { width: min(820px, 96vw); max-height: 90vh; overflow: auto; }
 .sga-c.sp.on { border-color: #74c0fc; box-shadow: 0 0 0 2px rgba(116, 192, 252, .5); }
 .sgs-pick { margin-top: 8px; }
 .sgs-row { font-size: 13px; padding: 2px 0; }
+.al-pick { margin-top: 8px; } /* 2.140: allies who lent a hand */
+.al-rows { display: flex; flex-wrap: wrap; gap: 6px; }
+.al-row { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 10px; border: 1px solid var(--border, rgba(255, 255, 255, .15)); background: rgba(255, 255, 255, .04); color: inherit; cursor: pointer; text-align: left; }
+.al-row b { font-size: 16px; width: 20px; text-align: center; }
+.al-row span { display: flex; flex-direction: column; font-size: 13px; }
+.al-row small { color: var(--muted); font-size: 11px; }
+.al-row.on { border-color: #69db7c; box-shadow: 0 0 0 2px rgba(105, 219, 124, .35); }
+.al-row:disabled { opacity: .45; cursor: default; }
+.sga-c.al i { background: #69db7c; }
 .sga-c:disabled { opacity: .4; cursor: default; }
 /* 2.127 the Library and the Training hall: one full-screen page each, in the Hall's style (rooms.js) */
 .room { --rmc: #4dabf7; }

@@ -152,7 +152,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   await clk('#isfull [data-sga="go"]');
   await p.waitForFunction(() => SGA_P && ui.sgRun?.army, null, { timeout: 15000 }).catch(() => { }); await sleep(600);
   const c4 = await ev(() => { const d = document.createElement('div'); d.innerHTML = sgaHudHtml(); return { v: SGA_P.ch.v, sp: SGA_P.ch.sp, spn: SGA_P.ch.spn, cards: d.querySelectorAll('.sga-c.sp').length, keys: sgaCardKeys() }; });
-  ok(c4.v === 5 && c4.sp?.length === 3 && c4.spn === 1 && c4.cards === 3, '4. the run carries the v5 rules and your spells, with a card for each ' + JSON.stringify(c4));
+  ok(c4.v >= 5 && c4.sp?.length === 3 && c4.spn === 1 && c4.cards === 3, '4. the run carries the v5 (or later) rules and your spells, with a card for each ' + JSON.stringify(c4));
   await p.keyboard.press(c4.keys.wisp); const selW = await ev(() => SGA_P.sel);
   ok(selW === 'wisp' && c4.keys.hero === '5', '4b. the card keys start at 5 (you) and pick the Wisp ' + JSON.stringify(c4.keys));
   await ev(() => { const near = SGA_P.M.coast.slice(0, 3); let i = 0; for (const t of ['wisp', 'hero', 'sword', 'archer', 'healer']) for (let j = 0; j < SGA_P.M.left[t]; j++) SGA_P.q.push({ d: [t, near[i++ % near.length]] }); });
@@ -163,6 +163,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   // press 2 (Bolt), then tap the nearest tower on screen
   await p.keyboard.press('2'); const arm = await ev(() => SGA_P.arm);
   const pt = await ev(() => { const s = SGA_P.M.S.filter(s => (s.kind === 'tower' || s.kind === 'bld') && s.hp > 0).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], v = new THREE.Vector3(s.x, hxHt(s.k, SGA_P.M.st), s.z).project(IS3.cam), r = IS3.canvas.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, i: s.i }; });
+  await ev(() => document.querySelectorAll('.boxfx').forEach(e => e.remove())); // a bedtime screen (late-evening runs) would catch the tap
   await p.mouse.move(pt.x, pt.y); await p.mouse.down(); await p.mouse.up(); await sleep(800);
   const c5 = await ev(() => ({ arm: SGA_P?.arm, spells: SGA_P?.M.ev.filter(e => e.kind === 'spell').map(e => e.sp), left: SGA_P?.M.casts() }));
   ok(arm === 0 && c5.arm == null && c5.spells?.[0] === 'bolt' && c5.left?.[0] === 0, '4d. key 2 readies the first spell and tapping the island casts it ' + JSON.stringify([arm, c5]));

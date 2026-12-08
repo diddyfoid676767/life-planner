@@ -49,7 +49,12 @@ const SG = {
   lvm: [1, 1.3, 1.65, 1.9, 2.15], // 2.132: defences go to level 5
   move: { road: .75, path: .75, grass: 1, sand: 1.1, forest: 1.8, hill: 1.9, up: .6 },
   // rewards when sieges are real (stage 2) are in the plan; tests give nothing
+  // 2.140 (troop stage T6): the balance pass for army runs played with the v6 rules (older runs keep the numbers above)
+  t6: { sky: { dmg: 40 }, lvm: [1, 1.3, 1.65, 2.1, 2.6] },
 };
+// the defence numbers an army run is played with: v6 runs get the balance pass on top
+let SG_T6 = null;
+function sgT6() { if (SG_T6) return SG_T6; const o = { ...SG }; for (const [k, v] of Object.entries(SG.t6)) o[k] = Array.isArray(v) ? v : { ...SG[k], ...v }; return (SG_T6 = o); }
 const SG_SIDES = ['East', 'South-east', 'South-west', 'West', 'North-west', 'North-east'];
 const SG_PRIO = [
   ['towers', '🏹', 'Towers first', 'Knock out towers and guard posts, then the rest'],
@@ -630,7 +635,7 @@ function sgRunHtml() {
   const verdict = res.stars >= 3 ? 'The island fell completely.' : res.stars === 2 ? 'The attacker would have won this siege.' : res.stars === 1 ? 'A close one: one star isn\'t a win (a siege needs an average of 1.5).' : 'The island held!';
   if (res.army2) { // 2.122: an army siege
     const who = R.why === 'retreat' ? `You retreated after ${Math.round(res.t)} seconds` : res.dead ? `Your whole army fell after ${Math.round(res.t)} seconds` : res.pct >= 100 ? `Your army destroyed everything in ${Math.round(res.t)} seconds` : 'Time ran out';
-    const sent = Object.entries(res.sum.sent || {}).map(([t, n]) => `${t === 'hero' ? '🦸' : SGA.types[t].e} ${n}${res.sum.lost?.[t] ? ` (${res.sum.lost[t]} fell)` : ''}`).join(' · ');
+    const sent = Object.entries(res.sum.sent || {}).map(([t, n]) => `${t === 'hero' ? '🦸' : t === 'ally' ? '🤝' : SGA.types[t]?.e || ''} ${n}${res.sum.lost?.[t] ? ` (${res.sum.lost[t]} fell)` : ''}`).join(' · ');
     return isPanel(`${res.stars >= 2 ? '🏳️' : '🛡️'} ${R.real ? 'Siege run' : R.watch ? 'Replay' : 'Test result'}: ${'★'.repeat(res.stars)}${'☆'.repeat(3 - res.stars)}`, `<p><b>${verdict}</b> ${who}, with ${res.pct}% of the island destroyed${res.sum.walls ? ` and ${res.sum.walls} wall hex${res.sum.walls === 1 ? '' : 'es'} broken` : ''}.</p>
     <p class="small-text">🪖 ${res.live ? 'Led by hand' : 'Auto-battle'} · sent ${sent || 'nobody'}.</p>
     ${by.length ? `<div class="ftlbl">What hurt the army most</div><p class="small-text">${by.map(([n, v]) => `${esc(n)}: ${Math.round(v)}`).join(' · ')}</p>` : ''}

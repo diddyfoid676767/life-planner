@@ -20,7 +20,7 @@ const TR = {
   days: [0, 1, 2, 2, 3],                             // days to reach each level
   rangeCut: .05,                                     // Practice Range: −5% upgrade time a level
   tiers: { 1: { u: 0, yard: 0 }, 2: { u: 8, yard: 2 }, 3: { u: 14, yard: 3 } },
-  saves: 3, armyK: .1,
+  saves: 3, armyK: .1, armyTop: 6, // 2.140: house power averages your best 6 troop levels
 };
 const trSt = () => { const st = hxState(); st.army = st.army || {}; return st.army; };
 
@@ -94,7 +94,8 @@ function trPickNote() {
 // ---------- army strength (for house power) ----------
 // 1 for a new player (12 space, all level 1), up to about 1.5 for a full camp of level 5 troops
 function trArmyK() {
-  try { const L = trLevels(), open = SGA.order.filter(t => trOpen(t)), m = open.reduce((a, t) => a + SGA.lvm[L[t] - 1], 0) / Math.max(1, open.length); return Math.round((1 + TR.armyK * (trSpace() / TR.base * m - 1)) * 1000) / 1000; } catch (e) { return 1; }
+  // 2.140: the average over your best 6 troop types (an army only uses a few), so opening a new tier never lowers it
+  try { const L = trLevels(), top = SGA.order.filter(t => trOpen(t)).map(t => SGA.lvm[L[t] - 1]).sort((a, b) => b - a).slice(0, TR.armyTop || 6), m = top.reduce((a, v) => a + v, 0) / Math.max(1, top.length); return Math.round((1 + TR.armyK * (trSpace() / TR.base * m - 1)) * 1000) / 1000; } catch (e) { return 1; }
 }
 
 // ---------- the Drill Yard panel ----------

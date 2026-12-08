@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.140.0', notes: [
+    { t: 'Lend a hand: offer your character in the War room, and housemates can bring you on their attacks as a second hero. Build the new 🏯 Keep of Allies (house level 4) to bring up to 3 allies', k: 'new' },
+    { t: 'Siege spells now grow with your Mind stat', k: 'tweak' },
+    { t: 'Siege balance pass: level 4 and 5 defences hit harder, Ember Drakes and Armabees are a little weaker, Skybolts stronger, and Scamps and Chargers a little better', k: 'tweak' },
+    { t: 'The practice fortress now has banks for your Scamps to raid. Old siege replays still play exactly as they did', k: 'tweak' },
+  ] },
   { v: '2.139.0', notes: [
     { t: 'Siege spells: your equipped Mind spells now work in sieges too (keys 2 to 4, tap the island to cast). Bolt, Frost, Mend circle, War banner, Ward, Reveal and, with the Solar Crown, Sunburst', k: 'new' },
     { t: 'New troop from player level 14 with a level 3 Drill Yard: the 👻 Wisp, unseen for its first 5 seconds, slips past towers and traps to ambush the guards', k: 'new' },

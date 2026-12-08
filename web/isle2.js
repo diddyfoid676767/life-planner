@@ -380,6 +380,7 @@ function i2HeroesHtml(d = HI.doc) {
 function i2HPopActs(it, key) {
   if (it.id === 'warroom') return `<button class="btn small primary" data-hi="panel" data-v="sgwar">⚔️ Open the war room</button>`;
   if (it.id === 'heroes') return `<button class="btn small primary" data-hi="panel" data-v="i2heroes">🗿 See the heroes</button>`;
+  if (it.id === 'allies') return `<button class="btn small primary" data-hi="panel" data-v="sgwar">🤝 Lend a hand in the War room</button>`;
   return '';
 }
 

@@ -93,7 +93,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   });
   ok(Math.abs(s5.hp[1] / s5.hp[0] - 1.55) < .01, '5. a level 5 swordsman has ×1.55 health ' + JSON.stringify(s5.hp));
   ok(Object.entries(s5.firstT).filter(([, v]) => v.startsWith('wall') || v.startsWith('gate')).length >= 2 && s5.booms >= 1 && s5.wallsHit >= s5.booms && s5.lostBoom >= 1, '5b. boomcaps run at the walls and blow up, taking the walls next to them too ' + JSON.stringify(s5));
-  ok(Object.values(s5.firstT).some(v => v === 'bld:lbank'), '5c. scamps go for the bank first ' + JSON.stringify(s5.firstT));
+  ok(Object.values(s5.firstT).some(v => /^bld:(lbank|ebank|treasury|vault)$/.test(v)), /* 2.140: the practice fortress has its own banks now */ '5c. scamps go for the bank first ' + JSON.stringify(s5.firstT));
   ok(JSON.stringify(s5.track) === JSON.stringify([[46, ['sword@3,-9']], [56, ['k']], [10, ['g12']], [69, ['x']], [53, ['scamp@4,-2']]]), '5d. orders on ticks with letters in them read back right ' + JSON.stringify(s5.track));
   // 6. a played army run on the fortified test island with boomcaps and levels, replayed exactly
   await ev(() => { ui.isPanel = null; ui.hxSel = null; acct = { configured: true, signedIn: true, username: 'eli' }; acctLoaded = true; HI.at = 0; HI.err = ''; HI.h = ''; ui.isTab = 'house'; render(); });
