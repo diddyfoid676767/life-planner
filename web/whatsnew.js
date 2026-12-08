@@ -10,6 +10,10 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.126.0', notes: [
+    { t: 'Every boss fight now has its own music: a different track for each boss, looping softly under the fight', k: 'new' },
+    { t: 'Turn it off with Boss music in Settings → Sound, where the music credits are too', k: 'tweak' },
+  ] },
   { v: '2.125.0', notes: [
     { t: 'The search box (Ctrl+K) is now also quick add: type "Biology SAC Thursday 9am" and press Enter on the Add row', k: 'new' },
     { t: 'Settings tabs are now Account, Look & sound, Reminders & calendars and Data & updates, and Send feedback lives at the top of Settings', k: 'tweak' },

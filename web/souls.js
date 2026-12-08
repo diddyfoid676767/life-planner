@@ -168,7 +168,7 @@ async function soStart() {
   soScene();
   // the intro: it sleeps, wakes, stands and roars, then its name. Skippable once you've seen it.
   SO.cine = { t: 0, skip: soSeen() };
-  soHudDraw(); soCineDraw(); soLoop(); soAmbStart();
+  soHudDraw(); soCineDraw(); soLoop(); soAmbStart(); bossMusicStart(soD().key);
 }
 // 2.88: the hall's own sound, made live: a deep rumble that swells and fades, a low hum, and the crackle of the fires
 function soAmbStart() {
@@ -206,6 +206,7 @@ function soEnd(how) {
     st.soPb[soD().key] = pb.now; save();
   } else out.push('Test fight: no attempt used, nothing added to the bar, no reward.');
   SO.res = { how, out, pb };
+  bossMusicStop();
   if (SO.H) SO.H.play(how === 'dead' ? 'Death_A' : 'Cheer', { loop: how !== 'dead', fade: .2 });
   if (how === 'felled') { SO.B.state = 'down'; SO.B.t = 0; SO.B.y = 0; SO.B.stag = 0; soClearTele(); soSnd(soD().snd.die, SO.B, { rate: .8 }); }
   setTimeout(() => SO && soHudDraw(), how === 'dead' ? 1600 : how === 'felled' ? 2600 : 300);
@@ -215,7 +216,7 @@ function soEnd(how) {
 }
 function soClose() {
   if (!SO) return;
-  cancelAnimationFrame(SO.raf); if (document.pointerLockElement) document.exitPointerLock(); soAmbStop();
+  cancelAnimationFrame(SO.raf); if (document.pointerLockElement) document.exitPointerLock(); soAmbStop(); bossMusicStop(true);
   if (SO.H) SO.H.dispose(); if (SO.gs) SO.gs.dispose();
   if (SO.S) SO.S.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) o.material.dispose(); });
   if (SO.R) { SO.R.dispose(); SO.R.forceContextLoss?.(); }
