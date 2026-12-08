@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.136.0', notes: [
+    { t: 'Your troops have their own models now: knights, hooded archers, big-bearded brutes, mages, mushroom Scamps and spiky Boomcaps with a lit fuse', k: 'new' },
+    { t: 'Troops look tougher as you level them in the Drill Yard: shields, helmets, hats, bigger weapons and capes, then gold at level 5', k: 'new' },
+    { t: 'Each troop fights its own way: sword cuts, crossbow shots, axe chops, spells and bites. The Critter Pen shows them too', k: 'new' },
+  ] },
   { v: '2.135.0', notes: [
     { t: 'Behind-the-scenes tidy-up: removed the old hidden sidebar and the old Today, Calendar, Study, Fitness, Friends and Leaderboard pages that the one-page buildings replaced', k: 'tweak' },
     { t: 'Nothing you use has moved: every building, the Menu ring, Q to add, Ctrl+K search and Settings work as before', k: 'tweak' },

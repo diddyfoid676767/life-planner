@@ -14,3 +14,12 @@ Ultimate Modular Women Pack (quaternius.com), CC0 1.0 Universal. The hair, beard
 characters' heads were cut out and refitted to the Universal head, without their colours; made by
 tools/hair2/ (extract.html, build.py, pack.mjs) from the copies in github.com/trebeljahr/quaternius-showcase (whose LICENSES.md lists
 both packs as CC0-1.0). web/hero/hairicons.jpg is rendered from the game itself (tools/hair-icons.js).
+
+Siege troops (2.136, web/hero/troops.glb, packed by tools/troops-pack.mjs):
+  - Swordsman, Archer, Brute, Healer: KayKit Adventurers Character Pack 1.0 by Kay Lousberg (www.kaylousberg.com),
+    CC0 1.0 Universal. Knight, Rogue_Hooded, Barbarian and Mage with their weapons, hats, capes and animations, from
+    github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 (LICENSE.txt: "License: (Creative Commons Zero, CC0)").
+  - Scamp and Boomcap: Quaternius Ultimate Monsters (quaternius.com), CC0 1.0 Universal: Mushnub and Green Spiky Blob,
+    recoloured in the app. Taken from the CC0 copies in the npm package @netforge/asset-library-files 0.2.0, whose NOTICE
+    and manifest record each model's Poly Pizza page by Quaternius as Public Domain (CC0)
+    (Mushnub: poly.pizza/m/LWKmS30Xxl, Green Spiky Blob: poly.pizza/m/IoWG5F9WUc).
