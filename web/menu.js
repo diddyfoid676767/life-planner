@@ -58,9 +58,10 @@ document.addEventListener('click', e => {
 // 2.85: three graphics levels (High: the real sun with shadows and reflections; Medium: simpler; Low: none)
 function gfxPick() {
   const v = D.settings.lowQuality ? 'low' : D.settings.gfxMed ? 'medium' : 'high';
-  return `<label class="row">Graphics <select data-mn="gfx">${[['high', 'High: real sun, shadows and reflections'], ['medium', 'Medium: simpler sun and water'], ['low', 'Low: no shadows, sun or weather']].map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  return `<label class="row">Graphics <select data-mn="gfx">${[['high', 'High: real sun, shadows and reflections'], ['medium', 'Medium: simpler sun and water'], ['low', 'Low: no shadows, sun or weather']].map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+  <label class="row">Boss fights <select data-mn="fightq">${[['auto', 'Auto: smooths itself on slow computers'], ['full', 'Full quality'], ['fast', 'Fast: for school computers']].map(([k, t]) => `<option value="${k}" ${(D.settings.fightQ || 'auto') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
 }
-// 2.103: which key rolls (walk.js has the list)
+// 2.103: which key rolls (roll.js has the list)
 function rollPick() {
   const v = rollKey();
   return `<label class="row">Roll <select data-mn="rollkey">${ROLL_KEYS.map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
@@ -75,8 +76,9 @@ document.addEventListener('change', e => {
   else if (k === 'accent') m.accent = el.value;
   else if (k === 'lowq') D.settings.lowQuality = el.checked;
   else if (k === 'gfx') { D.settings.lowQuality = el.value === 'low'; D.settings.gfxMed = el.value === 'medium'; if (typeof applyQuality === 'function') applyQuality(); }
+  else if (k === 'fightq') { if (el.value === 'auto') delete D.settings.fightQ; else D.settings.fightQ = el.value; delete D.settings.fightAuto; }
   else if (k === 'map2d') D.settings.map2d = el.checked;
-  else if (k === 'rollkey') { if (el.value === 'tap') delete D.settings.rollKey; else D.settings.rollKey = el.value; if (typeof wkHud === 'function') wkHud(); }
+  else if (k === 'rollkey') { if (el.value === 'tap') delete D.settings.rollKey; else D.settings.rollKey = el.value; }
   else return;
   save(); applyMenu(); render();
 });

@@ -193,12 +193,12 @@ function viewTrainHall() {
   return rmPage('training', chips, trLeft(), secs);
 }
 
-// ======================= the Notice Board (2.128, declutter C1) =======================
+// ======================= the Notice Board (2.131, declutter C1) =======================
 // Today, to-dos, the daily list and the calendar on one page, instead of a window with four tabs and
 // the old Today and Calendar pages behind a ⋯ menu. The Today card on launch stays as the short version.
 RM.today = { id: 'notice', e: '📜', n: 'Notice Board', sub: 'Today, to-dos, daily list and calendar', col: '#fab005',
   secs: [['day', '☀️', 'Today'], ['todo', '✅', 'To-dos'], ['daily', '🔁', 'Daily list', 'Daily'], ['cal', '📅', 'Calendar'], ['events', '⏰', 'Events & deadlines', 'Events'], ['classes', '🏫', 'Classes & timetable', 'Classes']], folded: ['events', 'classes'] };
-// the Tavern (2.128, declutter C4): chats, friends, your house and Rankings (kept as it was) on one page
+// the Tavern (2.131, declutter C4): chats, friends, your house and Rankings (kept as it was) on one page
 RM.friends = { id: 'tavern', e: '🍺', n: 'Tavern', sub: 'Friends, chats, your house and rankings', col: '#ff922b',
   secs: [['chats', '💬', 'Chats'], ['friends', '👥', 'Friends'], ['house', '🏰', 'House'], ['rank', '🏆', 'Rankings']], folded: [] };
 // open a section without drawing (for old page names that arrive inside render)

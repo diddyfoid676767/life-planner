@@ -406,11 +406,10 @@ function sgLogHtml(L) {
   return `<details class="sglog ${won ? 'good' : 'bad'}"><summary>${won ? '🏆' : '🏳️'} ${when} · ${att ? 'We besieged' : 'Besieged by'} ${esc(sgHn(L.h))} · ${L.avg}★ · ${what}</summary><div class="sgruns">${runs || '<span class="muted small-text">No attacks were made.</span>'}</div></details>`;
 }
 document.addEventListener('click', async e => {
-  const el = e.target.closest('[data-sg="call"],[data-sg="vote"],[data-sg="join"],[data-sg="guard"],[data-sg="march"],[data-sg="attack"],[data-sg="watch"],[data-sg="home"]'); if (!el) return;
+  const el = e.target.closest('[data-sg="call"],[data-sg="vote"],[data-sg="join"],[data-sg="guard"],[data-sg="march"],[data-sg="watch"],[data-sg="home"]'); if (!el) return;
   const a = el.dataset.sg;
   if (a === 'home') { sgVisitEnd(SG_VIS?.why === 'fort' ? 'sgtest' : 'sgwar'); return; }
   if (a === 'watch') { sgWatch(el.dataset.w, el.dataset.u, +el.dataset.i); return; }
-  if (a === 'attack') { sgAttack(); return; }
   if (SG_VIS) return;
   if (a === 'call') {
     if (!hiHas('champion')) return;
@@ -446,33 +445,9 @@ function sgMarchHtml() {
     <div class="ftlbl">Land on the</div><div class="row wrap" style="gap:6px">${SG_SIDES.map((n, i) => `<button class="btn small ${B.side === i ? 'primary' : ''}" data-sg="b" data-k="side" data-v="${i}">${n}</button>`).join('')}</div>
     <div class="ftlbl">Go for</div><div class="row wrap" style="gap:6px">${btns(SG_PRIO, 'prio', B.prio)}</div>
     <div class="ftlbl">Use ${esc(sk[0])} ${cls ? `(${cls.n})` : ''}</div><div class="row wrap" style="gap:6px">${btns(SG_WHEN, 'when', B.when)}</div>
-    <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" data-sga="go" ${left > 0 ? '' : 'disabled'} title="Clash style: look down on their island, drop your army on the coast and watch them fight">🪖 Lead an army</button><button class="btn" data-sg="play" ${left > 0 ? '' : 'disabled'} title="Walk onto their island and fight it yourself: WASD, hold left click to swing, 1 for your class skill">🎮 Play it yourself</button><button class="btn" data-sg="attack" ${left > 0 ? '' : 'disabled'} title="Your character fights on its own with the plan above, and you watch">⚔️ Auto-battle</button><button class="btn ghost" data-sg="home">🏠 Back</button></div>
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" data-sga="go" ${left > 0 ? '' : 'disabled'} title="Clash style: look down on their island, drop your army on the coast and watch them fight">🪖 Lead an army</button><button class="btn ghost" data-sg="home">🏠 Back</button></div>
     ${typeof sgaPickHtml === 'function' ? sgaPickHtml(sgAttacker()) : ''}
-    <p class="muted small-text">All three score the same way. The run counts as soon as it starts. Leading an army, you choose where to land on the coast.</p>`;
-}
-let SG_ATTACKING = false;
-async function sgAttack() {
-  const V = SG_VIS; if (!V?.home || V.why !== 'march' || SG_ATTACKING) return;
-  const W = sgDoc(V.home.doc).war; if (!W || Date.now() < W.open || Date.now() >= W.end) { toast('Siege', 'The siege window isn\'t open.'); return; }
-  const me = HI.uid, i = (W.runs?.[me] || []).length; if (i >= sgRunsPer(W) || !W.vol?.[me]) return;
-  SG_ATTACKING = true;
-  try {
-    const B = sgBrief(), ch = { side: B.side, prio: B.prio, when: B.when }, A = sgRoundA(sgAttacker()), seed = `${W.id}|${me}|${i}`;
-    const snap = sgSnap(HI.doc), sig = sgHash(JSON.stringify(snap)), res = sgRun(snap, ch, A, seed);
-    const run = { u: me, n: HI.user, s: res.stars, p: res.pct, sd: seed, ch, A, sn: sig, b: res.S.filter(s => s.left <= 0 && ['bld', 'tower', 'guard'].includes(s.kind)).map(s => s.id), at: Date.now() };
-    const ok = await sgHomeWrite(h => {
-      const G = sgG(h), WW = G.war; if (!WW || WW.id !== W.id || !WW.vol?.[me]) return false;
-      const mine = WW.runs[me] = WW.runs?.[me] || []; WW.runs = { ...WW.runs, [me]: mine };
-      if (mine.length >= sgRunsPer(WW) || Date.now() >= WW.end) return false;
-      mine.push(run); WW.sn = WW.sn || {}; if (!WW.sn[sig] && Object.keys(WW.sn).length < SGW.snaps) WW.sn[sig] = snap;
-    });
-    if (!ok) return;
-    const K = W.K * (W.rev ? SGW.rev : 1), rl = Math.round(SGW.rew[res.stars] * K), gear = res.stars >= 2 && typeof ftRollGear === 'function' ? ftRollGear() : null;
-    ftAddCurrency(rl, rl); save();
-    ui.isPanel = null; ui.isSel = null;
-    ui.sgRun = { res, A, B: { ...B }, rt: 0, speed: 2, follow: true, done: false, real: { l: rl, gear: gear ? `${gear.e} ${gear.n}` : '' } };
-    render(); sgReplayStart();
-  } finally { SG_ATTACKING = false; }
+    <p class="muted small-text">The run counts as soon as it starts. You choose where to land on the coast.</p>`;
 }
 // watch any run again: ours from the War room or the log, or theirs against us
 async function sgWatch(id, u, i) {
@@ -489,8 +464,9 @@ async function sgWatch(id, u, i) {
   }
   const snap = run && src?.sn?.[run.sn];
   if (!snap) { toast('Replay', 'That replay isn\'t kept any more (replays are kept for the last 3 wars).'); return; }
+  if (run.tr != null && !run.ch?.army) { toast('Replay', 'That run was played by hand in an older version, so it can\'t be replayed any more.'); return; }
   sgVisit(h, JSON.parse(JSON.stringify(snap)), 'watch');
-  const res = run.tr != null && typeof sgLiveRun === 'function' ? sgLiveRun(HI.doc, run.ch, run.A, run.sd, run.tr) : sgRun(HI.doc, run.ch, run.A, run.sd); // 2.119: a played run replays from its track
+  const res = run.ch?.army && run.tr != null ? sgArmyRun(HI.doc, run.ch, run.A, run.sd, run.tr) : sgRun(HI.doc, run.ch, run.A, run.sd); // an army run replays from its orders
   ui.sgRun = { res, A: { ...run.A, n: run.n }, B: { side: run.ch.side, prio: run.ch.prio, when: run.ch.when }, rt: 0, speed: 2, follow: !run.ch.army, done: false, watch: true, army: !!run.ch.army };
   render(); sgReplayStart();
 }

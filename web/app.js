@@ -447,7 +447,7 @@ function render() {
   if (view === 'school') { ui.clsAll = true; view = 'today'; }
   if (view === 'arena' || view === 'forest') ui.isTab = ui.isTab || 'personal';
   if (typeof VIEW_ALIAS === 'object' && VIEW_ALIAS[view]) view = VIEW_ALIAS[view];
-  // 2.128: the Calendar is a section of the Notice Board page, the leaderboard a section of the Tavern page
+  // 2.131: the Calendar is a section of the Notice Board page, the leaderboard a section of the Tavern page
   if (typeof rmJumpSet === 'function') { if (view === 'calendar') { view = 'today'; rmJumpSet('today', 'cal'); } else if (view === 'board') { view = 'friends'; rmJumpSet('friends', 'rank'); } }
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
   // 2.72 world-only shell (shell.js): the island world is always behind, and every other page is a panel over it
@@ -876,7 +876,7 @@ function viewSettings() {
         <p><b>School portal</b>: in its calendar, look for <i>Subscribe</i>, <i>iCal</i> or <i>Export</i> and copy that link. If it only lets you download a file, use <b>Import .ics file</b> instead (that's a one-off snapshot).</p>
         <p><b>Going the other way:</b> use <b>Export to calendar (.ics)</b> below, then import that file into Google Calendar (Settings → Import &amp; export) or Outlook (Add calendar → Upload from file).</p>
         <p class="muted">Keep the secret links private: anyone with one can see that calendar.</p></div></details></div>
-    <div class="card" data-sec="general" style="grid-column:1/-1"><div class="card-head"><h2>Setup and guide</h2><button class="btn small" data-act="tourStart">🧭 Take the tour</button><button class="btn small primary" data-act="setupOpen">Set up more</button><button class="btn small" data-act="howto">📖 How to start</button></div>
+    <div class="card" data-sec="general" style="grid-column:1/-1"><div class="card-head"><h2>Setup and guide</h2><button class="btn small primary" data-act="setupOpen">Set up more</button><button class="btn small" data-act="howto">📖 How to start</button></div>
       <p class="muted small-text" style="margin:0">Change your name, classes, bell times and timetable, or add a training week. Nothing else is touched.</p>
       ${ONLINE ? '' : `<details style="margin-top:10px"><summary><b>Share the planner with a friend</b></summary><div class="small-text"><p>Send them <b>LifePlanner-share.zip</b>. It's the same app with none of your data in it. When they first open it, they get the setup and the tour, then everything they add is saved only on their PC.</p>
         <p>Don't send your own Solis folder: its <b>data</b> folder holds your planner.</p></div></details>`}</div>
@@ -1770,13 +1770,9 @@ document.addEventListener('click', e => {
     case 'assessPast': ui.assessPast = el.dataset.v === '1'; render(); break;
     case 'studyAll': ui.studyAll = el.dataset.v === '1'; render(); break;
     case 'setupOpen': openSetup(false); break;
-    case 'tourStart': startTour(); break;
     case 'wnShow': whatsNewShow(CHANGELOG.slice(0, 3), false); break;
     case 'guideStart': guideStart(el.dataset.v); break;
     case 'goSchool': case 'clsAll': ui.clsAll = !ui.clsAll; render(); break;
-    case 'icuSync': icuSync(); break;
-    case 'icuKeys': icuSaveKeys(); break;
-    case 'icuOff': icuDisconnect(); break;
     case 'stravaSync': stravaSync(false); break;
     case 'stravaKeys': stravaSaveKeys(); break;
     case 'stravaOff': stravaDisconnect(); break;

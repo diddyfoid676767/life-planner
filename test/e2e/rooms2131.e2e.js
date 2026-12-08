@@ -1,5 +1,5 @@
-// 2.128 the Notice Board and the Tavern as one full-screen page each (declutter C1 and C4), like the 2.127 Library.
-// Usage: build the app into DIR/LifePlanner (go build -tags noseed) with a planner in DIR/data, then: node test/e2e/rooms2128.e2e.js DIR [shots dir]
+// 2.131 the Notice Board and the Tavern as one full-screen page each (declutter C1 and C4), like the 2.127 Library.
+// Usage: build the app into DIR/LifePlanner (go build -tags noseed) with a planner in DIR/data, then: node test/e2e/rooms2131.e2e.js DIR [shots dir]
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs');
 const S = process.argv[2], SH = process.argv[3]; const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };

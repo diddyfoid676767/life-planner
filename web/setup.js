@@ -251,107 +251,11 @@ function finishSetup() {
   if (first) {
     const sub = W.timer && D.subjects.find(x => x.name === W.timer.trim());
     toast(`🎉 Welcome, ${s.name}!`, sub ? `Your first focus session on ${sub.name} has started. Calendar, timetable and training are in Settings, Set up more.` : `${D.subjects.length} classes are in. Calendar, timetable and training are in Settings, Set up more.`);
-    if (sub) startFocus(sub.id); else startTour();
+    if (sub) startFocus(sub.id);
   }
   else toast('✓ Setup saved', added ? `${added} workouts added.` : '');
 }
 
-// ---------- guided tour ----------
-// Each page gets a step on its menu button, then one per section. A step whose
-// section isn't on screen (no data yet, a card that's turned off) is skipped.
-const TOUR_PAGES = {
-  today: ['☀️ Today', 'Your home page. Your whole day on one screen. The sidebar has five places (keys 1 to 5 jump between them), and You at the bottom.', [
-    ['.hero', 'Your day at a glance', 'How many things you\'ve ticked off, your study goal and your streak. <b>Start studying</b> starts a focus timer straight away.'],
-    ['.quickadd', 'Quick add', 'Type things like <b>"Biology SAC next Thursday 9am"</b> or <b>"dentist 3 Nov 4pm"</b>. It works out what it is, the subject, the date and the time, and puts it in the right place. Press <b>/</b> anywhere to jump here, or <b>Q</b> for the Add button in the sidebar.'],
-    ['.tweek', 'Pick a day', 'Click any day to plan it. The dots show what\'s on and the green bar shows how much is ticked off. Use the arrows to move between days and weeks.'],
-    ['.tday', 'The day, in time order', 'Tick things off as you go, press <b>▶ Focus</b> on a study block, and use the buttons underneath to add more.'],
-    ['.ttasks', 'To-do', 'Type a task and press Enter to add it. <b>Show all</b> opens the full list. During a lesson, Class mode shows at the top of Today.'],
-    ['.tside', 'Coming up', 'Your next SAC, deadline and race.']]],
-  calendar: ['📅 Calendar', 'The whole month at once.', [
-    ['.calbar', 'Month and filters', 'Move between months, connect a Google or school calendar, and choose what to show.'],
-    ['.cal', 'Month view', 'Click any day to see it underneath. Events from linked calendars show up here too.'],
-    ['.calday', 'The day you picked', 'Everything on that day, with buttons to add study, SACs, workouts, events, deadlines and tasks.']]],
-  study: ['📚 Study', 'Your study tracker: how much you study, your SAC scores and your exams.', [
-    ['.upnext-row', 'What\'s next', 'Today\'s study progress and your next SAC or exam.'],
-    ['.study-grid2 > .study-side:first-child > .card:first-child', 'Study trend', 'Your study time for each of the last 8 weeks. Press <b>▶ Start studying</b> to time a session and earn Lumen.'],
-    ['.cdscores', 'SAC scores', 'Add each result as a percentage with its weighting. Each subject shows its weighted average, which also builds your Mind card.'],
-    ['.subjcard', 'Subjects and links', 'Your classes and their colours.']]],
-  training: ['💪 Fitness', 'Train, track your bests and grow your Body card.', [
-    ['.btiles', 'This week at a glance', 'Ember earned, training time, sessions done and your day streak. Start a workout from here.'],
-    ['.bodytabs', 'Train, Progress and Body', '<b>Train</b> has your plan, events and recent workouts, <b>Progress</b> tracks personal records and charts, and <b>Body</b> shows your Body card stats and heat map.']]],
-  islands: ['🏝️ Islands', 'Your island, your house island and the boss island.', [
-    ['#world', 'Islands', 'Build your own island with Lumen and Ember in the 🔨 Workshop (B). Your house fortress and this week\'s boss island float in the distance: click one to fly there. Rankings are in the 🍺 Tavern.']]],
-  friends: ['👥 Friends', 'Chat with your friends and add new ones.', []],
-  settings: ['⚙️ Settings', 'Make the planner yours. Open it from You, at the bottom of the sidebar.', [
-    ['.settabs', 'Settings sections', 'You &amp; account, Look &amp; sound, Calendars &amp; reminders, and Backup &amp; app. You can replay this tour from here.']]],
-};
-let TOUR = [], tourAt = -1;
-function startTour() {
-  TOUR = [];
-  for (const [v, [title, intro, secs]] of Object.entries(TOUR_PAGES)) {
-    TOUR.push({ v, title, text: intro + ' Press <b>Next</b> for a look around.', page: title });
-    for (const [sel, t, text] of secs) TOUR.push({ v, sel, title: t, text, page: title });
-  }
-  tourAt = 0; drawTour(1);
-}
-function endTour() {
-  tourAt = -1; document.getElementById('tourfx')?.remove();
-  document.querySelectorAll('.tourlit').forEach(x => x.classList.remove('tourlit'));
-  D.settings.toured = true; save();
-}
-function tourGo(dir) {
-  for (;;) {
-    tourAt += dir;
-    if (tourAt >= TOUR.length) { endTour(); view = 'today'; render(); toast('🎉 That\'s the tour', 'Replay it any time from Settings.'); return; }
-    if (tourAt < 0) { tourAt = 0; dir = 1; }
-    const st = TOUR[tourAt];
-    if (!st.sel) break;
-    if (view !== st.v) { view = st.v; render(); }
-    const el = document.querySelector('#view ' + st.sel);
-    if (el && el.getBoundingClientRect().height > 0) break;
-  }
-  drawTour(dir);
-}
-function drawTour() {
-  const st = TOUR[tourAt];
-  if (view !== st.v || !st.sel) { view = st.v; render(); }
-  document.querySelectorAll('.tourlit').forEach(x => x.classList.remove('tourlit'));
-  const btn = (typeof placeBtn === 'function' && placeBtn(st.v)) || document.querySelector(`#tabs button[data-view="${st.v}"]`);
-  let target = st.sel ? document.querySelector('#view ' + st.sel) : btn;
-  if (!st.sel) { window.scrollTo(0, 0); if (btn) { btn.classList.add('tourlit'); btn.scrollIntoView({ block: 'nearest' }); } }
-  else if (target) target.scrollIntoView({ block: target.offsetHeight > innerHeight * .7 ? 'start' : 'center' });
-  let ov = document.getElementById('tourfx');
-  if (!ov) {
-    ov = document.createElement('div'); ov.id = 'tourfx'; document.body.appendChild(ov);
-    ov.addEventListener('click', e => {
-      const b = e.target.closest('[data-t]'); if (!b) return;
-      if (b.dataset.t === 'next') tourGo(1);
-      else if (b.dataset.t === 'back') tourGo(-1);
-      else if (b.dataset.t === 'page') { const pg = TOUR[tourAt].v; while (tourAt < TOUR.length - 1 && TOUR[tourAt + 1].v === pg) tourAt++; tourGo(1); }
-      else endTour();
-    });
-  }
-  const r = target ? target.getBoundingClientRect() : { top: 100, left: 240, right: 240, bottom: 140, width: 0, height: 40 };
-  const pad = 6, sp = { x: r.left - pad, y: Math.max(4, r.top - pad), w: r.width + pad * 2, h: Math.min(r.height + pad * 2, innerHeight - 8 - Math.max(4, r.top - pad)) };
-  const W = Math.min(340, innerWidth - 32), H = 210;
-  let cx, cy;
-  if (sp.x + sp.w + W + 24 < innerWidth) { cx = sp.x + sp.w + 16; cy = Math.max(12, Math.min(innerHeight - H - 12, sp.y)); }
-  else if (sp.y + sp.h + H + 16 < innerHeight) { cx = Math.max(16, Math.min(innerWidth - W - 16, sp.x)); cy = sp.y + sp.h + 12; }
-  else if (sp.y - H - 16 > 0) { cx = Math.max(16, Math.min(innerWidth - W - 16, sp.x)); cy = sp.y - H - 12; }
-  else { cx = innerWidth - W - 20; cy = innerHeight - H - 20; }
-  const pages = [...new Set(TOUR.map(x => x.v))], pi = pages.indexOf(st.v) + 1;
-  const inPage = TOUR.filter(x => x.v === st.v), k = inPage.indexOf(st) + 1;
-  ov.innerHTML = `<div class="tourspot" style="left:${sp.x}px;top:${sp.y}px;width:${sp.w}px;height:${sp.h}px"></div>
-    <div class="tourcard" style="top:${cy}px;left:${cx}px;width:${W}px">
-    <div class="unlabel">${esc(st.page)} · ${k} of ${inPage.length} <span class="muted">· page ${pi} of ${pages.length}</span></div><h3>${st.title}</h3><p>${st.text}</p>
-    <div class="row"><button class="btn small" data-t="skip">End tour</button>${pi < pages.length ? '<button class="btn small ghost" data-t="page">Next page ⇥</button>' : ''}<span style="flex:1"></span>${tourAt ? '<button class="btn small" data-t="back">←</button>' : ''}<button class="btn small primary" data-t="next">${tourAt === TOUR.length - 1 ? 'Finish' : 'Next →'}</button></div></div>`;
-  // keep the whole card (and its buttons) on screen, however long the text is
-  const card = ov.querySelector('.tourcard'), ch = card.offsetHeight;
-  if (innerWidth > 760 && cy + ch > innerHeight - 12) card.style.top = Math.max(12, innerHeight - ch - 12) + 'px';
-}
-window.addEventListener('resize', () => { if (tourAt >= 0) drawTour(); });
-document.addEventListener('keydown', e => { if (tourAt >= 0 && (e.key === 'ArrowRight' || e.key === 'Enter')) { e.preventDefault(); tourGo(1); } else if (tourAt >= 0 && e.key === 'ArrowLeft') tourGo(-1); });
-document.addEventListener('keydown', e => { if (tourAt >= 0 && e.key === 'Escape') endTour(); });
 
 // the timetable grid: one column per timetable day, one row per class period
 function wizTimetable() {

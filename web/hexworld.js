@@ -342,8 +342,8 @@ function viewHexHome() {
   }).join('');
   const tool = P && (P.id === 'road' || P.id === 'wall' || P.id === 'erase');
   // 2.84 (R4): the corners stay clear. Counters (top-left), Menu and the gear are the shell's; the island adds only
-  // Walk, and Undo while you're editing. Build, Roads, Walls, Terraform, Looks, Perks and How it works are in the Workshop (B).
-  const hud = `<div class="ishud is-bl"><button class="isbtn" data-wk="on" title="Walk around your island (V)">🚶<span>Walk</span></button>${ui.hxUndo ? '<button class="isbtn" data-hx="undo" title="Undo the last move (Ctrl+Z)">↶<span>Undo</span></button>' : ''}</div>`;
+  // Undo while you're editing. Build, Roads, Walls, Terraform, Looks, Perks and How it works are in the Workshop (B).
+  const hud = `<div class="ishud is-bl">${ui.hxUndo ? '<button class="isbtn" data-hx="undo" title="Undo the last move (Ctrl+Z)">↶<span>Undo</span></button>' : ''}</div>`;
   let extra = `<div class="isbubs">${bubs}</div>`;
   if (P) extra += hxPlaceBar(P, tool);
   else if (ui.isPanel === 'shop') extra += isPanel('🛒 Build on your island', hxShopHtml(st, w, lv, busy));
@@ -364,7 +364,7 @@ function viewHexHome() {
       <li>Drag any building to move it, free. <b>Ctrl+Z</b> undoes the last move. Tap trees or rocks to clear them.</li>
       <li>🌱 <b>Terraform</b>: grass, sand, forest, paths (dirt, stone or boardwalk) and raising or lowering are free. Ponds, hills, cliffs, decorations and fences cost a little. Everything snaps to hexes (fences to hex edges), <b>R</b> or scroll turns it, and a see-through ghost shows it first. Drag to paint lots at once. <b>Ctrl+Z</b> gives a stroke back; Reset terrain puts the ground back as it started.</li>
       <li>Drag empty ground to turn the island, right-drag (or Shift+drag) to move it, scroll to zoom. 🔓 <b>Lock view</b> (in the Workshop) snaps to a tidy angle and keeps it; 📌 saves the angle you like.</li>
-      <li>The other islands float in the distance: your house's fortress, this week's boss island and your housemates' islands further out. Hover one to see what's there and click it to fly over. In walk mode, walk to the end of a dock on the shore to travel to the island it faces.</li>
+      <li>The other islands float in the distance: your house's fortress, this week's boss island and your housemates' islands further out. Hover one to see what's there and click it to fly over.</li>
       <li>You have ${IS_BUILDERS} builders. Buildings go to level ${IS_MAXLV}, wear after ${IS_WEAR} active days and break after ${IS_BREAK}; holidays and exam days don't count.</li></ul>
       ${typeof guideStart === 'function' ? '<button class="btn small" data-act="guideStart" data-v="hexmove">🧭 Show me how</button>' : ''}`);
   else if (ui.hxSel) extra += hxPopHtml(ui.hxSel, st, w, lv, busy, net, sto);
@@ -610,9 +610,9 @@ function hxModel(name, col, mat = HX3.kit.mat, shadow = true) {
   return g;
 }
 const HX_KCOL = ['blue', 'red', 'green', 'yellow'];
-const hxLow = () => !!(D.settings && D.settings.lowQuality);
+const hxLow = () => !!(D.settings && D.settings.lowQuality) || (typeof SO === 'object' && !!SO && !!SO.fast); // 2.125: a boss fight on fast quality counts as low too
 // 2.85: three graphics levels. Low is the old Low switch; Medium keeps the real sun but simpler
-const hxGfx = () => !D.settings ? 'high' : D.settings.lowQuality ? 'low' : D.settings.gfxMed ? 'medium' : 'high';
+const hxGfx = () => !D.settings ? 'high' : hxLow() ? 'low' : D.settings.gfxMed ? 'medium' : 'high';
 // mode 'hex' is your island, 'hexh' the shared house island (hxhouse.js); both are drawn by the same code
 function mountHex3D(mode = 'hex') {
   if (!hxKit()) return false;

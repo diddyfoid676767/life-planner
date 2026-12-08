@@ -156,9 +156,7 @@ function is3resize() {
 }
 function is3draw() {
   if (!IS3.R || !IS3.canvas.isConnected || IS3.queued) return;
-  // 2.103: while you walk, the walk loop draws every frame itself (straight after moving you, not a frame later),
-  // and during a Souls fight the island under it isn't drawn at all
-  if (typeof WK === 'object' && WK.on && WK.raf) return;
+  // during a Souls fight the island under it isn't drawn at all
   if (typeof SO !== 'undefined' && SO && SO.R) return;
   IS3.queued = requestAnimationFrame(is3render);
 }
@@ -168,9 +166,8 @@ function is3render() {
     // 2.78: while a window is open on the right, the view shifts so the island sits in the space left of it
     const host0 = IS3.canvas.parentNode, W0 = host0.clientWidth, H0 = host0.clientHeight, offT = IS3.offT || 0;
     IS3.off = IS3.off == null ? offT : IS3.off + (offT - IS3.off) * .22; if (Math.abs(offT - IS3.off) < .6) IS3.off = offT; else setTimeout(is3draw, 16);
-    if (typeof WK === 'object' && WK.on && WK.fig) { if (cam.view?.enabled) cam.clearViewOffset(); }
-    else { if (IS3.off && W0) cam.setViewOffset(W0, H0, IS3.off, 0, W0, H0); else if (cam.view?.enabled) cam.clearViewOffset(); }
-    if (!(typeof wkCam === 'function' && wkCam(cam))) { cam.position.set(tx + Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, tz + Math.cos(yaw) * Math.cos(pitch) * dist); cam.lookAt(tx, 0, tz); } // 2.75: walk mode and the Souls fights have their own camera
+    if (IS3.off && W0) cam.setViewOffset(W0, H0, IS3.off, 0, W0, H0); else if (cam.view?.enabled) cam.clearViewOffset();
+    { cam.position.set(tx + Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, tz + Math.cos(yaw) * Math.cos(pitch) * dist); cam.lookAt(tx, 0, tz); }
     if (typeof hxSkyCam === 'function') hxSkyCam(cam); // 2.85: the sun and moon you can see (hxsky.js)
     IS3.R.render(IS3.scene, cam);
     // keep the bubbles over their buildings

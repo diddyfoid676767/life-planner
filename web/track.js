@@ -427,7 +427,7 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
   if (e.key !== 't' && e.key !== 'T') return;
   if (typeof D !== 'object' || !D || document.querySelector('dialog[open]') || (document.getElementById('cmdk') && !document.getElementById('cmdk').hidden)) return;
-  if ((typeof WK === 'object' && WK.on) || (typeof SO !== 'undefined' && SO) || ui.wmode || ui.hxP) return;
+  if ((typeof SO !== 'undefined' && SO) || ui.wmode || ui.hxP) return;
   e.preventDefault(); tkToggle();
 });
 setInterval(() => { if (TK.open && !document.querySelector('#trackp :focus')) tkDraw(); }, 30000);

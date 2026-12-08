@@ -10,10 +10,23 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
-  { v: '2.128.0', notes: [
+  { v: '2.131.0', notes: [
     { t: 'The 📜 Notice Board is now one page: next up, Start studying and your countdowns on the left, and Today, To-dos, Daily list and Calendar in one scroll, with a bar at the top to jump to any of them', k: 'new' },
     { t: 'The 🍺 Tavern is one page too: your friends on the left, and Chats, Friends, House and Rankings in one scroll', k: 'new' },
     { t: 'Rankings are the same as before, now as a section of the Tavern', k: 'tweak' },
+  ] },
+  { v: '2.130.0', notes: [
+    { t: 'Tidied the Strava and Garmin import: the intervals.icu connection and the automatic Downloads-folder import are gone. Strava, the connector extension and "Import a CSV" still work', k: 'tweak' },
+    { t: 'Removed the old guided tour. The short "Show me how" guides for new features are still there', k: 'tweak' },
+  ] },
+  { v: '2.129.0', notes: [
+    { t: 'Removed walk mode: you can no longer walk around your island (the V key and the Walk button are gone). Docks are now just scenery, click an island to fly to it', k: 'tweak' },
+    { t: 'Removed the third-person playable sieges (🎮 Play it yourself) and the auto-battle: sieges are now led Clash style with 🪖 Lead an army', k: 'tweak' },
+    { t: 'Replays of past army sieges still work; runs played by hand in older versions can\'t be replayed any more', k: 'tweak' },
+  ] },
+  { v: '2.128.0', notes: [
+    { t: 'Boss fights run smoother on slow computers: Solis now spots a weak graphics card and shrinks the picture, drops shadows and extra lights, or draws every other frame if it needs to', k: 'new' },
+    { t: 'New Boss fights setting under Settings > Graphics: Auto (default), Full quality, or Fast for school computers', k: 'new' },
   ] },
   { v: '2.127.0', notes: [
     { t: 'The 📚 Library is now one page: the study timer and your next SACs on the left, and This week, SACs & exams, Grades, Trends, Term goals and Subjects in one scroll, with a bar at the top to jump to any of them', k: 'new' },
