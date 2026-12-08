@@ -90,7 +90,7 @@ function shellInit() {
     + '<button type="button" data-shell="world" class="ring-wbtn" aria-expanded="false"><i>🌍</i><span>World<small>Islands, building, Market</small></span><kbd>▸</kbd></button><hr>'
     + SHELL_RING.slice(0, 5).map(rb).join('')
     + '<button type="button" data-tk="open"><i>📊</i><span>Track<small>Study, workouts, PRs, grades</small></span><kbd>T</kbd></button>'
-    + '<hr><button type="button" data-shell="search"><i>🔍</i><span>Search</span><kbd>Ctrl K</kbd></button><button type="button" data-shell="add"><i>＋</i><span>Add something</span><kbd>Q</kbd></button><button type="button" data-act="feedback"><i>💬</i><span>Feedback</span></button>';
+    + '<hr><button type="button" data-shell="search"><i>🔍</i><span>Search</span><kbd>Ctrl K</kbd></button><button type="button" data-shell="add"><i>＋</i><span>Add something</span><kbd>Q</kbd></button>';
   const mb = document.createElement('button'); mb.type = 'button'; mb.id = 'menuBtn'; mb.dataset.shell = 'ring'; mb.title = 'Menu: every place, map, search and add'; mb.setAttribute('aria-expanded', 'false'); mb.innerHTML = '<span>Menu</span>';
   const gear = document.createElement('button'); gear.type = 'button'; gear.id = 'gearBtn'; gear.dataset.shell = 'settings'; gear.title = 'Settings (Esc)'; gear.setAttribute('aria-label', 'Settings'); gear.textContent = '⚙️';
   document.body.append(ring, mb, gear);

@@ -827,16 +827,15 @@ function viewSettings() {
   const sec = ui.setTab || 'general';
   const SET_GROUP = { general: 'you', account: 'you', theme: 'look', sound: 'look', calendars: 'cal', reminders: 'cal', backup: 'app', app: 'app' };
   const grp = SET_GROUP[sec] || (['you', 'look', 'cal', 'app'].includes(sec) ? sec : 'you');
-  const tabs = [['you', '⚙️ General & account'], ['look', '🎨 Look & sound'], ['cal', '📅 Calendars & reminders'], ['app', '💾 Backup & app']];
+  const tabs = [['you', '👤 Account'], ['look', '🎨 Look & sound'], ['cal', '📅 Reminders & calendars'], ['app', '💾 Data & updates']];
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   // 2.59: the version and the update buttons sit at the top of every Settings tab
-  const upd = ONLINE ? '' : `<div class="setupd"><span class="muted small-text" id="verText2">Solis ${esc(appVersion)}</span><button class="btn small primary" data-act="checkUpdateNow">Check for updates</button><button class="btn small" data-act="restartApp" title="Saves everything and restarts Solis">🔄 Restart</button></div>`;
+  const upd = ONLINE ? '' : `<div class="setupd"><span class="muted small-text" id="verText2">Solis ${esc(appVersion)}</span><button class="btn small primary" data-act="checkUpdateNow">Check for updates</button><button class="btn small" data-act="feedback">💬 Send feedback</button><button class="btn small" data-act="restartApp" title="Saves everything and restarts Solis">🔄 Restart</button></div>`;
   return `${pageHead('🧾 Steward', 'Settings, sign-in and connections', upd)}
   ${typeof stewardHtml === 'function' ? `<div class="grid g2">${stewardHtml()}</div><h3 class="stw-all">All settings</h3>` : ''}
   <div class="seg settabs">${tabs.map(([k, l]) => `<button class="${grp === k ? 'on' : ''}" data-act="setTab" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="grid g2 settings-grid" data-sec="${grp}">
     ${themeCard()}
-    ${typeof menuCard === 'function' ? menuCard() : ''}
     ${soundCard()}
     ${appsCard().replace('data-sec="cal"','data-sec="calendars"')}
     ${typeof testModeCard === 'function' ? testModeCard() : ''}
