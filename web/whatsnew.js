@@ -10,6 +10,9 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.116.1', notes: [
+    { t: 'Fixed Solis getting stuck on a blank scene with no island after the last update', k: 'fix' },
+  ] },
   { v: '2.116.0', notes: [
     { t: 'Look like me is rebuilt for your knight: every pick now changes your 3D character, and it zooms in on your face while you edit', k: 'new' },
     { t: 'Glasses, earrings and stubble now show on your knight in 3D, on either body', k: 'new' },
