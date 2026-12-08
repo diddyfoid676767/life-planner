@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.138.0', notes: [
+    { t: 'Flyers! From player level 14 with a level 3 Drill Yard: 🐝 Armabees fly straight over walls, moats and cliffs to the towers, and 🐉 Ember Drakes breathe fire on everything round their target', k: 'new' },
+    { t: 'New air defences for your house: the 🪁 Skybolt (house level 5) only shoots flyers and hits them hard, and the ☁️ Sky snare nets the first flyer that passes', k: 'new' },
+    { t: 'Archer towers, Sunlances and guards can hit flyers. Mage towers and ground traps can\'t', k: 'tweak' },
+    { t: 'The practice fortress has a Skybolt and a Sky snare from level 5. Old siege replays still play exactly as they did', k: 'tweak' },
+  ] },
   { v: '2.137.0', notes: [
     { t: 'Three new troops from player level 8 with a level 2 Drill Yard: 🪨 Stonebacks soak up tower fire, 🦖 Chargers jump walls to hunt towers, 🔮 Lumen Mages hit everything round their target', k: 'new' },
     { t: 'New house defences: 🎯 the Sunlance (house level 6) holds a beam that gets 4× stronger, and the 🌀 Gust trap throws small troops back to the coast', k: 'new' },

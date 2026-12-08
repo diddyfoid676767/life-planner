@@ -508,8 +508,10 @@ function sgFortDoc(lv = 5) {
   const add = (id, n) => { for (let i = 1; i <= n; i++) d.b[`${id}.${i}`] = { s: addDays(t, -60), r: addDays(t, -30), lv: Math.min(5, Math.max(1, lv - 2)), reps: [addDays(t, -1)] }; };
   add('library', 1); add('warforge', 1); add('bastion', 1); add('signal', 1);
   // 2.137: a Sunlance from house level 6 and a Gust trap from level 4, in place of an archer tower and a spike pit
-  const tw = sl.tower, ln = lv >= 6 ? 1 : 0, gu = lv >= 4 && sl.trap ? 1 : 0; add('archer', Math.ceil(tw / 2) - ln); add('magetw', Math.floor(tw / 2)); add('sunlance', ln);
-  add('spike', Math.ceil(sl.trap / 3) - gu); add('snare', Math.ceil((sl.trap - 1) / 3)); add('rune', Math.floor(sl.trap / 3)); add('gust', gu);
+  // 2.138: a Skybolt and a Sky snare from level 5, in place of a mage tower and a rune trap (or a snare when there's no rune trap)
+  const tw = sl.tower, ln = lv >= 6 ? 1 : 0, gu = lv >= 4 && sl.trap ? 1 : 0, sk = lv >= 5 ? 1 : 0, ru = Math.floor(sl.trap / 3);
+  add('archer', Math.ceil(tw / 2) - ln); add('magetw', Math.floor(tw / 2) - sk); add('sunlance', ln); add('skybolt', sk);
+  add('spike', Math.ceil(sl.trap / 3) - gu); add('snare', Math.ceil((sl.trap - 1) / 3) - (sk && !ru ? 1 : 0)); add('rune', ru - (sk && ru ? 1 : 0)); add('gust', gu); add('skysnare', sk);
   add('guard', sl.guard);
   hhMigrate(d);
   const rings = lv >= 7 ? [4, 5] : lv >= 6 ? [5] : [4], wl = [];
