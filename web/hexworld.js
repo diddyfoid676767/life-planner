@@ -805,6 +805,7 @@ function hxHover(k, force) {
 function hxKey(e) { const r = IS3.canvas.getBoundingClientRect(), m = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); IS3.ray.setFromCamera(m, IS3.cam); const hit = IS3.grid && IS3.ray.intersectObject(IS3.grid)[0]; HX3.cxy = [e.clientX, e.clientY]; HX3.pt = hit ? [hit.point.x, hit.point.z] : null; return hit ? hxFromXZ(hit.point.x, hit.point.z) : null; }
 function hxPointer(type, e) {
   if (IS3.house !== 'hex' && IS3.house !== 'hexh') return false;
+  if (typeof SGA_P !== 'undefined' && SGA_P) { const r = sgaPointer(type, e); if (r != null) return r; if (type !== 'move') return false; } // 2.122: dropping troops in an army siege
   if (typeof guideOn === 'function' && guideOn()) return type !== 'move'; // a guide is showing: look, don't build
   const P = ui.hxP, house = IS3.house === 'hexh';
   if (ui.hxVisit && !house) { if (type === 'move' && !HX3.down) hxHoverInfo(hxKey(e)); if (type === 'down') HX3.down = { x: e.clientX, y: e.clientY }; if (type === 'up') HX3.down = null; if (type === 'leave') hxHoverInfo(null); return false; } // 2.71: visiting is look-only

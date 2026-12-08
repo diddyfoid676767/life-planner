@@ -156,6 +156,7 @@ function sgTrackDec(start, s) {
 const sgTrackStart = (d, side) => { const st = hhStOf(d || {}), [x, z] = hxPos(...hxQR(sgSpawn(st, side || 0))); return [Math.round(x * SGL.q), Math.round(z * SGL.q)]; };
 // replay a played run from its track: exactly the same result
 function sgLiveRun(d, ch, A, seed, tr) {
+  if (ch?.army && typeof sgArmyRun === 'function') return sgArmyRun(d, ch, A, seed, tr); // 2.122: a played army siege
   const L = sgLive(d, ch, A, seed);
   for (const [x, z, b] of sgTrackDec(sgTrackStart(d, ch.side), tr || '')) { if (L.over()) break; L.tick(x / SGL.q, z / SGL.q, b); }
   return L.res();
@@ -305,5 +306,5 @@ document.addEventListener('click', e => {
   const a = el.dataset.sg;
   if (a === 'play') { if (ui.sgRun) { sgReplayStop(); ui.sgRun = null; } sgpStart(SG_VIS?.why === 'march' ? 'march' : 'test'); }
   else if (a === 'retreat') { if (SGP?.on && confirm('Retreat now? The run ends here and keeps the stars you have.')) sgpEnd('retreat'); }
-  else if (a === 'rewatch') { const R = ui.sgRun; if (!R?.res?.frames) return; ui.sgRun = { res: R.res, A: R.A, B: R.B, rt: 0, speed: 2, follow: true, done: false, real: R.real, watch: R.watch, live: false }; render(); sgReplayStart(); }
+  else if (a === 'rewatch') { const R = ui.sgRun; if (!R?.res?.frames) return; ui.sgRun = { res: R.res, A: R.A, B: R.B, rt: 0, speed: 2, follow: !R.army, done: false, real: R.real, watch: R.watch, live: false, army: R.army }; render(); sgReplayStart(); }
 });
