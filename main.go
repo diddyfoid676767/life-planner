@@ -146,10 +146,6 @@ func main() {
 	mux.HandleFunc("/api/strava", handleStrava)
 	mux.HandleFunc("/api/strava/activities", handleStravaActivities)
 	mux.HandleFunc("/strava/connect", handleStravaConnect)
-	mux.HandleFunc("/api/intervals", handleIntervals)
-	mux.HandleFunc("/api/intervals/activities", handleIntervalsActivities)
-	mux.HandleFunc("/api/intervals/wellness", handleIntervalsWellness)
-	mux.HandleFunc("/api/downloads/activities", handleDownloadsActivities)
 	mux.HandleFunc("/strava/callback", handleStravaCallback)
 	mux.HandleFunc("/api/seed", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

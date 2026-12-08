@@ -10,6 +10,10 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.130.0', notes: [
+    { t: 'Tidied the Strava and Garmin import: the intervals.icu connection and the automatic Downloads-folder import are gone. Strava, the connector extension and "Import a CSV" still work', k: 'tweak' },
+    { t: 'Removed the old guided tour. The short "Show me how" guides for new features are still there', k: 'tweak' },
+  ] },
   { v: '2.129.0', notes: [
     { t: 'Removed walk mode: you can no longer walk around your island (the V key and the Walk button are gone). Docks are now just scenery, click an island to fly to it', k: 'tweak' },
     { t: 'Removed the third-person playable sieges (🎮 Play it yourself) and the auto-battle: sieges are now led Clash style with 🪖 Lead an army', k: 'tweak' },

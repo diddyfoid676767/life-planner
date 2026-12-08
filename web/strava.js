@@ -105,37 +105,6 @@ document.addEventListener('change', e => {
   const f = e.target.files[0]; f.text().then(stravaCsv); e.target.value = '';
 });
 
-// intervals.icu: free, syncs with Garmin Connect, read with the athlete's own API key
-let icuState = null, icuBusy = false;
-async function checkIcu() {
-  if (ONLINE) return;
-  try { icuState = await (await fetch('/api/intervals', { cache: 'no-store' })).json(); } catch { icuState = null; }
-}
-async function icuSync(quiet) {
-  if (ONLINE || icuBusy || !icuState?.connected) return;
-  icuBusy = true; if (!quiet) render();
-  try {
-    const oldest = D.settings.icuSince || addDays(today(), -(+D.settings.stravaDays || 30));
-    const r = await fetch(`/api/intervals/activities?oldest=${oldest}`, { cache: 'no-store' }), j = await r.json();
-    if (!r.ok) throw new Error(j.error || 'Sync failed');
-    let n = 0; for (const a of j.items || []) n += stravaToWorkout(a, 'icu');
-    D.settings.icuSince = addDays(today(), -3); D.settings.icuLast = new Date().toISOString(); save();
-    if (n) toast(`⌚ ${n} new activit${n === 1 ? 'y' : 'ies'} from Garmin`, 'Tick them off in your training plan to count them toward your stats and Grit.');
-    else if (!quiet) toast('Garmin is up to date', '');
-  } catch (e) { if (!quiet) toast("Couldn't sync with intervals.icu", e.message, { cls: 'danger' }); }
-  icuBusy = false; render();
-}
-async function icuSaveKeys() {
-  const athlete = document.getElementById('icuId')?.value.trim(), key = document.getElementById('icuKey')?.value.trim();
-  const r = await fetch('/api/intervals', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Athlete: athlete, Key: key }) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { toast("Couldn't connect", j.error || ''); return; }
-  await checkIcu(); toast('⌚ Connected to intervals.icu', 'Your Garmin activities come in by themselves every hour.'); icuSync(true);
-}
-async function icuDisconnect() {
-  if (!confirm('Disconnect intervals.icu? Activities already imported stay.')) return;
-  await fetch('/api/intervals', { method: 'DELETE' }); await checkIcu(); render();
-}
 // activities the Life Planner Connector Chrome extension read from strava.com
 // and connect.garmin.com while you were logged in there
 async function browserActsSync() {
@@ -146,31 +115,10 @@ async function browserActsSync() {
     if (n) { save(); render(); toast(`🏃 ${n} new activit${n === 1 ? 'y' : 'ies'} from Strava or Garmin`, 'Tick them off in your training plan to count them toward your stats and Grit.'); }
   } catch { }
 }
-// an activity CSV saved into Downloads is imported by itself
-async function watchDownloads() {
-  if (ONLINE || D.settings.watchDownloads === false) return;
-  try {
-    const j = await (await fetch(`/api/downloads/activities?since=${+D.settings.dlCsvMtime || 0}`, { cache: 'no-store' })).json();
-    if (!j.text) return;
-    D.settings.dlCsvMtime = j.mtime; save();
-    stravaCsv(j.text, true);
-  } catch { }
-}
 function stravaCard() {
   if (ONLINE) return '';
   const s = stravaState || {};
-  const icu = icuState || {};
-  const icuHtml = icu.connected ? `<div class="card stravacard"><div class="card-head"><h2>⌚ Garmin (via intervals.icu)</h2><span class="muted small-text">Connected${D.settings.icuLast ? ` · synced ${ago(D.settings.icuLast)}` : ''}</span>
-      <button class="btn small primary" data-act="icuSync" ${icuBusy ? 'disabled' : ''}>${icuBusy ? 'Syncing…' : 'Sync now'}</button><button class="btn small" data-act="icuOff">Disconnect</button></div>
-      <p class="muted small-text" style="margin:0">New activities come in by themselves every hour while the planner is open. They count once you tick them off.</p></div>`
-    : `<div class="card stravacard"><details><summary><h2 style="display:inline">⌚ Auto-import from Garmin</h2> <span class="muted small-text">free, through intervals.icu · no uploading</span></summary>
-      <ol class="small-text">
-        <li>Sign up free at <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a> and connect <b>Garmin Connect</b> when it asks (you can connect Strava too, but Garmin is what it can pass on).</li>
-        <li>In intervals.icu open <b>Settings</b>, scroll down to <b>Developer Settings</b>, and copy your <b>Athlete ID</b> (like i123456) and <b>API Key</b> (press View or Generate).</li>
-        <li>Paste them below and press <b>Connect</b>.</li></ol>
-      <div class="row"><input type="text" id="icuId" placeholder="Athlete ID, e.g. i123456" style="max-width:200px"><input type="password" id="icuKey" placeholder="API Key" autocomplete="off" style="flex:1;min-width:200px"><button class="btn primary" data-act="icuKeys">Connect</button></div>
-      <p class="muted small-text" style="margin-bottom:0">The key stays in this PC's data folder.</p></details></div>`;
-  return icuHtml + stravaInner(s);
+  return stravaInner(s);
 }
 function stravaInner(s) {
   if (s.connected) return `<div class="card stravacard"><div class="card-head"><h2><span class="stravalogo">S</span> Strava</h2><span class="muted small-text">Connected${s.athlete ? ' as ' + esc(s.athlete) : ''}${D.settings.stravaLast ? ` · synced ${ago(D.settings.stravaLast)}` : ''}</span>
@@ -184,13 +132,12 @@ function stravaInner(s) {
       <select data-setting="stravaDays" style="width:auto">${[[14, 'last 2 weeks'], [30, 'last 30 days'], [90, 'last 3 months'], [365, 'last year']].map(([v, l]) => `<option value="${v}" ${+(D.settings.stravaDays || 30) === v ? 'selected' : ''}>Import ${l}</option>`).join('')}</select>
       <button class="btn primary" data-act="stravaKeys">Connect</button></div>
     <p class="muted small-text">The secret and sign-in stay in this PC's data folder. <b>No Strava subscription?</b> Import the <b>activities.csv</b> from a free Strava data export (Strava → Settings → My Account → Download or Delete Your Account → Request your archive), or a <b>Garmin Connect</b> export (Activities → Export CSV):
-      <label class="btn small">Import a Strava or Garmin CSV<input type="file" id="stravaFile" accept=".csv,text/csv" hidden></label></p>
-    <label class="row small-text"><input type="checkbox" data-setting="watchDownloads" ${D.settings.watchDownloads !== false ? 'checked' : ''}> Import it by itself when I save an activities CSV into my Downloads folder</label></details></div>`;
+      <label class="btn small">Import a Strava or Garmin CSV<input type="file" id="stravaFile" accept=".csv,text/csv" hidden></label></p></details></div>`;
 }
 (async () => {
   for (let k = 0; k < 40 && !(typeof D !== 'undefined' && D); k++) await new Promise(r => setTimeout(r, 500));
   if (ONLINE || !D) return;
-  await checkStrava(); await checkIcu();
+  await checkStrava();
   const h = location.hash.match(/strava=(\w+)/);
   if (h) {
     history.replaceState(null, '', location.pathname);
@@ -199,7 +146,7 @@ function stravaInner(s) {
     view = 'training'; ui.arenaPage = 'plan';
   }
   if (D && view === 'training') render();
-  stravaSync(true); icuSync(true); watchDownloads(); browserActsSync();
-  setInterval(() => { stravaSync(true); icuSync(true); }, 60 * 60000);
-  setInterval(() => { watchDownloads(); browserActsSync(); }, 2 * 60000);
+  stravaSync(true); browserActsSync();
+  setInterval(() => stravaSync(true), 60 * 60000);
+  setInterval(browserActsSync, 2 * 60000);
 })();
