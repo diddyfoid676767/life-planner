@@ -99,7 +99,7 @@ async function hsLoad(force) {
   } catch { }
   hsRowsAt = Date.now(); hsLoading = false;
   if (typeof t2NoteWeek === 'function') try { t2NoteWeek(); } catch { } // 2.63: season standings
-  if (view === 'house' || view === 'today' || (view === 'islands' && ui.isTab === 'boss')) render();
+  if (view === 'house' || view === 'today' || view === 'friends' || (view === 'islands' && ui.isTab === 'boss')) render();
 }
 // the boss fight for one house this week
 function hsFight(hid) {

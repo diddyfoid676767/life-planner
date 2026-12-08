@@ -15,7 +15,7 @@ const SHELL_HOME = [
   { id: 'notice', v: ['today', 'calendar', 'todaycard'], e: '📜', n: 'Notice Board', k: 'Today, calendar and to-dos' },
   { id: 'library', v: ['study'], e: '📚', n: 'Library', k: 'Study, SAC scores and exams' },
   { id: 'training', v: ['training'], e: '💪', n: 'Training hall', k: 'Fitness, workouts and PRs' },
-  { id: 'tavern', v: ['friends'], e: '🍺', n: 'Tavern', k: 'Friends and chats' },
+  { id: 'tavern', v: ['friends', 'board'], e: '🍺', n: 'Tavern', k: 'Friends and chats' },
   { id: 'hall', v: ['profile'], e: '🏰', n: 'Hall', k: 'You: character, gear and looks' },
 ];
 const SHELL_OTHER = { settings: ['🧾', 'Steward'], board: ['🏆', 'Rankings'] };
@@ -26,10 +26,10 @@ const SHELL = { tab: null };
 // ---------- the world behind and the panel over it (called from render) ----------
 function shellWorld() {
   const w = document.getElementById('world'); if (!w) return;
-  if (ui.isTab === 'rank') { ui.isTab = SHELL.tab && SHELL.tab !== 'rank' ? SHELL.tab.replace(/\+v|2d/g, '') : 'personal'; view = 'bw'; ui.bw = { id: 'tavern', tab: 'rank' }; } // 2.84: Rankings is a Tavern tab
+  if (ui.isTab === 'rank') { ui.isTab = SHELL.tab && SHELL.tab !== 'rank' ? SHELL.tab.replace(/\+v|2d/g, '') : 'personal'; if (typeof rmJumpSet === 'function') { view = 'friends'; rmJumpSet('friends', 'rank'); } else { view = 'bw'; ui.bw = { id: 'tavern', tab: 'rank' }; } } // 2.84: Rankings is a Tavern tab (2.131: a section of the Tavern page)
   if (typeof VIEW_ALIAS === 'object' && VIEW_ALIAS[view]) view = VIEW_ALIAS[view];
   const only = view === 'islands', cl = document.body.classList;
-  cl.add('world-on'); cl.toggle('world-only', only); cl.toggle('shp-card', view === 'todaycard'); cl.toggle('hall-on', view === 'profile' || view === 'study' || view === 'training'); // 2.127: so do the Library and Training hall // 2.113: the Hall fills the screen
+  cl.add('world-on'); cl.toggle('world-only', only); cl.toggle('shp-card', view === 'todaycard'); cl.toggle('hall-on', ['profile', 'study', 'training', 'today', 'friends'].includes(view)); // 2.127: so do the Library and Training hall, 2.131 the Notice Board and Tavern // 2.113: the Hall fills the screen
   // 2.78: a window slides in from the right; the island moves left so it stays in view
   const open = !only && view !== 'todaycard'; cl.toggle('win-open', open);
   if (SHELL.view !== view) { SHELL.view = view; const c = document.querySelector('.content'); if (c) c.scrollTop = 0; }
@@ -290,6 +290,6 @@ if (typeof GUIDES === 'object') GUIDES.game = GUIDES.shell = {
     { title: 'Your island is home 🏝️', text: 'Solis opens on your island. Click a building to open its window: it slides in from the right and the island stays in view.', go: () => { view = 'islands'; ui.isTab = 'personal'; render(); }, sel: '#world' },
     { title: 'Your counters', text: 'Lumen, Ember, your level and your study streak sit in the top-left corner.', sel: '#hudc' },
     { title: 'The Menu button', text: 'Every place is in the <b>Menu</b> ring, with the Map, search and Add. Keys <b>1 to 6</b> jump straight to a place, <b>Q</b> adds something and <b>Ctrl+K</b> searches.', go: () => shellRing(true), sel: '#ring' },
-    { title: 'Simple windows', text: 'Each window has one big card, a short list and up to three tabs. Everything else is under <b>More</b>. Press ✕ or <b>Esc</b> to go back to the island.', go: () => { shellRing(false); bwOpen('notice'); }, sel: '.bw' },
+    { title: 'One page per building', text: 'Each building opens one page: the main thing on the left, every section on the right, and a jump bar along the top. Press ✕ or <b>Esc</b> to go back to the island.', go: () => { shellRing(false); bwOpen('notice'); }, sel: '.room' },
   ],
 };

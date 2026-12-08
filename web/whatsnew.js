@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.131.0', notes: [
+    { t: 'The 📜 Notice Board is now one page: next up, Start studying and your countdowns on the left, and Today, To-dos, Daily list and Calendar in one scroll, with a bar at the top to jump to any of them', k: 'new' },
+    { t: 'The 🍺 Tavern is one page too: your friends on the left, and Chats, Friends, House and Rankings in one scroll', k: 'new' },
+    { t: 'Rankings are the same as before, now as a section of the Tavern', k: 'tweak' },
+  ] },
   { v: '2.130.0', notes: [
     { t: 'Tidied the Strava and Garmin import: the intervals.icu connection and the automatic Downloads-folder import are gone. Strava, the connector extension and "Import a CSV" still work', k: 'tweak' },
     { t: 'Removed the old guided tour. The short "Show me how" guides for new features are still there', k: 'tweak' },
