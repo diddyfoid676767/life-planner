@@ -51,12 +51,14 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   await ev(() => { ui.isPanel = 'sgtest'; render(); }); await sleep(400);
   const b2 = await ev(() => [!!document.querySelector('#isfull [data-sga="go"]'), document.querySelectorAll('#isfull .sga-tr').length, document.querySelector('#isfull .sga-pick')?.innerText]);
   ok(b2[0] && b2[1] >= 4, '2. the briefing offers Lead an army with the army picker ' + JSON.stringify(b2.slice(0, 2)));
+  // 2.137: the default army fills whatever space the War Camp gives with swordsmen, so this goes by the army you start with
+  const arm0 = await ev(() => sgaArmy(sgAttacker()));
+  await clk('#isfull [data-sga="dec"][data-t="sword"]'); await sleep(150);
+  await clk('#isfull [data-sga="dec"][data-t="sword"]'); await sleep(150);
   await clk('#isfull [data-sga="inc"][data-t="archer"]'); await sleep(150);
-  await clk('#isfull [data-sga="dec"][data-t="sword"]'); await sleep(150);
-  await clk('#isfull [data-sga="dec"][data-t="sword"]'); await sleep(150);
-  await clk('#isfull [data-sga="inc"][data-t="healer"]'); await sleep(150);
+  await clk('#isfull [data-sga="inc"][data-t="healer"]'); await sleep(150); // 4 space, only 1 left: stays off
   const arm = await ev(() => sgaArmy(sgAttacker()));
-  ok(arm.archer === 4 && arm.sword === 3, '2b. you can change the army ' + JSON.stringify(arm));
+  ok(arm.archer === arm0.archer + 1 && arm.sword === arm0.sword - 2 && arm.healer === arm0.healer, '2b. you can change the army ' + JSON.stringify([arm0, arm]));
   await p.screenshot({ path: S + '/army-brief.png' });
   await clk('#isfull [data-sga="go"]');
   await p.waitForFunction(() => SGA_P && ui.sgRun?.army, null, { timeout: 15000 }).catch(() => { }); await sleep(800);

@@ -23,3 +23,6 @@ Siege troops (2.136, web/hero/troops.glb, packed by tools/troops-pack.mjs):
     recoloured in the app. Taken from the CC0 copies in the npm package @netforge/asset-library-files 0.2.0, whose NOTICE
     and manifest record each model's Poly Pizza page by Quaternius as Public Domain (CC0)
     (Mushnub: poly.pizza/m/LWKmS30Xxl, Green Spiky Blob: poly.pizza/m/IoWG5F9WUc).
+  - Stoneback, Charger and Lumen Mage (2.137): Quaternius Ultimate Monsters (quaternius.com), CC0 1.0 Universal: Yeti,
+    Dino and Wizard (blob), recoloured in the app, from the same npm package and with the same CC0 record
+    (Yeti: poly.pizza/m/ceRHrn8HHE, Dino: poly.pizza/m/wuerCFCWNR, Wizard: poly.pizza/m/o87Upt5uHX).

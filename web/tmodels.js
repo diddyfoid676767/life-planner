@@ -3,7 +3,8 @@
    web/hero/troops.glb (tools/troops-pack.mjs) holds:
    - the KayKit Adventurers (CC0): Knight = Swordsman, Rogue (hooded) = Archer, Barbarian = Brute, Mage = Healer,
      on one shared rig ("K"), each body one skinned mesh, with their weapons, hats and capes on the bones;
-   - two Quaternius Ultimate Monsters (CC0): Mushnub = Scamp, Spiky Blob = Boomcap.
+   - Quaternius Ultimate Monsters (CC0): Mushnub = Scamp, Spiky Blob = Boomcap; 2.137: Yeti = Stoneback, Dino = Charger,
+     Wizard blob = Lumen Mage.
    Each type looks different at each troop level (bigger weapons, a shield, a helmet or hat, a cape, then gold at
    level 5). A troop is a clone of a ready-made template for its type and level, so every troop of a type shares
    the same meshes and materials (only the bones are its own). tmMake() returns the same shape as heroMake()
@@ -14,7 +15,7 @@
 const TM_CREDITS = [
   'Your character, villagers and hair: Quaternius (quaternius.com), Universal Animation Library, Ultimate Modular Men and Women, Modular Character Outfits, CC0.',
   'Swordsmen, archers, brutes and healers: KayKit Adventurers by Kay Lousberg (kaylousberg.com), CC0.',
-  'Scamps and Boomcaps: Quaternius Ultimate Monsters (quaternius.com), CC0.',
+  'Scamps, Boomcaps, Stonebacks, Chargers and Lumen Mages: Quaternius Ultimate Monsters (quaternius.com), CC0.',
   'Island buildings and tiles: KayKit Medieval Hexagon by Kay Lousberg, CC0.',
 ];
 const TM = { gltf: null, loading: null, fail: false, tpl: {}, mats: {}, ht: {} };
@@ -27,6 +28,11 @@ const TM_LOOK = {
   healer: { rig: 'K', ht: 1.0, lv: [['1H_Wand'], ['1H_Wand', 'Mage_Hat'], ['2H_Staff', 'Mage_Hat'], ['2H_Staff', 'Mage_Hat', 'Mage_Cape'], ['2H_Staff', 'Mage_Hat', 'Mage_Cape', 'Spellbook']] },
   scamp: { rig: 'M_scamp', ht: .78, col: { Main: '#f1dcc0', Secondary: '#e03131' }, lv: [[], ['sack'], ['sack', 'coin'], ['sack2', 'coin', 'scarf'], ['sack2', 'coin', 'scarf', 'crown']] },
   boom: { rig: 'M_boom', ht: .8, col: { Main: '#3d4148' }, lv: [['fuse'], ['fuse', 'band'], ['fuse', 'band', 'stripe'], ['fuse2', 'band', 'stripe'], ['fuse2', 'band', 'stripe', 'crown']] },
+  // 2.137 (troop stage T3): the Yeti as a grey Stoneback with rocks on its back, the Dino as the Charger, the Wizard blob as the Lumen Mage.
+  // map: their own clip names, where they differ from the blobs' (TM_MON)
+  stone: { rig: 'M_stone', ht: 1.6, col: { Main: '#6f747c', Secondary: '#b3ad9f' }, map: { Hit_A: 'HitReact', Hit_B: 'HitReact', Cheer: 'Yes' }, lv: [['rocks'], ['rocks', 'moss'], ['rocks2', 'moss', 'band'], ['rocks2', 'moss', 'band', 'spikes'], ['rocks2', 'moss', 'band', 'spikes', 'crown']] },
+  charger: { rig: 'M_charger', ht: 1.15, map: { Hit_A: 'HitReact', Hit_B: 'HitReact', Running_A: 'Run', Running_B: 'Run', Cheer: 'Yes' }, lv: [[], ['saddle'], ['saddle', 'horn'], ['saddle', 'horn', 'plate'], ['saddle', 'horn', 'plate', 'crown']] },
+  lmage: { rig: 'M_lmage', ht: .9, col: { Main: '#3b5bdb', Secondary: '#ffd43b' }, lv: [['orb'], ['orb', 'halo'], ['orb2', 'halo'], ['orb2', 'halo', 'stars'], ['orb2', 'halo', 'stars', 'crown']] },
 };
 // what each type plays: the siege view asks with the old (KayKit) names; the monsters have their own clips
 const TM_MON = { Idle: 'Idle', Walking_A: 'Walk', Walking_C: 'Walk', Running_A: 'Walk', Running_B: 'Walk', Death_A: 'Death', Hit_A: 'HitRecieve', Hit_B: 'HitRecieve', Cheer: 'Dance', Spellcast_Raise: 'Yes', Jump_Idle: 'Jump' };
@@ -36,7 +42,8 @@ function tmSwing(t, lv, sw, id) {
   if (t === 'archer') return lv >= 4 ? '2H_Ranged_Shoot' : '1H_Ranged_Shoot';
   if (t === 'brute') return lv >= 3 ? '2H_Melee_Attack_Chop' : ['1H_Melee_Attack_Chop', '1H_Melee_Attack_Slice_Horizontal'][Math.floor(sw / 1.1 + id) % 2];
   if (t === 'healer') return 'Spellcast_Shoot';
-  if (t === 'scamp' || t === 'boom') return 'Bite_Front';
+  if (t === 'scamp' || t === 'boom' || t === 'lmage') return 'Bite_Front';
+  if (t === 'stone' || t === 'charger') return 'Punch';
   return 'Idle';
 }
 
@@ -80,6 +87,22 @@ function tmBits(g, t, parts, L5, h) {
       if (p === 'band') { const r = add(new THREE.TorusGeometry(.33, .035, 6, 22), '#c08a2f', 0, .3, 0); r.rotation.x = Math.PI / 2; }
       if (p === 'stripe') { const r = add(new THREE.TorusGeometry(.31, .028, 6, 22), '#fa5252', 0, .45, 0); r.rotation.x = Math.PI / 2; }
       if (p === 'crown') tmCrown(add, 0, 1.04, 0, .11);
+    } else if (t === 'stone') { // 2.137: rocks on its back, moss, a gold band, then stone spikes
+      if (p === 'rocks' || p === 'rocks2') { const n = p === 'rocks2' ? 5 : 3; for (let i = 0; i < n; i++) { const r = add(new THREE.DodecahedronGeometry(.13 + (i % 2) * .05, 0), i % 2 ? '#6c6f75' : '#a5a8ad', (i - (n - 1) / 2) * .17, .62 + (i % 3) * .07, -.3 - (i % 2) * .04); r.rotation.set(i, i * 2, 0); } }
+      if (p === 'moss') for (const x of [-.22, .2]) { const m = add(new THREE.SphereGeometry(.09, 8, 6), '#5c940d', x, .78, -.24); m.scale.y = .5; }
+      if (p === 'band') { const r = add(new THREE.TorusGeometry(.34, .04, 6, 22), '#c08a2f', 0, .42, 0); r.rotation.x = Math.PI / 2; }
+      if (p === 'spikes') for (let i = 0; i < 3; i++) { const c = add(new THREE.ConeGeometry(.06, .2, 5), '#dee2e6', (i - 1) * .16, .86, -.3); c.rotation.x = -.5; }
+      if (p === 'crown') tmCrown(add, 0, 1.02, 0, .13);
+    } else if (t === 'charger') { // a saddle, gold horn caps, then armour plates
+      if (p === 'saddle') { const b = add(new THREE.BoxGeometry(.28, .06, .3), '#7a4a26', 0, .55, -.08); b.rotation.x = .15; add(new THREE.BoxGeometry(.3, .03, .32), '#c08a2f', 0, .52, -.08); }
+      if (p === 'horn') for (const x of [-.1, .1]) add(new THREE.ConeGeometry(.04, .1, 6), gold, x, .97, .12);
+      if (p === 'plate') { for (const x of [-.2, .2]) { const pl = add(new THREE.BoxGeometry(.05, .2, .28), '#adb5bd', x, .5, -.05); pl.rotation.z = x > 0 ? -.25 : .25; } }
+      if (p === 'crown') tmCrown(add, 0, 1.04, 0, .1);
+    } else if (t === 'lmage') { // a floating Lumen orb, then a halo, then little stars
+      if (p === 'orb' || p === 'orb2') { const o = add(new THREE.IcosahedronGeometry(p === 'orb2' ? .1 : .075, 1), '#7fdcff', .32, .75, .12, true); o.userData.bob = 1; }
+      if (p === 'halo') { const r = add(new THREE.TorusGeometry(.2, .02, 4, 20), '#ffe066', 0, 1.12, 0, true); r.rotation.x = Math.PI / 2; }
+      if (p === 'stars') for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, st = add(new THREE.OctahedronGeometry(.04, 0), '#fff3bf', Math.cos(a) * .42, .5, Math.sin(a) * .42, true); st.userData.bob = 2 + i; }
+      if (p === 'crown') tmCrown(add, 0, 1.18, 0, .1);
     }
   }
   if (L5) { const r = add(new THREE.TorusGeometry(.5, .04, 4, 20), gold, 0, .05 / h, 0, true); r.rotation.x = Math.PI / 2; }
@@ -140,9 +163,9 @@ function tmMake(t, lv = 1, k = 1) {
   const rig = root.children[0].children[0];
   const lowQ = typeof D === 'object' && D?.settings?.lowQuality;
   const outline = !lowQ && L.rig === 'K' && typeof heroOutline === 'function' ? heroOutline(rig) : null; // the ink line on the body, like your hero
-  const sparks = []; root.traverse(m => { if (m.userData?.spark) sparks.push(m); });
+  const sparks = [], bobs = []; root.traverse(m => { if (m.userData?.spark) sparks.push(m); if (m.userData?.bob) bobs.push([m, m.position.y]); });
   const mixer = new THREE.AnimationMixer(rig), acts = {};
-  const clip = n => { const nm = L.rig === 'K' ? n : TM_MON[n] || n; return G.animations.find(a => a.name === pre + nm) || G.animations.find(a => a.name === pre + 'Idle'); };
+  const clip = n => { const nm = L.rig === 'K' ? n : L.map?.[n] || TM_MON[n] || n; return G.animations.find(a => a.name === pre + nm) || G.animations.find(a => a.name === pre + 'Idle'); };
   const H = { root, rig, mixer, tm: true, t, lv, cur: '', act: null, outline,
     play(name, { fade = .15, loop = true, speed = 1, restart = false } = {}) {
       const c = clip(name); if (!c) return null;
@@ -155,7 +178,7 @@ function tmMake(t, lv = 1, k = 1) {
     },
     swing: (sw, id) => tmSwing(t, lv, sw, id),
     speed(s) { if (H.act) H.act.timeScale = s; },
-    update(dt, tm = performance.now() / 1000) { mixer.update(dt); for (const s of sparks) s.scale.setScalar(.8 + .45 * Math.abs(Math.sin(tm * 9 + s.id))); },
+    update(dt, tm = performance.now() / 1000) { mixer.update(dt); for (const s of sparks) s.scale.setScalar(.8 + .45 * Math.abs(Math.sin(tm * 9 + s.id))); for (const [b, y0] of bobs) { b.position.y = y0 + Math.sin(tm * 2.4 + b.userData.bob) * .05; b.rotation.y = tm * 1.5; } },
     dispose() { root.parent?.remove(root); mixer.stopAllAction(); outline?.dispose(); },
   };
   H.play('Idle');

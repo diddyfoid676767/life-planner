@@ -40,9 +40,10 @@ const SG = {
   // the sim
   dt: .1, len: 180, bannerT: 2,
   hp: { wall: 300, gate: 220, tower: 520, guard: 380, bld: 420, big: 900, hall: 1400 },
-  archer: { r: 3.2, cd: .9, dmg: 13 }, mage: { r: 2.6, cd: 2.4, dmg: 32, splash: 1 },
+  archer: { r: 3.2, cd: .9, dmg: 13 }, mage: { r: 2.6, cd: 2.4, dmg: 32, splash: 1, min: 1.4 }, // 2.137: min = the mage tower's blind spot (army runs)
+  lance: { r: 3, dps: 9, ramp: 4, max: 4 }, // 2.137 Sunlance: a beam, ×1 to ×4 over 4 seconds on one target
   hiR: .8, hiRMax: 1.6, // extra tower range per step of height
-  trap: { spike: { dmg: 55 }, snare: { root: 3 }, rune: { sil: 8 } },
+  trap: { spike: { dmg: 55 }, snare: { root: 3 }, rune: { sil: 8 }, gust: { n: [1, 2, 2, 3, 3], sz: 2, dmg: 12, fly: 1.2 } }, // 2.137 Gust trap: how many it throws by level, troops up to sz space
   guardU: { hp: 240, dps: 11, sp: 1.3, see: 2.4, seeForest: 1.3, ambush: 1.6 },
   lvm: [1, 1.3, 1.65, 1.9, 2.15], // 2.132: defences go to level 5
   move: { road: .75, path: .75, grass: 1, sand: 1.1, forest: 1.8, hill: 1.9, up: .6 },
@@ -247,7 +248,7 @@ function sgWorld(d = HI.doc) {
     if (it.wall) { push({ id: k, kind: it.gate ? 'gate' : 'wall', n: it.gate ? 'Gate' : 'Wall', e: it.gate ? '🚪' : '🧱', hexes: [k], k, x: hxPos(...hxQR(k))[0], z: hxPos(...hxQR(k))[1], hp: SG.hp[it.gate ? 'gate' : 'wall'] * wlm * (it.gate && gh ? I2.gate[gh - 1] : 1), lv: 1 }); continue; }
     const c = hiCond(s.key, day, st.__d || d || {}); if (!c || c === 'build' || c === 'broken') continue;
     const lv = hiLvOn(st.__d?.b?.[s.key] || d?.b?.[s.key], day), m = lvm(lv) * (c === 'worn' ? .75 : 1) * Math.max(.4, typeof sgDmgM === 'function' && !(mh && it.slot === 'guard') ? sgDmgM(s.key, st.__d || d) : 1), [x, z] = hxMid(it, k), base = hiBase(s.key);
-    if (it.slot === 'trap') { traps[k] = { id: s.key, kind: base, n: it.n, e: it.e, k, x, z, lvm: lvm(lv) }; continue; }
+    if (it.slot === 'trap') { traps[k] = { id: s.key, kind: base, n: it.n, e: it.e, k, x, z, lvm: lvm(lv), lv }; continue; }
     const kind = it.slot === 'tower' ? 'tower' : it.slot === 'guard' ? 'guard' : 'bld';
     const hp = (kind === 'tower' ? SG.hp.tower : kind === 'guard' ? SG.hp.guard : it.hz > 1 ? SG.hp.big : SG.hp.bld) * m;
     const o = push({ id: s.key, kind, base, n: it.n, e: it.e, hexes: hxFoot(it, k), k, x, z, hp, lv, m, h: st.tf?.[k]?.h || 0 });
@@ -528,7 +529,7 @@ function sgReplayStop(keep) {
   if (!keep && typeof SGA_P !== 'undefined' && SGA_P && !SGA_P.ending) { const R = ui.sgRun; ui.sgRun = null; sgaEnd('left'); ui.sgRun = R && !R.army ? R : null; } // 2.122: left an army siege another way
   if (SGR.raf) cancelAnimationFrame(SGR.raf); SGR.raf = 0;
   if (SGR.g) { IS3.scene?.remove(SGR.g); SGR.H?.dispose?.(); for (const gg of Object.values(SGR.gs)) gg.H?.dispose?.(); for (const u of Object.values(SGR.us || {})) u.H?.dispose?.(); SGR.g = null; }
-  SGR.us = {}; SGR.bars = {};
+  SGR.us = {}; SGR.bars = {}; SGR.beams = [];
   if (SGR.hid && Object.keys(SGR.hid).length) { for (const os of Object.values(SGR.hid)) for (const o of os) o.visible = true; SGR.hid = {}; }
   if (SGR.rub) { for (const r of SGR.rub) IS3.world?.remove(r); SGR.rub = null; }
   if (!keep && IS3.tgt0) { IS3.tgt = IS3.tgt0; IS3.dist = IS3.dist0 || IS3.dist; IS3.tgt0 = null; is3draw(); }
@@ -583,11 +584,14 @@ function sgReplayEv(e, R, x, y, z) {
     const pf = M(new THREE.IcosahedronGeometry(.9, 1), '#d8c8a8'); pf.position.set(s.x, 1, s.z); SGR.fx.push({ m: pf, t0: performance.now(), dur: 700, grow: 1.6 });
     if (typeof sfx === 'function') sfx(s.kind === 'hall' ? 'slam' : 'hithard');
   } else if (e.kind === 'trap') {
-    log(`🪤 ${e.n} sprung!`); const [tx, tz] = hxPos(...hxQR(e.k)), r = M(new THREE.RingGeometry(.4, 1.2, 6), e.tk === 'rune' ? '#9775fa' : '#ff6b6b', true); r.rotation.x = -Math.PI / 2; r.position.set(tx, hxHt(e.k, st) + .1, tz); SGR.fx.push({ m: r, t0: performance.now(), dur: 900, grow: 1.2 });
+    log(`🪤 ${e.n} sprung!`); const [tx, tz] = hxPos(...hxQR(e.k)), r = M(new THREE.RingGeometry(.4, 1.2, 6), e.tk === 'rune' ? '#9775fa' : e.tk === 'gust' ? '#a5d8ff' : '#ff6b6b', true); r.rotation.x = -Math.PI / 2; r.position.set(tx, hxHt(e.k, st) + .1, tz); SGR.fx.push({ m: r, t0: performance.now(), dur: 900, grow: 1.2 });
     if (typeof sfx === 'function') sfx('hurt');
   } else if (e.kind === 'spot') { log(`🔎 Spotted and disarmed a ${e.n.toLowerCase()}`); const [tx, tz] = hxPos(...hxQR(e.k)), r = M(new THREE.RingGeometry(.5, .8, 6), '#69db7c', true); r.rotation.x = -Math.PI / 2; r.position.set(tx, hxHt(e.k, st) + .1, tz); SGR.fx.push({ m: r, t0: performance.now(), dur: 900, grow: .8 }); }
   else if (e.kind === 'guard') { log(e.forest ? '🌲 A guard leapt out of the forest!' : '🛡️ A guard steps out'); if (typeof sfx === 'function') sfx('clank'); }
   else if (e.kind === 'guardDown') log('🛡️ A guard is beaten');
+  else if (e.kind === 'gust') { const C = typeof SGA === 'object' && SGA.types[e.ut]; log(`🌀 A gust throws ${C ? 'a ' + C.n.toLowerCase() : 'a troop'} back to the coast`); if (typeof sfx === 'function') sfx('g_whoosh', { gap: 150 }); } // 2.137
+  else if (e.kind === 'beam') { if (s && !(R.beamLog?.[e.from])) { (R.beamLog = R.beamLog || {})[e.from] = 1; log(`🎯 ${s.n} locks on`); } if (typeof sfx === 'function') sfx('cast', { gap: 400 }); }
+  else if (e.kind === 'jump') { if (typeof sfx === 'function') sfx('jump', { gap: 120 }); }
   else if (e.kind === 'skill') { log(`✨ ${e.n}`); const r = M(new THREE.TorusGeometry(.9, .06, 4, 20), '#ffd43b', true); r.rotation.x = Math.PI / 2; r.position.set(x, y + .4, z); SGR.fx.push({ m: r, t0: performance.now(), dur: 800, grow: 1.4 }); if (typeof sfx === 'function') sfx('cast'); }
   else if (e.kind === 'banner') { log('🚩 The banner is planted at the great hall!'); SGR.ban.visible = true; SGR.ban.position.set(x + .5, y, z + .3); }
   else if (e.kind === 'star') { if (typeof sfx === 'function') sfx('coin'); R.flash = performance.now(); }

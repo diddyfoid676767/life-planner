@@ -55,6 +55,20 @@ const HH_MAKE = {
   vault(col) { const g = hhG(); g.add(hxModel('building_tower_base', col)); is3mesh(new THREE.BoxGeometry(.42, .62, .08), '#495057', 0, .31, .5, g); is3mesh(new THREE.TorusGeometry(.08, .025, 4, 12), '#adb5bd', .1, .32, .55, g); return g; },
   spike(col) { const g = hhG(); is3mesh(new THREE.CylinderGeometry(.75, .8, .06, 6), '#6b4f36', 0, .03, 0, g); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28, r = i ? .42 : 0; is3mesh(new THREE.ConeGeometry(.07, .38, 4), '#adb5bd', Math.cos(a) * r, .22, Math.sin(a) * r, g); } return g; },
   snare(col) { const g = hhG(); is3mesh(new THREE.TorusGeometry(.45, .04, 4, 18), '#c9a26b', 0, .05, 0, g).rotation.x = Math.PI / 2; is3mesh(new THREE.CylinderGeometry(.05, .06, .6, 5), '#6b4a2e', .55, .3, 0, g); return g; },
+  // 2.137: the Sunlance (a stone tower with a golden lens that turns) and the Gust trap (a swirl of pale wind rings)
+  sunlance(col) {
+    const g = hhG(); g.add(hxModel('building_tower_base', col));
+    is3mesh(new THREE.CylinderGeometry(.16, .26, 1.2, 6), '#d6cfc2', 0, 1.5, 0, g);
+    const rg = new THREE.Group(); rg.position.y = 2.15; g.add(rg); HX3.anim.push({ o: rg, spin: .9 });
+    for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; is3mesh(new THREE.BoxGeometry(.07, .3, .07), '#ffc94d', Math.cos(a) * .3, 0, Math.sin(a) * .3, rg, true); }
+    const lens = is3mesh(new THREE.OctahedronGeometry(.24, 0), '#fff3bf', 0, 2.45, 0, g, true); lens.scale.y = 1.4; HX3.anim.push({ o: lens, spin: 1.6 });
+    return g;
+  },
+  gust(col) {
+    const g = hhG(); is3mesh(new THREE.CylinderGeometry(.62, .66, .05, 6), '#8a8f98', 0, .025, 0, g).rotation.y = Math.PI / 6;
+    for (const [r, y] of [[.5, .07], [.34, .1], [.18, .13]]) { const w = new THREE.Group(); w.position.y = y; g.add(w); HX3.anim.push({ o: w, spin: 2.2 - r * 2 }); const t = is3mesh(new THREE.TorusGeometry(r, .025, 3, 18, Math.PI * 1.6), '#d0ebff', 0, 0, 0, w, true); t.rotation.x = Math.PI / 2; }
+    return g;
+  },
   rune(col) { const g = hhG(); const d = is3mesh(new THREE.CylinderGeometry(.6, .6, .04, 6), '#9775fa', 0, .03, 0, g, true); d.rotation.y = Math.PI / 6; const r = is3mesh(new THREE.TorusGeometry(.42, .03, 3, 6), '#e5dbff', 0, .07, 0, g, true); r.rotation.x = Math.PI / 2; HX3.anim.push({ o: d, spin: .5 }); return g; },
 };
 // how each house project looks on hexes: a KayKit model (m, scale s, extra props), or a custom model;
@@ -81,6 +95,8 @@ const HH_LOOK = {
   spike: { make: HH_MAKE.spike, noRoad: true },
   snare: { make: HH_MAKE.snare, noRoad: true },
   rune: { make: HH_MAKE.rune, noRoad: true },
+  sunlance: { make: HH_MAKE.sunlance, noRoad: true },
+  gust: { make: HH_MAKE.gust, noRoad: true },
   guard: { m: 'tent', s: 1.7, add: [['weaponrack', .7, .3, -.5, 2.2], ['target', -.7, .3, .5, 2]], noRoad: true },
 };
 const HH_IT = {};

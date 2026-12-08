@@ -36,6 +36,9 @@ const HI_ITEMS = [
   { id: 'spike', u: 4, n: 'Spike pit', e: '📌', l: 150, x: 150, t: 'week', slot: 'trap', d: 'A hidden trap that hurts attackers, when sieges arrive' },
   { id: 'snare', u: 4, n: 'Snare', e: '🪢', l: 150, x: 150, t: 'week', slot: 'trap', d: 'A hidden trap that roots attackers, when sieges arrive' },
   { id: 'rune', u: 4, n: 'Rune trap', e: '🔯', l: 150, x: 150, t: 'week', slot: 'trap', d: 'A hidden trap that silences spells, when sieges arrive' },
+  // 2.137 (troop stage T3)
+  { id: 'sunlance', u: 6, n: 'Sunlance', e: '🎯', l: 500, x: 500, t: 'week', slot: 'tower', d: 'Holds a beam on one attacker that gets 4× stronger over 4 seconds. Melts big troops' },
+  { id: 'gust', u: 4, n: 'Gust trap', e: '🌀', l: 150, x: 150, t: 'week', slot: 'trap', d: 'A hidden trap that throws 1 to 3 small troops (by its level) back to the coast' },
   { id: 'guard', u: 5, n: 'Guard post', e: '🛡️', l: 200, x: 200, t: 'week', slot: 'guard', d: 'Holds a housemate standing guard, when sieges arrive' },
 ];
 const HI_CHAINS = { harbour: { n: 'Harbour', b: { wk: .08, cr: .03 } }, temple: { n: 'Sun Temple', b: { hp: 40, sp: .08, mv: .08, at: 1 } } };

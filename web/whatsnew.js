@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.137.0', notes: [
+    { t: 'Three new troops from player level 8 with a level 2 Drill Yard: 🪨 Stonebacks soak up tower fire, 🦖 Chargers jump walls to hunt towers, 🔮 Lumen Mages hit everything round their target', k: 'new' },
+    { t: 'New house defences: 🎯 the Sunlance (house level 6) holds a beam that gets 4× stronger, and the 🌀 Gust trap throws small troops back to the coast', k: 'new' },
+    { t: 'Smarter towers: archer towers finish off whoever they hurt, and the mage tower can\'t hit troops standing right next to it', k: 'tweak' },
+    { t: 'The practice fortress has a Sunlance and a Gust trap to try them out. Old siege replays still play exactly as they did', k: 'tweak' },
+  ] },
   { v: '2.136.0', notes: [
     { t: 'Your troops have their own models now: knights, hooded archers, big-bearded brutes, mages, mushroom Scamps and spiky Boomcaps with a lit fuse', k: 'new' },
     { t: 'Troops look tougher as you level them in the Drill Yard: shields, helmets, hats, bigger weapons and capes, then gold at level 5', k: 'new' },
