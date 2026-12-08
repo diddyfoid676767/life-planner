@@ -107,8 +107,31 @@ const mwDt = l => (MW_DT.exec(l) || [])[1] || '';
 const mwNoDt = l => String(l || '').replace(new RegExp(MW_DT.source, 'g'), '').trim();
 const MW_FEED = /^Reviewed by (.+?) in (.+?)(?: \| .*)?$/i, MW_DUE = /^Reviewed\b(.*?)\bDue\b(.+)$/i, MW_FOR = /^Grades for (.+?)(?: - [^-]+)?$/i;
 
+// 2.120: the "Solis grades" bookmark (web/mwbook.txt) reads myWestbourne's own feed data and copies
+// "SOLIS-GRADES 1" + JSON: [{ c: class, n: name, k: work type, d: due date, p: marked date, m: result, w: weighting, id }]
+// It has every result with its exact due date and the weighting the teacher set (25 = 25% of that semester's coursework).
+const MW_BOOK = /SOLIS-GRADES 1\s*(\[[\s\S]*\])/;
+function mwBookItems(text) {
+  const m = MW_BOOK.exec(String(text || '')); if (!m) return null;
+  let rows; try { rows = JSON.parse(m[1]); } catch (e) { return null; }
+  if (!Array.isArray(rows)) return null;
+  const out = [];
+  for (const r of rows) {
+    if (!r || typeof r !== 'object' || !String(r.n || '').trim()) continue;
+    const res = mwResult(String(r.m || '')); if (!res) continue;
+    const date = mwDate(r.d) || mwDate(r.p); if (!date) continue;
+    const w = +r.w > 0 && +r.w <= 100 ? Math.round(+r.w * 100) / 100 : '';
+    const it = { name: String(r.n).trim(), class: mwClass(r.c), category: String(r.k || '').replace(/\s*-\s*Sem \d\s*$/i, '').trim(), date, approx: false, weight: w, ...res };
+    if (r.id != null) it.mwId = String(r.id);
+    it.subjectId = mwSubject(it.class);
+    out.push(mwItem(it));
+  }
+  return out;
+}
+
 function mwParse(text) {
-  const L = mwLines(text), out = [], now = typeof today === 'function' ? today() : mwYmd(new Date());
+  const book = mwBookItems(text); if (book) text = String(text).replace(MW_BOOK, '');
+  const L = mwLines(text), out = book || [], now = typeof today === 'function' ? today() : mwYmd(new Date());
   let rel = '', relExact = false, cls = '';
   const isHead = i => MW_FEED.test(mwNoDt(L[i])) || MW_DUE.test(mwNoDt(L[i]));
   for (let i = 0; i < L.length; i++) {
@@ -137,6 +160,7 @@ function mwParse(text) {
     if (o.pct == null && it.pct != null) { o.pct = it.pct; o.frac = it.frac; }
     if (!o.letter && it.letter) o.letter = it.letter;
     if (!o.category && it.category) o.category = it.category;
+    if (!o.weight && it.weight) o.weight = it.weight;
     if (o.status && (o.pct != null || o.letter)) delete o.status;
     mwItem(o);
   }
@@ -150,7 +174,10 @@ function mwScore(r) {
 function mwItem(r) { r.score = mwScore(r); return r; }
 const mwType = (c, n) => /exam/i.test((c || '') + ' ' + (n || '')) ? 'Exam' : /exam/i.test(c || '') ? 'Exam' : /summative|sac/i.test(c || '') ? 'SAC' : /assign|coursework/i.test(c || '') ? 'Assignment' : /test/i.test(c || '') ? 'Test' : c ? 'Other' : 'SAC';
 // learning behaviour and the coursework summary grade are not results to average
-const mwSkipCat = c => /learning behaviou?r|coursework grade/i.test(c || '');
+// (and formative practice tasks don't count at school, so they start unticked too)
+const mwSkipCat = c => /learning behaviou?r|coursework grade|formative/i.test(c || '');
+// a weighting as Solis stores it: 25 -> "25%", '' when there is none
+const mwW = w => { const n = parseFloat(String(w ?? '').replace(',', '.')); return n > 0 && n <= 100 ? `${Math.round(n * 100) / 100}%` : ''; };
 
 // the existing assessment an item matches: same subject and name, within 4 months (the feed's date is when it was marked,\n// a class page's is the due date, and you may have typed a different one)
 function mwFind(it) {
@@ -174,9 +201,10 @@ function importGrades(items) {
       let ch = false;
       if (!ex.score && it.score) { ex.score = it.score; ex.done = true; ch = true; }
       if (ex.mwApprox && !it.approx && it.date) { ex.date = it.date; delete ex.mwApprox; ch = true; }
+      if (!String(ex.weight || '').trim() && mwW(it.weight)) { ex.weight = mwW(it.weight); ch = true; }
       ch ? res.updated++ : res.skipped++; continue;
     }
-    const a = { id: uid(), subjectId: it.subjectId, type: mwType(it.category, it.name), title: String(it.name).trim().slice(0, 200), date: it.date, time: '', weight: '', score: it.score || '',
+    const a = { id: uid(), subjectId: it.subjectId, type: mwType(it.category, it.name), title: String(it.name).trim().slice(0, 200), date: it.date, time: '', weight: mwW(it.weight), score: it.score || '',
       notes: ['From myWestbourne', it.category, it.approx ? 'date approximate' : ''].filter(Boolean).join(' · '), done: !!it.score || it.date <= today(), remind: it.score || it.date <= today() ? [] : (D.settings.remind?.assessment || []), src: 'mw' };
     if (it.approx) a.mwApprox = 1;
     D.assessments.push(a); res.added++;
@@ -187,6 +215,12 @@ function importGrades(items) {
 
 // ---------- the import window ----------
 const MWI = { items: [], text: '' };
+// the bookmark's code as a javascript: link (kept in mwbook.txt so the release scrambler leaves it readable)
+async function mwBookUrl() {
+  if (MWI.book) return MWI.book;
+  try { const t = await (await fetch('mwbook.txt', { cache: 'no-store' })).text(); if (/SOLIS-GRADES/.test(t)) MWI.book = 'javascript:' + encodeURIComponent(t.split('\n').map(x => x.trim()).join('')); } catch (e) { }
+  return MWI.book || '';
+}
 function mwDlg() {
   let d = document.getElementById('mwImp');
   if (!d) { d = document.createElement('dialog'); d.id = 'mwImp'; d.className = 'mwimp'; document.body.appendChild(d); }
@@ -196,6 +230,7 @@ function mwOpen() {
   if (!D.subjects.length) { toast('Add your subjects first', 'Then results can be sorted into them.'); return; }
   MWI.items = []; MWI.text = ''; MWI.old = 0; MWI.bands = false;
   const d = mwDlg(); mwDraw(); d.showModal();
+  if (!MWI.book) mwBookUrl().then(u => { if (u && mwDlg().open) mwDraw(); });
   setTimeout(() => d.querySelector('textarea')?.focus(), 0);
 }
 function mwDraw() {
@@ -207,17 +242,26 @@ function mwDraw() {
       <td><select data-mw="subjectId" data-i="${i}">${opts(x.subjectId)}</select></td>
       <td><input data-mw="name" data-i="${i}" value="${esc(x.name)}">${x.category ? `<small>${esc(x.category)}</small>` : ''}</td>
       <td><input type="date" data-mw="date" data-i="${i}" value="${esc(x.date)}">${x.approx ? '<small title="The feed only says how long ago, so this date is close, not exact">about</small>' : ''}</td>
-      <td><input data-mw="score" data-i="${i}" value="${esc(x.score)}" size="9">${est != null ? `<small>~${est}%, estimated from letter</small>` : ''}${x.have ? '<small>already in Solis</small>' : ''}</td></tr>`;
+      <td><input data-mw="score" data-i="${i}" value="${esc(x.score)}" size="9">${est != null ? `<small>~${est}%, estimated from letter</small>` : ''}${x.have ? '<small>already in Solis</small>' : x.fillW ? '<small>adds weighting</small>' : ''}</td>
+      <td><input data-mw="weight" data-i="${i}" value="${esc(x.weight ?? '')}" size="4" placeholder="–" title="Weighting: how much this counts towards the subject's average (25 = 25%)"></td></tr>`;
   }).join('');
   const bands = gradeBands();
   d.innerHTML = `<form method="dialog" class="mwimp-f">
     <h2>📥 Import grades from myWestbourne</h2>
-    <ol class="mwimp-steps"><li>In myWestbourne, open your <b>profile</b> and press <b>Load more</b> at the bottom until it stops.</li><li>Press <kbd>Ctrl</kbd>+<kbd>A</kbd> then <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li><li>Click the box below and press <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li></ol>
-    <textarea data-mw="text" placeholder="Paste here. A class's Grades page works too (it has exact due dates), and you can paste more than one page.">${esc(MWI.text)}</textarea>
+    <div class="mwimp-way"><b>Quickest, with weightings</b>
+    <ol class="mwimp-steps"><li>In myWestbourne, click your <b>☀️ Solis grades</b> bookmark, press <b>Copy</b>, then click the box below and press <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li></ol>
+    <details class="mwimp-book"><summary>No bookmark yet? Make it once</summary>
+      <ol class="mwimp-steps"><li>Press <button type="button" class="btn small" data-mw="bookCopy" ${MWI.book ? '' : 'disabled'}>📋 Copy bookmark</button>${MWI.book ? ` or drag <a class="mwimp-booklink" href="${esc(MWI.book)}" data-mw="bookLink" title="Drag me to your bookmarks bar">☀️ Solis grades</a> to your bookmarks bar` : ''}.</li>
+      <li>In your browser, right-click the bookmarks bar (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> shows it) and pick <b>Add page</b> (Edge: <b>Add favourite</b>).</li>
+      <li>Name it <b>Solis grades</b>, click in the URL box, press <kbd>Ctrl</kbd>+<kbd>V</kbd>, and save.</li></ol>
+      <p class="tk-note">It only reads your own results while you're signed in to myWestbourne, and nothing is sent anywhere except your clipboard.</p></details></div>
+    <details class="mwimp-way" ${MWI.text && !/SOLIS-GRADES/.test(MWI.text) ? 'open' : ''}><summary><b>No bookmarks allowed? Copy the page instead</b> (no weightings)</summary>
+    <ol class="mwimp-steps"><li>In myWestbourne, open your <b>profile</b> and press <b>Load more</b> at the bottom until it stops.</li><li>Press <kbd>Ctrl</kbd>+<kbd>A</kbd> then <kbd>Ctrl</kbd>+<kbd>C</kbd>, then paste below. You can type each weighting in the list.</li></ol></details>
+    <textarea data-mw="text" placeholder="Paste here (Ctrl+V)">${esc(MWI.text)}</textarea>
     ${MWI.old ? `<p class="tk-note">Skipped ${MWI.old} result${MWI.old === 1 ? '' : 's'} from earlier years. Only ${today().slice(0, 4)} is imported.</p>` : ''}
     ${MWI.text && !its.length ? '<p class="tk-note">No results found for this year in that. Make sure you copied the whole page (Ctrl+A first).</p>' : ''}
     ${its.length ? `<p class="tk-note">Found ${its.length} result${its.length === 1 ? '' : 's'}${its.some(x => x.have) ? `, ${its.filter(x => x.have).length} already in Solis` : ''}. Untick any you don't want and fix anything that looks wrong.${its.some(x => x.approx) ? ' Dates marked "about" come from "22 days ago" style times, so they are close, not exact.' : ''}</p>
-      <div class="mwimp-list"><table><thead><tr><th></th><th>Subject</th><th>Assessment</th><th>Date</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+      <div class="mwimp-list"><table><thead><tr><th></th><th>Subject</th><th>Assessment</th><th>Date</th><th>Result</th><th title="How much it counts towards the subject average">Weight %</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
     <details class="mwimp-bands" ${MWI.bands ? 'open' : ''}><summary>Letter grades as percentages</summary>
       <p class="tk-note">When only a letter is shown, Solis uses the middle of its band for averages. A real percentage always wins.</p>
       <div class="mwimp-bg">${bands.map(([l, lo, hi]) => `<label><b>${l}</b><input type="number" min="0" max="100" value="${lo}" data-mwb="${l}" data-e="0">–<input type="number" min="0" max="100" value="${hi}" data-mwb="${l}" data-e="1"><small>~${(lo + hi) / 2}</small></label>`).join('')}</div>
@@ -227,7 +271,11 @@ function mwDraw() {
 function mwRead(text) {
   MWI.text = text;
   const all = mwParse(text), yr = today().slice(0, 4); MWI.old = all.filter(x => !String(x.date || '').startsWith(yr)).length;
-  MWI.items = all.filter(x => String(x.date || '').startsWith(yr)).map(x => { const have = !!(x.subjectId && mwFind(x) && (mwFind(x).score || !x.score)); return { ...x, have, on: !have && !!x.score && !mwSkipCat(x.category) && !!x.subjectId }; });
+  MWI.items = all.filter(x => String(x.date || '').startsWith(yr)).map(x => {
+    const ex = x.subjectId && mwFind(x), fillW = !!(ex && !String(ex.weight || '').trim() && mwW(x.weight));
+    const have = !!(ex && (ex.score || !x.score) && !fillW);
+    return { ...x, have, fillW, on: !have && !!x.score && (fillW || !mwSkipCat(x.category)) && !!x.subjectId };
+  });
   mwDraw();
 }
 // a Ctrl+C from the browser also carries the page's HTML, which has the real dates: use it when it's there
@@ -243,7 +291,7 @@ document.addEventListener('paste', e => {
 document.addEventListener('input', e => {
   const el = e.target; if (!el.closest?.('#mwImp')) return;
   if (el.dataset.mw === 'text') { clearTimeout(MWI.t); MWI.t = setTimeout(() => { const pos = el.selectionStart; mwRead(el.value); const t = mwDlg().querySelector('textarea'); t.focus(); t.setSelectionRange(pos, pos); }, 250); return; }
-  const it = MWI.items[+el.dataset.i]; if (it && ['name', 'score', 'date'].includes(el.dataset.mw)) { it[el.dataset.mw] = el.value; if (el.dataset.mw === 'date') it.approx = false; }
+  const it = MWI.items[+el.dataset.i]; if (it && ['name', 'score', 'date', 'weight'].includes(el.dataset.mw)) { it[el.dataset.mw] = el.value; if (el.dataset.mw === 'date') it.approx = false; }
 });
 document.addEventListener('change', e => {
   const el = e.target; if (!el.closest?.('#mwImp')) return;
@@ -263,6 +311,11 @@ document.addEventListener('click', e => {
   if (!el) return;
   const k = el.dataset.mw;
   if (k === 'cancel') { mwDlg().close(); return; }
+  if (k === 'bookLink') { e.preventDefault(); toast('Drag it to your bookmarks bar', 'Or press Copy bookmark. It only works on myWestbourne.'); return; }
+  if (k === 'bookCopy') {
+    mwBookUrl().then(u => u && navigator.clipboard.writeText(u)).then(() => toast('📋 Bookmark copied', 'Now add a bookmark in your browser and paste this as its URL.'), () => toast("Couldn't copy", 'Your browser blocked the clipboard.', { cls: 'danger' }));
+    return;
+  }
   if (k === 'bandsReset') { delete D.settings.gradeBands; MWI.bands = true; save(); mwDraw(); return; }
   if (k === 'save') {
     const pick = MWI.items.filter(x => x.on), miss = pick.filter(x => !x.subjectId).length;

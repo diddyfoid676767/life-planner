@@ -164,9 +164,10 @@ function tkPeriod() {
 }
 function tkGrades(per) {
   const y = today().slice(0, 4), by = {}, P = per || tkPeriod();
-  for (const a of D.assessments) {
-    const p = scorePct(a.score); if (p == null || !(a.date || '').startsWith(y) || a.date < P.from || a.date > P.to) continue;
-    const w = +(/(\d+(?:\.\d+)?)\s*%?/.exec(a.weight || '') || [])[1] || 1;
+  const L = D.assessments.filter(a => scorePct(a.score) != null && (a.date || '').startsWith(y) && a.date >= P.from && a.date <= P.to);
+  const W = typeof gradeWeights === 'function' ? gradeWeights(L, /(\d+(?:\.\d+)?)\s*%?/) : L.map(() => 1);
+  for (const [i, a] of L.entries()) {
+    const p = scorePct(a.score), w = W[i];
     (by[a.subjectId] = by[a.subjectId] || { w: 0, t: 0, c: 0, e: 0 }); by[a.subjectId].w += w; by[a.subjectId].t += p * w; by[a.subjectId].c++;
     if (typeof gradeEst === 'function' && gradeEst(a.score)) by[a.subjectId].e++;
   }

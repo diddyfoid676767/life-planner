@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.121.0', notes: [
+    { t: 'Grades import now brings in each SAC\'s weighting from myWestbourne, so your averages, study scores and ATAR estimate count big SACs more', k: 'new' },
+    { t: 'New quickest way: make a "Solis grades" bookmark once (📥 Import shows how), click it on myWestbourne, press Copy, and paste. No more Load more', k: 'new' },
+    { t: 'Results you imported before get their weighting added when you import again, and you can type a weighting into any row', k: 'tweak' },
+    { t: 'Exams and other results with no weighting count like an average SAC in that subject, and practice SACs start unticked', k: 'tweak' },
+  ] },
   { v: '2.120.0', notes: [
     { t: '21 hairstyles for your knight, each one different: spiky, mohawk, ponytail, bob, long straight and more', k: 'new' },
     { t: 'Every hairstyle and beard now has a picture of your knight wearing it, so what you pick is what you get', k: 'fix' },
