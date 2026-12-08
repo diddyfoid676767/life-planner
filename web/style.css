@@ -4727,7 +4727,7 @@ body.walking #world .ishud.sghud { display: grid !important; }
 .sga-c.on { border-color: #ffd43b; box-shadow: 0 0 0 2px rgba(255, 212, 59, .4); }
 .sga-c.sk i { background: #9775fa; color: #fff; }
 .sga-c:disabled { opacity: .4; cursor: default; }
-/* 2.126 the Library and the Training hall: one full-screen page each, in the Hall's style (rooms.js) */
+/* 2.127 the Library and the Training hall: one full-screen page each, in the Hall's style (rooms.js) */
 .room { --rmc: #4dabf7; }
 @media (max-width: 1250px) { .room .hduo { grid-template-columns: minmax(0, 1fr); } }
 .rm-tt { display: flex; align-items: center; gap: 12px; min-width: 260px; }

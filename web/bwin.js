@@ -23,7 +23,7 @@ function bwOpen(id, tab) {
   if (!BW_NAME[id]) return;
   // 2.113: the Hall is one full-screen page now (profile.js), not a window
   if (id === 'hall') { if (typeof shellRing === 'function') shellRing(false); ui.bw = null; const sec = { tal: 'tal', gear: 'gear', forge: 'gear', look: 'looks' }[tab]; if (sec && typeof hallGo === 'function') { hallGo(sec); return; } view = 'profile'; window.scrollTo(0, 0); render(); return; }
-  // 2.126: the Library and the Training hall are one full-screen page each too (rooms.js)
+  // 2.127: the Library and the Training hall are one full-screen page each too (rooms.js)
   if ((id === 'library' || id === 'training') && typeof rmGo === 'function') {
     const v = id === 'library' ? 'study' : 'training', sec = { study: 'week', sacs: 'sacs', grades: 'grades', work: 'week', ev: 'events', prs: 'prs', gym: 'gym' }[tab];
     if (typeof shellRing === 'function') shellRing(false); ui.bw = null;

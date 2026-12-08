@@ -720,7 +720,7 @@ function viewStudy() {
 </div>`;
 }
 
-// 2.126: split in two so the Training hall page can show the week and the events as their own sections
+// 2.127: split in two so the Training hall page can show the week and the events as their own sections
 function trEventsCard() {
   const t = today();
   const events = D.trainingEvents.filter(e => e.date >= t).sort((a, b) => a.date.localeCompare(b.date));

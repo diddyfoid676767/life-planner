@@ -61,7 +61,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(await p.evaluate(() => !document.querySelector('#hsec-stats .hsec-b')), '4. a section folds');
   await p.click('#hsec-stats .hsec-h'); await sleep(300);
   await p.click('.hall-nav [data-v="rec"]'); await sleep(900);
-  ok(await p.evaluate(() => !!document.querySelector('#hsec-rec .hsec-b [data-v="training"]')), '4b. the jump bar opens Records (a summary since 2.126)');
+  ok(await p.evaluate(() => !!document.querySelector('#hsec-rec .hsec-b [data-v="training"]')), '4b. the jump bar opens Records (a summary since 2.127)');
   await p.click('.hall-nav [data-v="grades"]'); await sleep(600);
   await p.click('.hall-nav [data-v="acct"]'); await sleep(900);
   ok(await p.evaluate(() => !!document.querySelector('#hsec-grades .hsec-b') && !!document.querySelector('#hsec-acct .hsec-b input[data-setting="name"]')), '4c. Grades and Account open with no problem');

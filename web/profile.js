@@ -48,7 +48,7 @@ function youClassCard() {
   return `<div class="card yclass" style="--cc:${cls.col}"><span class="yce">${cls.e}</span><div><b>${cls.n}</b> <span class="muted">· ${esc(cls.title)}</span><div class="small-text">${esc(F.p)} · Skills: ${ftClassSkills(cls.id).map(s => `${s.e} ${esc(s.n)}`).join(', ')}</div></div>
     ${st.respec > 0 ? `<button class="btn" data-cls="open" title="Use a Respec Scroll to pick a new class">📜 Respec (${st.respec})</button>` : '<span class="muted small-text" title="A very rare drop when your house kills the weekly Warband">📜 No Respec Scrolls</span>'}</div>`;
 }
-// 2.126: PRs and grades each have one home now (the Training hall and the Library); the Hall keeps a short summary
+// 2.127: PRs and grades each have one home now (the Training hall and the Library); the Hall keeps a short summary
 function youRecords() {
   const B = myBests(), bests = TESTS.filter(T => B[T.id] != null).map(T => { const rk = rankOf(testLevel(T, B[T.id]) ?? 0); return `<div class="lbest" style="--rk:${rk.col}"><small>${esc(T.name)}</small><b>${fmtTest(T, B[T.id])}</b>${rankTag(rk)}</div>`; }).slice(0, 6);
   const latest = cdScores(), subs = D.subjects.filter(s => latest[s.id]).map(s => `<div><span><span class="dot" style="background:${s.color}"></span> ${esc(s.name)}</span><b>${latest[s.id].pct}%</b></div>`);
