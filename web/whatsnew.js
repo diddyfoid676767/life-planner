@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.134.0', notes: [
+    { t: 'New ⛺ War Camp (level 6): room for a bigger army, from 12 up to 44 space, and a second camp from level 18', k: 'new' },
+    { t: 'New 🎯 Drill Yard (level 7): level up each troop type to level 5 for more health and damage, one at a time', k: 'new' },
+    { t: 'Two new troops: 🍄 Scamps run for the banks, 💣 Boomcaps blow holes in walls. Save up to 3 armies on the army picker', k: 'new' },
+    { t: 'House power now counts your army too, and a war that lands exactly on 1.5 stars is decided by how much was destroyed', k: 'tweak' },
+  ] },
   { v: '2.133.0', notes: [
     { t: 'Six new buildings for your island: 🌱 Study Garden (grows Lumen on days you hit your study goal), ⛲ Streak Fountain (saves your streak from a missed day), 🏆 Trophy Hall, 🛶 Sky Dock, 🐾 Critter Pen and 🎯 Practice Range', k: 'new' },
     { t: 'Four new house buildings: ⚔️ War Room (needed to call a siege, and makes the war chest cheaper), 🚪 Gatehouse, 🍲 Mess Hall and 🗿 Hall of Heroes', k: 'new' },
