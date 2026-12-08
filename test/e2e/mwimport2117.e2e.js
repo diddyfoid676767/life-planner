@@ -28,7 +28,7 @@ function feedHtml(txt) {
   await p.goto('http://127.0.0.1:47921/?k=' + fs.readFileSync(S + '/data/window.key', 'utf8').trim());
   await p.waitForFunction(() => typeof D === 'object' && D && loaded, null, { timeout: 20000 }); await sleep(1500);
   await p.evaluate(() => {
-    document.getElementById('boot')?.remove(); document.getElementById('wizfx')?.remove(); try { wiz = null; } catch { } window.celebrate = () => { }; window.confirm = () => true;
+    document.getElementById('boot')?.remove(); document.getElementById('wizfx')?.remove(); document.getElementById('whatsNew')?.close?.(); try { wiz = null; } catch { } window.celebrate = () => { }; window.confirm = () => true;
     D.settings.setupDone = true;
     D.subjects = [['en', 'English'], ['bm', 'Business Management'], ['mm', 'Maths Methods'], ['ph', 'Physics'], ['bi', 'Biology'], ['me', 'Media']].map(([id, name], i) => ({ id, name, color: ['#e66', '#6a6', '#66e', '#ea4', '#4ae', '#a4e'][i] }));
     D.assessments = [{ id: 'old1', subjectId: 'ph', type: 'SAC', title: 'Energy and Momentum SAC', date: '2026-11-03', time: '', weight: '', score: '', notes: '', done: false, remind: [] }];
