@@ -14,38 +14,9 @@ function myWeekCard() {
     <div class="fwstats">${stat('📚', fmtMins(r.study.mins) || '0m', 'studied')}${stat('🏃', fmtMins(r.work.mins) || '0m', 'trained')}${stat('🔥', r.study.streak, 'day streak')}${stat('✦', r.study.trees, 'focus sessions')}</div></div>`;
 }
 
-const FRIEND_CATS = [
-  ['📚', 'Most study', r => r.study?.mins || 0, v => fmtMins(v) || '0m'],
-  ['🏃', 'Most training', r => r.work?.mins || 0, v => fmtMins(v) || '0m'],
-  ['🔥', 'Longest streak', r => r.study?.streak || 0, v => `${v} days`],
-];
 function thisWeekRows() {
   const wk = mondayOf(today());
   return [myBoardRow(), ...allFriendRows().filter(f => f.week === wk)];
-}
-function highlightsCard() {
-  const rows = thisWeekRows();
-  const items = FRIEND_CATS.map(([icon, label, get, fmt]) => {
-    const best = rows.slice().sort((a, b) => get(b) - get(a))[0], v = get(best);
-    return `<li class="${best.me && v ? 'me' : ''}"><span class="hl-ic">${icon}</span><div class="main"><small>${label}</small><b>${v ? esc(best.me ? 'You' : best.name) : '–'}</b></div><span class="hl-v">${v ? fmt(v) : ''}</span></li>`;
-  }).join('');
-  return `<div class="card"><div class="card-head"><h2>🏅 This week's leaders</h2></div><ul class="hlist">${items}</ul>
-    ${rows.length < 2 ? '<p class="muted small-text">Add friends to compete for these spots.</p>' : ''}</div>`;
-}
-function racesCard() {
-  const rows = thisWeekRows();
-  if (rows.length < 2) return '';
-  const race = (icon, label, get, unit) => {
-    const sorted = rows.slice().sort((a, b) => get(b) - get(a)), i = sorted.findIndex(r => r.me), me = sorted[i];
-    if (i === 0) {
-      const next = sorted[1], lead = get(me) - get(next);
-      return `<li><span class="hl-ic">${icon}</span><div class="main"><b>You're 1st for ${label}</b><small>${lead ? `${unit(lead)} ahead of ${esc(next.name)}` : `Tied with ${esc(next.name)}`}</small></div><span class="tag green">#1</span></li>`;
-    }
-    const ahead = sorted[i - 1], gap = get(ahead) - get(me);
-    return `<li><span class="hl-ic">${icon}</span><div class="main"><b>${unit(gap + (unit === fmtMins ? 1 : 1))} to pass ${esc(ahead.name)}</b><small>${label}: you're #${i + 1} of ${sorted.length}</small></div><div class="racebar"><i style="width:${Math.min(100, get(me) / Math.max(1, get(ahead)) * 100).toFixed(0)}%"></i></div></li>`;
-  };
-  return `<div class="card"><div class="card-head"><h2>🏁 Races</h2><span class="muted small-text">resets Monday</span></div><ul class="hlist">
-    ${race('📚', 'study', r => r.study?.mins || 0, v => fmtMins(v) || '1m')}${race('🏃', 'training', r => r.work?.mins || 0, v => fmtMins(v) || '1m')}${race('🌳', 'trees', r => r.study?.trees || 0, v => `${v} tree${v === 1 ? '' : 's'}`)}</ul></div>`;
 }
 function friendCards() {
   const list = allFriendRows();
@@ -81,19 +52,6 @@ function compareFriend(id) {
   modal.showModal();
 }
 
-// Leaderboard tab: everything competitive with friends in one place
-function viewLeaderboard() {
-  if (ONLINE) return `${pageHead('🏆 Leaderboard', '')}<div class="card"><p>Leaderboards live in the PC app.</p></div>`;
-  if (!acctLoaded) loadAccount().then(() => { if (view === 'islands' && ui.isTab === 'rank') render(); });
-  const n = friendsCount();
-  return `${pageHead('🏆 Leaderboard', n ? `You vs ${n} friend${n === 1 ? '' : 's'} · resets every Monday` : 'Add friends to race them')}
-    <div class="friends-top">${myWeekCard()}${highlightsCard()}</div>
-    ${acct.configured && !acct.signedIn ? accountCard() : ''}
-    <div class="friends-main">
-      <div class="stack">${viewBoard()}</div>
-      <div class="stack">${compCard()}${racesCard()}${!n ? `<div class="card">${friendSuggestHtml(true) || '<p class="muted">Add friends on the Friends &amp; chats page to see them here.</p>'}</div>` : ''}</div>
-    </div>`;
-}
 // fastest / strongest among your friends for one event
 function athleticsBoardCard() {
   const rows = [{ me: true, name: 'You', av: avatarSpec(), b: myBests() }, ...allFriendRows().map(f => ({ name: f.name, av: f.av, b: f.raw?.fit?.b || {} }))];
@@ -104,32 +62,4 @@ function athleticsBoardCard() {
   return `<div class="card"><div class="card-head"><h2>🏅 Athletics</h2><select data-change="lbEvent">${evs.map(x => `<option value="${x.id}" ${x === T ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
     <ol class="lbath">${list.map((r, i) => { const rk = rankOf(testLevel(T, r.b[T.id]) ?? 0); return `<li class="${r.me ? 'me' : ''}"><span class="lbpos">${['🥇', '🥈', '🥉'][i] || i + 1}</span>${safeBadge(r.av, 32)}<b>${esc(r.name)}</b><span style="flex:1"></span>${rankTag(rk)}<b class="lbv">${fmtTest(T, r.b[T.id])}</b></li>`; }).join('')}</ol></div>`;
 }
-// a line on Today: where you stand against your friends this week
-function todayRivals() {
-  const cfgOn = typeof schoolCfg === 'function' && schoolCfg().on && isSchoolDay(today());
-  const quick = `<div class="todayquick">${cfgOn ? `<button class="btn small ghost" data-act="clsAll" title="Every period today, with effort ratings">🏫 All my classes ${ui.clsAll ? '▲' : '▼'}</button>` : ''}<button class="btn small ghost" data-act="editClasses" title="Change your classes, calendars and timetable">✏️ Classes &amp; calendars</button></div>`;
-  if (ONLINE || !friendsCount()) return quick;
-  const sc = overallScores(thisWeekRows()), i = sc.findIndex(r => r.me); if (i < 0) return '';
-  const ahead = sc[i - 1];
-  return `<a href="#" class="rivalbar" data-act="goto" data-v="board"><span class="rvpos">${['🥇', '🥈', '🥉'][i] || '#' + (i + 1)}</span><span><b>You're ${i === 0 ? '1st' : `#${i + 1}`} of ${sc.length}</b> on this week's leaderboard${ahead ? ` · ${ahead.v - sc[i].v} pts behind ${esc(ahead.name)}` : sc[1] ? ` · ${sc[0].v - sc[1].v} pts clear of ${esc(sc[1].name)}` : ''}</span><span class="rvgo">Leaderboard →</span></a>${quick}`;
-}
 
-function viewFriends() {
-  if (ONLINE) return `${pageHead('Friends & chats', '')}<div class="card"><p>Friends live in the PC app. Open Solis on your computer to see them.</p></div>`;
-  if (!acctLoaded) loadAccount().then(() => { if (view === 'friends') render(); });
-  const n = friendsCount();
-  if (acct.configured && !acct.signedIn) return `${pageHead('👥 Friends & chats', 'Log in to add friends and message them')}${accountCard()}`;
-  return `${pageHead('👥 Friends &amp; chats', n ? `${n} friend${n === 1 ? '' : 's'}` : 'Find your friends and message them', `${acct.signedIn ? `<span class="acct-chip">${atU(acct.username)}</span>` : ''}<button class="btn small" data-act="goto" data-v="board">🏆 Leaderboard</button>`)}
-    <div class="social-grid">
-      <div class="social-chats">${typeof viewChats === 'function' ? viewChats(true) : ''}</div>
-      <div class="stack">
-        ${typeof inviteCard === 'function' ? inviteCard() : ''}
-        <div class="card"><div class="card-head"><h2>Friends</h2>${n ? `<span class="muted small-text">${n}</span>` : ''}<span style="flex:1"></span>${onlineSummary()}</div>
-          ${acct.signedIn ? friendSearchHtml().replace('<h3>👥 Friends', '<h3 hidden>').replace('class="friendbox"', 'class="friendbox flat"') : ''}
-          ${friendSuggestHtml()}
-          ${friendCards() || (friendNames().length ? '' : '<p class="muted small-text">No friends yet. Search for a name or school email above, or send your invite link.</p>')}
-          <details class="codes"><summary>${acct.signedIn ? 'Friends without an account? Swap friend codes' : 'Swap friend codes (no account needed)'}</summary>${boardSetupHtml().replace('<h3>👥 Friends</h3>', '')}</details>
-        </div>
-      </div>
-    </div>`;
-}

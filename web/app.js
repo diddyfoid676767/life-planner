@@ -439,14 +439,13 @@ function morphNode(o, n) {
 }
 function render() {
   applyTheme();
-  applyNav();
-  if (typeof applyMenu === 'function') applyMenu();
+  applyMenu();
   // 2.55: old page names go to where that page lives now
   if (view === 'house') ui.isTab = 'house';
   if (view === 'todo' || view === 'personal') { ui.todoOpen = true; view = 'today'; }
   if (view === 'school') { ui.clsAll = true; view = 'today'; }
   if (view === 'arena' || view === 'forest') ui.isTab = ui.isTab || 'personal';
-  if (typeof VIEW_ALIAS === 'object' && VIEW_ALIAS[view]) view = VIEW_ALIAS[view];
+  if (VIEW_ALIAS[view]) view = VIEW_ALIAS[view];
   // 2.131: the Calendar is a section of the Notice Board page, the leaderboard a section of the Tavern page
   if (typeof rmJumpSet === 'function') { if (view === 'calendar') { view = 'today'; rmJumpSet('today', 'cal'); } else if (view === 'board') { view = 'friends'; rmJumpSet('friends', 'rank'); } }
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
@@ -458,7 +457,8 @@ function render() {
   const fresh = v.dataset.view !== view;
   if (fresh) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); v.dataset.view = view; }
   else v.classList.remove('enter'); // staying on the same page: no entrance animation, only the parts that changed are updated
-  const page = { islands: () => '', bw: () => typeof viewBw === 'function' ? viewBw() : '', todaycard: () => typeof viewTodayCard === 'function' ? viewTodayCard() : viewToday(), today: typeof viewNotice === 'function' ? viewNotice : viewToday, calendar: viewCalendar, study: typeof viewLibrary === 'function' ? viewLibrary : viewStudy, training: typeof viewTrainHall === 'function' ? viewTrainHall : viewTraining, friends: typeof viewTavern === 'function' ? viewTavern : viewFriends, board: viewLeaderboard, profile: viewProfile, settings: viewSettings };
+  // 2.132: every building is one page (rooms.js, profile.js); the old full pages behind them are gone
+  const page = { islands: () => '', bw: viewBw, todaycard: viewTodayCard, today: viewNotice, study: viewLibrary, training: viewTrainHall, friends: viewTavern, profile: viewProfile, settings: viewSettings };
   if (!page[view]) view = 'today';
   // 2.57.3: a page that breaks shows what went wrong, never the last page you were on
   let html;
@@ -487,76 +487,6 @@ function countCard(label, x, title, color, extra = '') {
     <div class="title" style="font-weight:600;margin-top:4px">${esc(title)}</div><div class="muted small-text">${fmtDate(x.date)}${x.time ? ' · ' + fmtTime(x.time) : ''}${extra}</div></div>`;
 }
 
-// Today: one screen with your day at a glance, quick add, the week strip and
-// the picked day's timeline, tasks and what's coming up.
-function viewToday() {
-  const t = today();
-  if (!ui.daySel) ui.daySel = t;
-  const d = ui.daySel, isToday = d === t;
-  const now = new Date(), h = now.getHours();
-  const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-  const tod = h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
-  const nextA = nextOf(D.assessments, a => !a.done && a.date >= t);
-  const nextT = nextOf(D.trainingEvents, e => e.date >= t);
-  const deadlines = agenda(t, addDays(t, 366)).filter(e => !e.done && (e.tag === 'Deadline' || e.kind === 'todo'));
-  const nextD = deadlines[0];
-
-  const todays = agenda(t, t), items = isToday ? todays : agenda(d, d);
-  const overdue = agenda(addDays(t, -21), addDays(t, -1)).filter(e => e.checkable && !e.done);
-  const checkable = todays.filter(e => e.checkable), doneN = checkable.filter(e => e.done).length;
-  const dCheck = items.filter(e => e.checkable), dDone = dCheck.filter(e => e.done).length;
-  const studied = D.focusLogs.filter(l => l.date === t).reduce((a, l) => a + l.mins, 0);
-  const goal = +D.settings.dailyGoal || 60, streak = studyStreak();
-  const nowT = now.toTimeString().slice(0, 5);
-  const nextUp = todays.find(e => e.time && e.time >= nowT && !e.done);
-  const nStudy = todays.filter(e => e.kind === 'session').length, nTrain = todays.filter(e => e.kind === 'workout').length;
-  const bits = [nStudy && `${nStudy} study block${nStudy === 1 ? '' : 's'}`, nTrain && `${nTrain} workout${nTrain === 1 ? '' : 's'}`, todays.filter(e => e.kind === 'assessment').length && `${todays.filter(e => e.kind === 'assessment').length} SAC/assessment`].filter(Boolean);
-  const summary = todays.length ? `${todays.length} thing${todays.length === 1 ? '' : 's'} on today${bits.length ? ': ' + bits.join(', ') : ''}.` : 'Nothing planned today. A great day to get ahead.';
-  const studyMins = items.filter(e => e.kind === 'session').reduce((a, e) => a + (+e.mins || 0), 0);
-  const trainMins = items.filter(e => e.kind === 'workout').reduce((a, e) => a + (+e.mins || 0), 0);
-
-  const welcome = D.settings.welcomed ? '' : `<div class="card welcome twelcome"><b>👋 Welcome to Solis.</b> <span class="muted">Type anything into Quick add (or press Q for the ＋ button), tick things off as you go, and press ▶ to time your study and earn Lumen.</span><button class="btn small" data-act="dismissWelcome">Got it</button></div>`;
-  const cp = typeof currentPeriod === 'function' && (D.settings.school?.on || !D.settings.school) ? currentPeriod() : null, unr = typeof unrated === 'function' ? unrated().length : 0;
-  const nowLine = cp ? (cp.b.brk ? `${esc(cp.b.n)} until ${fmtTime(cp.b.end)}` : `Now: <b>${esc(cp.b.n)}</b> · ${esc(subjLabel(periodSubj(t, cp.i)))} · ${Math.ceil(cp.left)} min left`) : '';
-  const stat = (v, l, pct) => `<div class="hstat"><b>${v}</b><span>${l}</span><i style="--p:${Math.round(Math.min(1, pct || 0) * 100)}%"></i></div>`;
-  const upItem = (icon, label, x, title, color) => {
-    if (!x) return `<div class="upitem" style="--c:${color}"><span class="upic">${icon}</span><div><div class="uplbl">${label}</div><div class="muted small-text">Nothing coming up</div></div></div>`;
-    const n = diffDays(t, x.date);
-    return `<div class="upitem" style="--c:${color}"><span class="upic">${icon}</span><div style="min-width:0"><div class="uplbl">${label}</div><div class="uptitle" title="${esc(title)}">${esc(title)}</div><div class="muted small-text">${fmtDate(x.date)}${x.time ? ' · ' + fmtTime(x.time) : ''}</div></div><span class="updays ${n <= 1 ? 'hot' : n <= 7 ? 'warm' : ''}">${n <= 0 ? 'Today' : n === 1 ? 'Tomorrow' : `${n} days`}</span></div>`;
-  };
-  const wk = mondayOf(d);
-  const strip = Array.from({ length: 7 }, (_, i) => {
-    const x = addDays(wk, i), list = agenda(x, x), dt = parseYmd(x);
-    const ck = list.filter(e => e.checkable), dn = ck.filter(e => e.done).length;
-    return `<button class="dpill ${x === d ? 'sel' : ''} ${x === t ? 'today' : ''}" data-act="daySel" data-date="${x}" title="${fullDate(x)}">
-      <span class="dn">${DOW[dt.getDay()]} <b>${dt.getDate()}</b></span>
-      <span class="dots">${list.slice(0, 6).map(e => `<i style="background:${e.color}"></i>`).join('')}</span>
-      <span class="dbar"><i style="width:${ck.length ? dn / ck.length * 100 : 0}%"></i></span></button>`;
-  }).join('');
-  const clsNow = typeof classNowCard === 'function' ? classNowCard() : '';
-  return `<div class="tpage">${welcome}${sundayRecap()}${clsNow}${ui.clsAll && typeof clsAllCard === 'function' ? clsAllCard() : ''}${typeof hsTodayStrip === 'function' ? hsTodayStrip() : ''}${typeof todayRivals === 'function' ? todayRivals() : ''}
-  <div class="hero slim thero ${tod}">
-    <div class="hero-text"><div class="hero-date">${fullDate(t)} ${now.getFullYear()}${typeof termLine === 'function' && termLine(t) ? ` · ${termLine(t)}` : ''}</div>
-      <h1>${greet}${D.settings.name ? ', ' + esc(D.settings.name) : ''}</h1><p>${summary}</p>${nextUpLine(todays, nowT)}
-      ${(nowLine && !clsNow) || unr ? `<button class="hnow" data-act="clsAll">🏫 ${nowLine}${nowLine && unr ? ' · ' : ''}${unr ? `${unr} period${unr === 1 ? '' : 's'} to rate` : ''} →</button>` : ''}</div>
-    <button class="btn white thero-go" data-act="focusNew">▶ Start studying</button>
-    <div class="hero-qa">${quickAddHtml(true)}</div>
-    <div class="hstats">${stat(`${doneN}/${checkable.length}`, 'ticked off', checkable.length ? doneN / checkable.length : 0)}${stat(fmtMins(studied) || '0m', `of ${fmtMins(goal)} study goal`, studied / goal)}${stat('🔥 ' + streak, 'day streak', streak / 7)}</div>
-  </div>
-  <div class="tweek"><div class="tweek-nav"><button class="btn small" data-act="dayNav" data-n="-7" title="Previous week">«</button><button class="btn small" data-act="dayNav" data-n="-1" title="Previous day">‹</button></div>
-    <div class="daystrip">${strip}</div>
-    <div class="tweek-nav"><button class="btn small" data-act="dayNav" data-n="1" title="Next day">›</button><button class="btn small" data-act="dayNav" data-n="7" title="Next week">»</button>${isToday ? '' : '<button class="btn small primary" data-act="dayNav" data-n="0">Today</button>'}<input type="date" value="${d}" data-change="dayPick" title="Jump to a date"></div></div>
-  <div class="tgrid">
-    <div class="card tday"><div class="card-head"><h2>${isToday ? 'Today' : esc(fullDate(d))}</h2><span class="muted small-text">${isToday ? '' : relDays(diffDays(t, d)) + ' · '}${dDone}/${dCheck.length} done${studyMins ? ` · 📚 ${fmtMins(studyMins)}` : ''}${trainMins ? ` · 🏃 ${fmtMins(trainMins)}` : ''}</span></div>
-      <div class="tscroll">${timelineHtml(items, { now: isToday, notes: true, empty: isToday ? 'Nothing on today. Use Quick add or the buttons below.' : 'Nothing planned for this day yet.' })}</div>
-      <div class="addrow">${addMenu(d)}</div></div>
-    ${todoTodayCard(overdue.length ? `<details class="overdue"><summary><b>⚠ ${overdue.length} overdue or missed</b> <span class="muted small-text">last 3 weeks</span></summary>${listHtml(overdue, '', { showDate: true, move: true })}</details>` : '')}
-    <div class="tside">${examEveCard()}
-      <div class="card todaynext">${upItem('📝', 'Next SAC / exam', nextA, nextA ? `${subj(nextA.subjectId).name}: ${nextA.title}` : '', nextA ? subj(nextA.subjectId).color : 'var(--accent)')}${upItem('⏰', 'Next deadline', nextD, nextD?.title, CATS.Deadline)}${upItem('🏁', 'Next race / event', nextT, nextT?.name, TEVENT_COLOR)}</div>
-    </div>
-  </div>
-  </div>`;
-}
 // 2.60: the app shortcuts (Google Calendar, Garmin Connect...) live in Settings now
 function appsCard() {
   const apps = D.links.filter(l => l.group === 'Apps').map(l => `<span class="lchip">${l.url
@@ -607,14 +537,6 @@ function todoHtml(x) {
 }
 
 
-function linksHtml(groups) {
-  const list = D.links.filter(l => groups.includes(l.group));
-  if (arguments[1] === 'chips') return `<div class="link-chips"><span class="muted small-text">Links</span>${list.map(l => `<span class="lchip"><a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer">${esc(l.title)} ↗</a><button class="iconbtn" data-act="edit" data-kind="link" data-id="${l.id}" title="Edit">✎</button></span>`).join('')}<button class="btn small" data-act="new" data-kind="link" data-date="${groups[0]}">+ Link</button></div>`;
-  const by = {};
-  for (const l of list) { const k = l.subjectId ? subj(l.subjectId).name : l.group; (by[k] = by[k] || []).push(l); }
-  const body = Object.entries(by).map(([k, ls]) => `<div class="daygroup">${esc(k)}</div><ul class="list">${ls.map(l => `<li class="item"><div class="main"><a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer" class="title">${esc(l.title)}</a>${l.notes ? `<div class="meta">${esc(l.notes)}</div>` : ''}</div><button class="iconbtn" data-act="edit" data-kind="link" data-id="${l.id}" title="Edit">✎</button></li>`).join('')}</ul>`).join('');
-  return `<div class="card"><div class="card-head"><h2>Resources &amp; links</h2><button class="btn small" data-act="new" data-kind="link" data-date="${groups[0]}">+ Link</button></div>${body || '<div class="empty">Save links to study guides, plans and cheat sheets here.</div>'}</div>`;
-}
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
 
 function legendHtml() {
@@ -659,68 +581,6 @@ function viewCalendar() {
     </div>`;
 }
 
-function viewStudy() {
-  const t = today();
-  const goal = +D.settings.dailyGoal || 60;
-
-  // today so far, and the next SAC or exam
-  const na = D.assessments.filter(a => !a.done && a.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];
-  const sacCard = na ? (() => {
-    const s = subj(na.subjectId), dd = diffDays(t, na.date);
-    return `<div class="card upnext sac ${dd <= 3 ? 'soon' : ''}" style="--c:${s.color}"><div class="unlabel">Next SAC or exam</div>
-      <div class="uncount"><b>${dd === 0 ? 'Today' : dd}</b>${dd === 0 ? '' : `<span>day${dd === 1 ? '' : 's'}</span>`}</div>
-      <div class="untitle sm">${esc(na.title)}</div><div class="unmeta">${esc(s.name)} · ${fullDate(na.date)}${na.time ? ' ' + fmtTime(na.time) : ''}</div></div>`;
-  })() : `<div class="card upnext sac"><div class="unlabel">Next SAC or exam</div><div class="untitle">None coming up</div></div>`;
-  const minsT = D.focusLogs.filter(l => l.date === t).reduce((a, l) => a + l.mins, 0);
-  const todayCard = `<div class="card upnext today-card"><div class="unlabel">Today</div><div class="row" style="gap:18px;flex-wrap:nowrap">
-      ${ringHtml(minsT / goal, '#40c057', 'studied', fmtMins(minsT) || '0m')}</div>
-      <div class="unmeta">Goal ${fmtMins(goal)} · 🔥 ${studyStreak()}-day streak</div></div>`;
-
-  // SACs & exams
-  const assessments = D.assessments.filter(a => ui.assessPast ? a.date < t : a.date >= t).sort((a, b) => ui.assessPast ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
-  const assessRows = assessments.map(a => {
-    const s = subj(a.subjectId), dd = diffDays(t, a.date);
-    const tag = a.done ? '<span class="tag green">Done</span>' : dd < 0 ? '' : dd <= 7 ? `<span class="tag red">${relDays(dd)}</span>` : dd <= 21 ? `<span class="tag amber">${dd} days</span>` : `<span class="tag">${dd} days</span>`;
-    return `<li class="aitem ${a.done ? 'done' : ''}" style="--c:${s.color}"><input type="checkbox" data-toggle="assessment" data-id="${a.id}" ${a.done ? 'checked' : ''} title="Mark done">
-      <div class="main" data-act="edit" data-kind="assessment" data-id="${a.id}"><div class="title">${esc(a.title)}</div><div class="meta">${esc(s.name)} · ${fmtDate(a.date)}${a.time ? ' ' + fmtTime(a.time) : ''}${a.score ? ' · ' + esc(a.score) + (typeof gradeEst === 'function' && gradeEst(a.score) ? ` (~${letterPct(a.score)}%, estimated from letter)` : '') : ''}</div></div>${tag}</li>`;
-  }).join('');
-
-  // studied this week, per subject
-  const tw = mondayOf(t), twEnd = addDays(tw, 6);
-  const sum = (from, to, sid) => D.focusLogs.filter(l => l.date >= from && l.date <= to && (!sid || l.subjectId === sid)).reduce((a, l) => a + l.mins, 0);
-  const rows = D.subjects.map(s => ({ s, focus: sum(tw, twEnd, s.id) }));
-  const max = Math.max(30, ...rows.map(r => r.focus));
-  const sessN = D.focusLogs.filter(l => l.mins >= 10 && l.date >= tw).length;
-  // 8-week trend: total minutes per week, newest last
-  const weeks = Array.from({ length: 8 }, (_, i) => { const w0 = addDays(tw, -7 * (7 - i)); return { w0, m: sum(w0, addDays(w0, 6)) }; });
-  const wMax = Math.max(60, ...weeks.map(w => w.m)), wAvg = Math.round(weeks.slice(0, 7).reduce((a, w) => a + w.m, 0) / 7);
-  const subjects = D.subjects.map(s => `<span class="subj" style="--c:${s.color}"><span class="dot" style="background:${s.color}"></span>${esc(s.name)}<button class="iconbtn" data-act="edit" data-kind="subject" data-id="${s.id}" title="Edit subject">✎</button></span>`).join('');
-
-  return `<div class="study2">${pageHead('Study', `${fmtMins(sum(tw, twEnd)) || '0m'} studied this week · ${sessN} session${sessN === 1 ? '' : 's'} · 🔥 ${studyStreak()}-day streak`, `<button class="btn" data-s2="examStart" title="Full screen; leaving the planner ends the timer">🔒 Exam mode</button><button class="btn primary" data-act="focusNew">▶ Start studying</button>`)}
-  <div class="upnext-row">${todayCard}${sacCard}</div>
-  ${typeof t2TermCard === 'function' ? t2TermCard() : ''}
-  ${examHub()}
-  <div class="study-grid2">
-    <div class="study-side">
-    <div class="card"><div class="card-head"><h2>Study trend</h2><span class="muted small-text">last 8 weeks · average ${fmtMins(wAvg) || '0m'} a week</span></div>
-      <div class="wtrend">${weeks.map((w, i) => `<div class="wt ${i === 7 ? 'now' : ''}" title="Week of ${fmtDate(w.w0)}: ${fmtMins(w.m) || '0m'}"><b>${w.m ? fmtMins(w.m) : ''}</b><i style="height:${Math.round(w.m / wMax * 100)}%"></i><span>${parseYmd(w.w0).getDate()} ${MON[parseYmd(w.w0).getMonth()]}</span></div>`).join('')}</div></div>
-    <div class="card"><div class="card-head"><h2>Studied this week</h2><b class="wk-total">${fmtMins(sum(tw, twEnd)) || '0m'}</b></div>
-      <div class="bars">${rows.map(r => `<div class="bar"><span>${esc(r.s.name)}</span><div class="track"><div class="fill" style="width:${r.focus / max * 100}%;background:${r.s.color}"></div></div><span class="muted">${fmtMins(r.focus) || '0m'}</span></div>`).join('')}</div>
-      <p class="muted small-text" style="margin:8px 0 0">Time from the study timer.</p></div>
-    ${typeof studyPieCard === 'function' ? studyPieCard() : ''}
-    ${typeof studyTimeCard === 'function' ? studyTimeCard() : ''}
-    </div>
-    <div class="study-side">
-      ${typeof cdScoresMini === 'function' ? cdScoresMini() : ''}
-      <div class="card"><div class="card-head"><h2>SACs &amp; exams</h2><span style="flex:1"></span>
-        <div class="seg"><button class="${!ui.assessPast ? 'on' : ''}" data-act="assessPast" data-v="0">Upcoming</button><button class="${ui.assessPast ? 'on' : ''}" data-act="assessPast" data-v="1">Past</button></div>
-        <button class="iconbtn" data-act="new" data-kind="assessment" title="Add SAC / exam">＋</button></div>
-        ${assessRows ? `<ul class="alist">${assessRows}</ul>` : `<div class="empty">${ui.assessPast ? 'No past assessments.' : 'No upcoming SACs or exams.'}</div>`}</div>
-      <div class="card subjcard"><div class="card-head"><h2>Subjects</h2></div><div class="subjects">${subjects || '<span class="empty">Add your subjects to get started.</span>'}<button class="btn small" data-act="new" data-kind="subject">+ Subject</button></div></div>
-    </div>
-  </div>
-</div>`;
-}
 
 // 2.127: split in two so the Training hall page can show the week and the events as their own sections
 function trEventsCard() {
@@ -778,24 +638,6 @@ function trWeekCards() {
   return `${trWeekBoard()}
     <div class="hduo"><div class="card"><div class="card-head"><h3>This week</h3></div><p class="hnote">${fmtMins(doneMins) || '0m'} of ${fmtMins(planMins) || '0m'} planned is done · ${thisWeek.filter(e => e.done).length}/${thisWeek.length} sessions. Tick off workouts on the board to earn Ember.</p></div>
       <div class="card"><div class="card-head"><h3>Training load</h3><span class="muted small-text">last 6 weeks, done over planned</span></div>${trLoadChart()}</div></div>`;
-}
-function trainingPlan() {
-  const t = today(), { thisWeek, doneMins, planMins } = trWeekData();
-  const next = D.trainingEvents.filter(e => e.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];
-  const nd = next ? diffDays(t, next.date) : 0, nws = next ? D.workouts.filter(w => w.eventId === next.id) : [];
-  return `<p class="muted" style="margin:0 0 10px">${fmtMins(doneMins) || '0m'} of ${fmtMins(planMins) || '0m'} done this week. Tick off workouts to grow your athlete.</p>${stravaCard()}
-    <div class="train-top">
-      ${next ? `<div class="card nextev"><div class="lbl">Next event</div><div class="nebig">${nd <= 0 ? 'Today!' : nd}<span>${nd > 0 ? (nd === 1 ? ' day' : ' days') : ''}</span></div>
-        <h2>${esc(next.name)}</h2><div class="nemeta">${fmtDate(next.date)}${next.time ? ' · ' + fmtTime(next.time) : ''}${next.goal ? ' · Goal: ' + esc(next.goal) : ''}</div>
-        ${nws.length ? `<div class="nebar"><i style="width:${nws.filter(w => w.done).length / nws.length * 100}%"></i></div><div class="nemeta">${nws.filter(w => w.done).length}/${nws.length} plan sessions done</div>` : ''}
-        <button class="btn white small" data-act="planTraining" data-id="${next.id}">${nws.length ? 'Rebuild plan' : 'Build a plan'}</button></div>`
-        : `<div class="card nextev empty-ev"><div class="lbl">Next event</div><h2>Nothing booked</h2><div class="nemeta">Add a race, game or comp and build a plan toward it.</div><button class="btn white small" data-act="new" data-kind="tevent">+ Add event</button></div>`}
-      <div class="card ringcard">${ringHtml(planMins ? doneMins / planMins : 0, TRAIN_COLOR, 'this week', `${fmtMins(doneMins) || '0m'}`)}<div class="small-text muted">${thisWeek.filter(e => e.done).length}/${thisWeek.length} sessions done</div></div>
-      <div class="card"><div class="card-head"><h3 style="margin:0">Training load</h3><span class="muted small-text">last 6 weeks</span></div>${trLoadChart()}</div>
-    </div>
-    ${trWeekBoard()}
-    ${trEventsCard()}
-    ${linksHtml(['Training', 'Other'], 'chips')}`;
 }
 
 
@@ -1758,7 +1600,6 @@ document.addEventListener('click', e => {
     case 'goto': view = el.dataset.v; window.scrollTo(0, 0); render(); break;
     case 'gotoIsland': ui.isTab = el.dataset.v; ui.isPanel = null; ui.isSel = null; view = 'islands'; window.scrollTo(0, 0); render(); break;
     case 'recapDone': D.settings.recapSeen = mondayOf(today()); save(); render(); break;
-    case 'dismissWelcome': D.settings.welcomed = true; save(); render(); break;
     case 'calNav': { const n = +el.dataset.n; if (n === 0) { const d = new Date(); ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); ui.calSel = today(); } else ui.calMonth = new Date(ui.calMonth.getFullYear(), ui.calMonth.getMonth() + n, 1); render(); break; }
     case 'calSel': ui.calSel = date; render(); document.getElementById('calDay')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break;
     case 'daySel': ui.daySel = date; render(); break;
@@ -1798,12 +1639,6 @@ document.addEventListener('click', e => {
     case 'goSettingsApp': view = 'settings'; ui.setTab = 'app'; render(); break;
     case 'setTheme': D.settings.theme = el.dataset.v; save(); render(); break;
     case 'setThemeMode': D.settings.themeMode = el.dataset.v; save(); render(); break;
-    case 'navHeadAdd': navHead('add'); break;
-    case 'navHeadNew': navHead('new'); break;
-    case 'navHeadRename': navHead('rename', el.dataset.v); break;
-    case 'navHeadDel': navHead('del', el.dataset.v); break;
-    case 'navMove': navMove(el.dataset.v, +el.dataset.n); save(); render(); break;
-    case 'navReset': D.settings.navOrder = []; D.settings.navHidden = []; save(); render(); break;
     case 'setThemeBg': D.settings.themeBg = el.dataset.v; save(); render(); break;
     case 'evFilter': ui.evFilter = el.dataset.v; render(); break;
     case 'planTraining': planTraining(id); break;
@@ -1880,8 +1715,6 @@ document.addEventListener('change', e => {
   if (el.dataset.change === 'bedTime' && el.value) { D.settings.bedtime = { ...bedCfg(), time: el.value }; save(); }
   if (el.dataset.change === 'bedTimeWk' && el.value) { D.settings.bedtime = { ...bedCfg(), wk: el.value }; save(); }
   if (el.dataset.change === 'treeSpecies') { D.settings.treeFor = { ...(D.settings.treeFor || {}), [el.dataset.id]: el.value }; save(); render(); }
-  if (el.dataset.change === 'dayPick' && el.value) { ui.daySel = el.value; render(); }
-  if (el.dataset.change === 'navShow') { const h = new Set(D.settings.navHidden || []); el.checked ? h.delete(el.dataset.v) : h.add(el.dataset.v); D.settings.navHidden = [...h]; save(); render(); }
   if (el.dataset.change === 'themeGlass') { D.settings.themeGlass = el.checked; save(); render(); }
   if (el.dataset.change === 'importIcs' && el.files[0]) {
     const file = el.files[0];
@@ -2012,7 +1845,7 @@ async function clearStudyBlocks() {
     openSetup(true); wiz.seed = !!(seed && seed.subjects); drawSetup();
   }
   safe(clearStudyBlocks, 'studyBlocks');
-  if (typeof menuStart === 'function') safe(menuStart, 'menu');
+  safe(menuStart, 'start page');
   safe(renderFocusBar, 'focusBar');
   safe(checkTempFolder, 'temp');
   safe(() => loadAccount().then(a => { if (a.signedIn) { publishMe(true); refreshFriends(true); } if (view === 'settings' && !modal.open) render(); }), 'account');

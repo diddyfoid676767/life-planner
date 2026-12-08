@@ -20,22 +20,6 @@ function weekTotals(from) {
 }
 const workoutEmber = w => w.done && +w.duration >= CD_MIN ? Math.round(Math.min(+w.duration, CD_CAP_TRAIN) * (CD_INT[w.intensity] || 1)) : 0;
 
-// ---------- Train ----------
-function trainToday() {
-  const t = today(), w = weekTotals(mondayOf(t)), ci = comboInfo();
-  const next = D.workouts.filter(x => !x.done && x.date >= t).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))[0];
-  const body = cdBody(), low = BODY_STATS.map(([k, n]) => [n, body[k] || 0]).sort((a, b) => a[1] - b[1])[0];
-  const P = liftPRs(), prs = Object.entries(P).sort((a, b) => b[1].last.localeCompare(a[1].last)).slice(0, 3);
-  const F = fitCfg(), gm = +F.goalMins || 0, gs = +F.goalSess || 0;
-  const goal = gm || gs ? `<div class="muted small-text">Goal: ${[gm && `${fmtMins(w.mins) || '0m'} / ${fmtMins(gm)}`, gs && `${w.done}/${gs} sessions`].filter(Boolean).join(' · ')}</div>` : '';
-  const hint = low && Object.values(body).some(v => v > 5) ? `<div class="muted small-text">Lowest Body stat: <b>${low[0]}</b>. Train it to lift your card.</div>` : '';
-  const tile = (icon, big, label) => `<div class="btile"><span>${icon}</span><b>${big}</b><small>${label}</small></div>`;
-  return `<div class="card"><div class="btiles">${tile(EMBER, w.ember.toLocaleString(), 'Ember this week')}${tile('⏱️', fmtMins(w.mins) || '0m', 'trained this week')}${tile('✅', `${w.done}${w.planned > w.done ? '/' + w.planned : ''}`, 'sessions')}${tile('🔥', ci.combo, 'day streak')}</div>
-    <div class="row" style="margin-top:10px;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn primary" data-fit="wmodeNew">▶ Start workout</button>
-      <span class="muted small-text">${next ? `Next: <b>${esc(next.title || next.sport || 'Workout')}</b> · ${next.date === t ? 'today' : fmtDate(next.date)}${next.time ? ' ' + fmtTime(next.time) : ''}` : 'Nothing planned yet.'}</span></div>
-    ${goal}${hint}
-    ${prs.length ? `<div class="muted small-text" style="margin-top:6px">Latest PRs: ${prs.map(([id, p]) => `${esc(exInfo(id).name)} ${r1(p.e)} kg`).join(' · ')}</div>` : ''}</div>`;
-}
 function logMenu() {
   if (!ui.logMenu) return '';
   const b = (a, l) => `<button class="btn" ${a}>${l}</button>`;
@@ -47,7 +31,6 @@ function recentWorkouts() {
   return `<div class="card"><div class="card-head"><h2>Recent workouts</h2></div>${recent.length ? `<ul class="list">${recent.map(x => { const em = workoutEmber(x);
     return `<li class="item"><span class="dot" style="background:${TEVENT_COLOR}"></span><div class="main"><div class="title">${esc(x.title || x.sport || 'Workout')}${x.stravaId ? ' <span class="tag">Strava</span>' : ''}</div><div class="meta">${fmtDate(x.date)} · ${fmtMins(+x.duration || 0)}${x.distance ? ' · ' + x.distance + ' km' : ''}${x.intensity ? ' · ' + esc(x.intensity) : ''}</div></div><span class="tag">${em ? '+' + em + ' ' + EMBER : 'no Ember'}</span></li>`; }).join('')}</ul>${doneWorkouts().length > 6 && !ui.recAll ? '<button class="btn small" data-fit="recAll">Show more</button>' : ''}` : '<div class="empty">Tick off a workout or log one and it shows up here.</div>'}</div>`;
 }
-function trainTab() { return trainToday() + logMenu() + gymPage('train') + trainingPlan() + (typeof cdParts === 'function' ? cdParts().sports : '') + recentWorkouts(); }
 
 // ---------- Progress ----------
 function trendCard() {
@@ -59,7 +42,6 @@ function trendCard() {
     <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="muted small-text">Weekly goal (optional):</span>
       <input type="number" min="0" step="15" style="width:90px" data-fp="goalMins" value="${F.goalMins || ''}" placeholder="minutes"><input type="number" min="0" style="width:90px" data-fp="goalSess" value="${F.goalSess || ''}" placeholder="sessions"></div></div>`;
 }
-function progressTab() { return athleticsPage() + `<h3 class="prsubh">Gym progress</h3>` + gymPage('progress') + trendCard(); }
 
 // ---------- Body ----------
 function bodyTab() {
@@ -73,11 +55,3 @@ function bodyTab() {
   return `<div class="fit-grid">${stats}${prof}</div>${bodyMapCard()}`;
 }
 
-function viewTraining() {
-  const MAP = { gym: 'train', plan: 'train', profile: 'train', health: 'train', food: 'train', bests: 'progress' };
-  const page = MAP[ui.bodyPage] || ui.bodyPage || 'train';
-  const tab = (v, l) => `<button class="${page === v ? 'on' : ''}" data-act="bodyPage" data-v="${v}">${l}</button>`;
-  const head = pageHead('💪 Fitness', 'Train, track your bests and grow your Body card.', `<button class="btn" data-act="new" data-kind="tevent">+ Event</button><button class="btn primary" data-fit="logMenu">+ Log a workout</button>`)
-    + `<div class="seg arenatabs bodytabs">${tab('train', '🏋️ Train')}${tab('progress', '🏅 Progress')}${tab('body', '🔥 Body')}</div>`;
-  return head + (page === 'progress' ? progressTab() : page === 'body' ? bodyTab() : trainTab());
-}
