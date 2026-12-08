@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.116.0', notes: [
+    { t: 'Look like me is rebuilt for your knight: every pick now changes your 3D character, and it zooms in on your face while you edit', k: 'new' },
+    { t: 'Glasses, earrings and stubble now show on your knight in 3D, on either body', k: 'new' },
+    { t: 'Darker skin tones keep their face detail instead of turning almost black', k: 'fix' },
+    { t: 'Pick a hairstyle right in Look like me. The old cartoon-face picks moved into a folded Badge picture section', k: 'tweak' },
+  ] },
   { v: '2.115.0', notes: [
     { t: 'Walk mode now follows the real ground: you stand on top of raised hexes and hills instead of sinking into them', k: 'new' },
     { t: 'Walk up one step, jump up two, and only cliffs and three-step drops stop you. Hills are a little slower to climb', k: 'new' },

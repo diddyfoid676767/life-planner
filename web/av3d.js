@@ -349,12 +349,23 @@ function av3face(h, spec, K) {
     if (er !== 'none' && (!one || s === 1)) { if (/hoop/.test(er)) av3mesh(g, av3tor(.035, .009, Math.PI * 2, 6, 14), av3mat('#fcc419'), ex0 + s * .01, -.12, -.01, { ol: false }).rotation.y = Math.PI / 2; else av3mesh(g, av3sph(.018, 8, 6), av3mat('#fcc419', { e: '#7a5200', ei: .3 }), ex0 + s * .02, -.1, -.01, { ol: false }); }
     if (L.sideburns !== 'none' && !K.bald) av3mesh(g, av3cap(.03, L.sideburns === 'long' ? .14 : .07, 6), bc, s * R * K.head[0] * .9, .02, .1, { ol: false });
   }
-  // glasses from your look
-  const gl = L.glasses;
-  if (gl !== 'none' && (spec.eyes || 'eye_none') === 'eye_none') {
-    const fr = av3mat(gl === 'rimless' ? '#ced4da' : '#212529'), t = gl === 'thick' ? .022 : gl === 'rimless' ? .007 : .013;
-    for (const s of [-1, 1]) { const r = av3mesh(g, gl === 'rect' ? new THREE.TorusGeometry(.09, t, 4, 4) : av3tor(.085, t, Math.PI * 2, 6, 22), fr, s * .15, h.eyY, h.fz(s * .15, h.eyY) + .055, { ol: false }); if (gl === 'rect') { r.rotation.z = Math.PI / 4; r.scale.set(1.15, .8, 1); } r.rotation.y = s * .28; }
-    av3mesh(g, av3cap(t, .05, 6), fr, 0, h.eyY + .01, h.fz(0, h.eyY) + .06, { ol: false }).rotation.z = Math.PI / 2;
+  av3glasses(h, L.glasses, spec);
+}
+
+// glasses from your look (also on the island hero's own head, 2.116), unless you wear an eyewear cosmetic
+function av3glasses(h, gl, spec) {
+  if (!gl || gl === 'none' || (spec.eyes || 'eye_none') !== 'eye_none') return;
+  const g = h.g, fr = av3mat(gl === 'rimless' ? '#ced4da' : '#212529'), k = h.glS || 1, t = (gl === 'thick' ? .022 : gl === 'rimless' ? .007 : .013) * k, z = h.glZ ?? .055, x0 = h.glX ?? .15;
+  for (const s of [-1, 1]) { const r = av3mesh(g, gl === 'rect' ? new THREE.TorusGeometry(.09 * k, t, 4, 4) : av3tor(.085 * k, t, Math.PI * 2, 6, 22), fr, s * x0, h.eyY, h.fz(s * x0, h.eyY) + z, { ol: false }); if (gl === 'rect') { r.rotation.z = Math.PI / 4; r.scale.set(1.15, .8, 1); } r.rotation.y = s * .28; }
+  av3mesh(g, av3cap(t, .05 * k, 6), fr, 0, h.eyY + .01, h.fz(0, h.eyY) + z + .005, { ol: false }).rotation.z = Math.PI / 2;
+}
+// earrings from your look on the island hero's head (2.116); the toon head draws its own beside its ears
+function av3earrings(h, er) {
+  if (!er || er === 'none' || !h.earX) return;
+  const one = er === 'stud' || er === 'hoop', gold = av3mat('#fcc419', { e: '#7a5200', ei: .3 });
+  for (const s of one ? [1] : [-1, 1]) {
+    if (/hoop/.test(er)) av3mesh(h.g, av3tor(.04, .01, Math.PI * 2, 6, 14), gold, s * h.earX, h.earY - .05, h.earZ, { ol: false }).rotation.y = Math.PI / 2;
+    else av3mesh(h.g, av3sph(.02, 8, 6), gold, s * h.earX, h.earY, h.earZ, { ol: false });
   }
 }
 
@@ -423,6 +434,7 @@ function av3figure(spec, gear, clsCol) {
   else if (!K.bald && !gear.Helm) { const f = AV3_HAIR[AV3_HAIR_OF[spec.hair] || 'short']; try { f(h); } catch (e) { console.error(e); } }
   if (hatF) try { hatF(h); } catch (e) { console.error(e); }
   const eyF = AV3_EYE[as3('eyes', spec.eyes)]; if (eyF) try { eyF(h); } catch (e) { console.error(e); }
+  if (spec.bare && spec.heroHead) { Object.assign(h, spec.heroHead); try { av3glasses(h, K.L.glasses, spec); av3earrings(h, K.L.earrings); } catch (e) { console.error(e); } }
   P.glow = h.glow;
   // charm floats beside you
   const charm = P.charm = new THREE.Group(); charm.position.set(.72, 1.45, .1); fig.add(charm);
@@ -484,6 +496,7 @@ function av3loop(t) {
   const cv = AV3.R?.domElement; if (!cv || !cv.isConnected || document.hidden) return;
   const s = t / 1000, F = AV3.fig;
   if (AV3.spin) AV3.yaw += .004;
+  av3camStep();
   AV3.root.rotation.y = AV3.yaw;
   if (F) {
     const P = F.userData.P, b = Math.sin(s * 2);
@@ -508,6 +521,17 @@ function av3loop(t) {
   if (A) { A.userData.ring.material.opacity = .4 + Math.sin(s * 2) * .15; for (const m of A.userData.motes) { const u = m.userData, y = ((s * u.s + u.o) % 2); m.position.set(Math.cos(u.a + s * .4) * u.r, y, Math.sin(u.a + s * .4) * u.r); m.material.opacity = Math.max(0, 1 - y / 2); } }
   AV3.R.render(AV3.S, AV3.cam);
   AV3.raf = requestAnimationFrame(av3loop);
+}
+// 2.116: the camera eases between the whole body and a close-up of your face (Look like me)
+function av3camStep() {
+  const c = AV3.cam; if (!c) return;
+  if (AV3.yawT != null) { if (AV3.drag || AV3.spin) AV3.yawT = null; else { AV3.yaw += (AV3.yawT - AV3.yaw) * .1; if (Math.abs(AV3.yawT - AV3.yaw) < .002) AV3.yawT = null; } }
+  let fy = 1.45;
+  if (AV3.zoom && AV3.hero) { const b = AV3.hero.bone('Head'); if (b) { AV3.root.updateMatrixWorld(true); fy = new THREE.Vector3().setFromMatrixPosition(b.matrixWorld).y + .08; } }
+  const T = AV3.zoom ? [0, fy - .03, 2.2, fy - .09] : [0, 1.15, 5.9, .98];
+  const C = AV3.camC || (AV3.camC = T.slice()), k = AV3.camC0 ? .12 : 1; AV3.camC0 = 1;
+  for (let i = 0; i < 4; i++) C[i] += (T[i] - C[i]) * k;
+  c.position.set(C[0], C[1], C[2]); c.lookAt(0, C[3], 0);
 }
 // called after every render: puts the canvas in #av3host and rebuilds the figure when what you wear changes
 function mountYou3D() {
@@ -539,6 +563,9 @@ function mountYou3D() {
     av3sky(d.cls || '');
     AV3.R.shadowMap.enabled = !D.settings.lowQuality; AV3.sun.castShadow = !D.settings.lowQuality;
   }
+  const zoom = host.dataset.zoom === 'face';
+  if (zoom && !AV3.zoom) { AV3.spin = false; const P2 = Math.PI * 2; AV3.yawT = .25 + P2 * Math.round((AV3.yaw - .25) / P2); } // turn to face you
+  AV3.zoom = zoom;
   const W = host.clientWidth, H = host.clientHeight;
   if (W && H && (AV3.w !== W || AV3.h !== H)) { AV3.w = W; AV3.h = H; AV3.R.setSize(W, H, false); AV3.cam.aspect = W / H; AV3.cam.updateProjectionMatrix(); }
   host.parentNode?.classList.add('has3d');

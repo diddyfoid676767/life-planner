@@ -1794,6 +1794,7 @@ document.addEventListener('click', e => {
     case 'boardKind': ui.boardKind = el.dataset.v; render(); break;
     case 'boardSort': ui.boardSort = { ...(ui.boardSort || {}), [ui.boardKind || 'study']: el.dataset.v }; render(); break;
     case 'setLook': setLook(el.dataset.k, el.dataset.v); break;
+    case 'lkBadge': ui.lkBadge = !el.parentElement.open; break; // the details element opens itself; remembered across redraws
     case 'wardCat': ui.wardCat = el.dataset.v; render(); break;
     case 'wearCos': wearCos(id); break;
     case 'buyCos': buyCos(id); break;
