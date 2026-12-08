@@ -178,6 +178,7 @@ function viewProfile() {
     : ui.pfTry ? `<div class="ytry"><span>Trying on <b>${esc(cos(ui.pfTry)?.name || '')}</b></span>${pfBuyBtn(cos(ui.pfTry))}<button class="btn small" data-pf="untry">Take off</button></div>` : '';
   const todo = hallTodo(), pts = typeof knPoints === 'function' ? knPoints() : 0;
   const worn = FT_GEAR_SLOTS.filter(([k]) => st.wear[k]).length, ch = cdChar();
+  const lookOpen = (ui.pfCat || 'shop') === 'look' && hallIsOpen('looks'), faceCam = lookOpen && !ui.lkFar; // 2.116: Look like me zooms in on your face
   const lookCat = PF_CATS.find(x => x[0] === (ui.pfCat || 'shop'))?.[1] || '';
   const secs = [
     hallSec('gear', `${worn} of ${FT_GEAR_SLOTS.length} worn${st.gear.length ? ` · ${st.gear.length} in your bag` : ''}`, hallGear),
@@ -202,7 +203,7 @@ function viewProfile() {
     <div class="hall-body">
       <div class="hall-l">
         <div class="ystage pfstage">
-          <div class="av3host" id="av3host" data-av="${av}"></div>
+          <div class="av3host" id="av3host" data-av="${av}" data-zoom="${faceCam ? 'face' : ''}"></div>${lookOpen ? `<button type="button" class="ychip lkzoom" data-pf="zoom">${faceCam ? '🧍 Whole body' : '🙂 Close-up'}</button>` : ''}
           <div class="pf2d on">${avatarFull(spec, { size: 300, cls: 'idle' })}${petHtml(spec.pet, 60)}</div>
         </div>
         <div class="hall-lb">${tryBar}<div class="hall-lbtn"><button type="button" class="btn" data-pf="jump" data-v="looks">🪞 Change my look</button><button type="button" class="btn" data-pf="jump" data-v="gear">🛡️ Change gear</button></div><span class="pfhint">Drag to turn · double-click to spin</span></div>
@@ -259,6 +260,7 @@ function pfAction(el) {
   else if (a === 'jump') hallGo(el.dataset.v);
   else if (a === 'tab') { ui.youTab = el.dataset.v; render(); }
   else if (a === 'look' || a === 'shop') { if (a === 'shop') ui.pfCat = 'shop'; hallGo('looks'); }
+  else if (a === 'zoom') { ui.lkFar = !ui.lkFar; render(); }
   else if (a === 'hidegear') { D.settings.avHideGear = !D.settings.avHideGear; save(); render(); }
   else if (a === 'slot') { ui.gearSlot = ui.gearSlot === el.dataset.v ? '' : el.dataset.v; if (!ui.gearSlot) ui.gearTry = null; render(); }
   else if (a === 'goRec') hallGo('rec');

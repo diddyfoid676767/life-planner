@@ -71,6 +71,8 @@ const HERO_CLIP = {
   Sit_Floor_Idle: 'Sitting_Idle_Loop', Lie_Idle: 'Sitting_Idle_Loop',
 };
 // how the toon cosmetics sit on the new bones (tuned by eye in the You page and the fight)
+// 2.116: where glasses and earrings sit on each body's face, in the toon head's units
+const HERO_HEAD = { m: { eyY: -.03, glX: .135, glZ: -.075, glS: .78, earX: .3, earY: -.1, earZ: -.03 }, f: { eyY: -.012, glX: .13, glZ: -.075, glS: .74, earX: .29, earY: -.1, earZ: -.03 } };
 const HERO_FIT = { headR: .115, headUp: .1, headFwd: .012, chest: .62, hand: .33, charm: [.55, 1.35, .1], weapon: .2 };
 const HERO_TEXS = ['T_Superhero_Male', 'T_Superhero_Female', 'T_Regular_Male', 'T_Regular_Female', 'T_Peasant', 'T_Ranger', 'T_Hair_1', 'T_Hair_2', 'T_Eye_Brown'];
 const HERO_SLOTS = [1, 2, 3, 5, 6]; // skin, kit, shoes, hair, eyes
@@ -142,6 +144,23 @@ function heroMatTex(name, K, force = 0, kitD = 1) {
   return m;
 }
 
+// 2.116: the painted face loses its detail on dark skin, so darker tones are lifted a little (they still read as the swatch)
+function heroSkin(c) {
+  const C = new THREE.Color(c), h = {}; C.getHSL(h);
+  const d = Math.max(0, .5 - h.l);
+  return '#' + C.setHSL(h.h, h.s, h.l + d * .3).getHexString();
+}
+// stubble: the beard piece pulled in to lie flat on the face, with no ink outline
+const HERO_STUB = new Map();
+function heroStubble(m) {
+  let g = HERO_STUB.get(m.geometry);
+  if (!g) {
+    g = m.geometry.clone(); const P = g.attributes.position, N = g.attributes.normal;
+    for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) - N.getX(i) * HERO_STYLE.stubble, P.getY(i) - N.getY(i) * HERO_STYLE.stubble, P.getZ(i) - N.getZ(i) * HERO_STYLE.stubble);
+    HERO_STUB.set(m.geometry, g);
+  }
+  m.geometry = g; m.userData.ink = 1;
+}
 // ---------- building one ----------
 function heroMake(o = {}) {
   const G = HERO.gltf; if (!G) return null;
@@ -153,11 +172,11 @@ function heroMake(o = {}) {
   for (const [b, c] of Object.entries(o.gear || {})) { if (tintGear[b]) tint[tintGear[b]] = c; if (!skipGear.includes(b)) gear[b] = c; }
   const kitC = spec.kit && spec.kit !== 'kit_gear' ? K0.kit : tint.kit || (o.cls ? av3mix(K0.kit, o.cls, AV3_STYLE.tint) : K0.kit);
   const shoeOn = (spec.shoes && spec.shoes !== 'sh_white') || tint.shoe;
-  const K = { kitK: (spec.kit && spec.kit !== 'kit_gear') || tint.kit ? 1 : o.cls ? .45 : 0, skin: K0.skin, kit: kitC, shoe: tint.shoe || K0.shoe, hair: K0.hair, eye: K0.eye, pat: K0.pattern ? av3pattern(K0.pattern, kitC) : null };
+  const K = { kitK: (spec.kit && spec.kit !== 'kit_gear') || tint.kit ? 1 : o.cls ? .45 : 0, skin: heroSkin(K0.skin), kit: kitC, shoe: tint.shoe || K0.shoe, hair: K0.hair, eye: K0.eye, pat: K0.pattern ? av3pattern(K0.pattern, kitC) : null };
   const hood = spec.hat === 'hat_hood' && !Object.keys(gear).some(b => ['Study Cap', 'Helm', 'Headband'].includes(b));
   const hairPiece = HERO_HAIR[spec.hair] === undefined ? 'SimpleParted' : HERO_HAIR[spec.hair];
   const hairName = hairPiece === 'Buzzed' && body === 'f' ? 'BuzzedFemale' : hairPiece;
-  const beard = body === 'm' && ['full', 'goatee', 'moustache', 'stubble'].includes(L.beard);
+  const beard = ['full', 'goatee', 'moustache', 'stubble'].includes(L.beard), stubble = L.beard === 'stubble'; // 2.116: either body; stubble is the beard piece, barely darker than your skin
   // the parts to show
   const want = new Set([`${body.toUpperCase()}_SuperHero_Male`, `${body.toUpperCase()}_Superhero_Female`, `${body.toUpperCase()}_Eyes`, `${body.toUpperCase()}_Eyebrows`]);
   const partName = (out, p) => { const b = `${Gd}_${out}_`; return { Feet: [b + 'Feet', b + 'Feet_Boots'], Pauldron: [b + 'Acc_Pauldron', b + 'Acc_Pauldrons'], Bracer: [b + 'Arms_Bracer'], Belt_1: [b + 'Body_Belt_1'], Belt_2: [b + 'Body_Belt_2'], Hood: [b + 'Head_Hood'] }[p] || [b + p]; };
@@ -176,7 +195,9 @@ function heroMake(o = {}) {
     const own = m.isSkinnedMesh ? (m.parent && !m.parent.isBone && m.parent.name && want.has(m.parent.name)) || want.has(nm) : false;
     if (!own) { drop.push(m); return; }
     const tex = m.material?.name || '', force = /_Feet/.test(m.name) || /_Feet/.test(m.parent?.name || '') ? (shoeOn ? 3 : 0) : 0;
-    m.material = heroMatTex(tex, K, force, /_Legs/.test(m.name) || /_Legs/.test(m.parent?.name || '') ? .55 : 1); mats.push(m.material);
+    const isBeard = /^Hair_Beard/.test(m.name) || /^Hair_Beard/.test(m.parent?.name || '');
+    if (stubble && isBeard) heroStubble(m);
+    m.material = heroMatTex(tex, stubble && isBeard ? { ...K, hair: av3mix(K0.skin, K.hair, .55) } : K, force, /_Legs/.test(m.name) || /_Legs/.test(m.parent?.name || '') ? .55 : 1); mats.push(m.material);
     m.castShadow = true; m.frustumCulled = false; void top;
   });
   drop.forEach(m => m.parent?.remove(m));
@@ -198,7 +219,7 @@ function heroMake(o = {}) {
   if (o.props) { if (kit.r) prop(kit.r, 'hand_r', 'r'); if (kit.l) prop(kit.l, 'hand_l', 'l'); }
 
   // the toon cosmetics: headwear, eyewear, extras, charm and pet, without a toon head or body
-  const fig = av3figure({ ...spec, force: '', bare: true, hat: hood ? 'hat_none' : spec.hat, hairPiece: !!hairName || beard }, gear, o.cls || ''), P = fig.userData.P;
+  const fig = av3figure({ ...spec, force: '', bare: true, hat: hood ? 'hat_none' : spec.hat, hairPiece: !!hairName || beard, heroHead: HERO_HEAD[body] }, gear, o.cls || ''), P = fig.userData.P;
   for (const m of P.base) m.parent?.remove(m);
   fig.scale.set(1, 1, 1); fig.updateMatrixWorld(true);
   const rootInv = new THREE.Matrix4().copy(rig.matrixWorld).invert(), wp = n => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(rootInv, bone(n).matrixWorld));
@@ -295,7 +316,7 @@ function heroMake(o = {}) {
 }
 
 // ---------- 2.105: the Sun Knight look (Eli picked it from three directions) ----------
-const HERO_STYLE = { bones: { Head: 1.15, hand_l: 1.12, hand_r: 1.12 }, outline: .011, ink: '#1a1426' };
+const HERO_STYLE = { bones: { Head: 1.15, hand_l: 1.12, hand_r: 1.12 }, outline: .011, stubble: .04, ink: '#1a1426' };
 // an ink outline: a slightly fattened copy of each body part, drawn inside out in dark ink, on the same bones
 let HERO_INK = null;
 function heroOutline(rig) {

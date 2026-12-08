@@ -36,7 +36,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
     ok(await ev(() => HERO.gltf.animations.some(a => a.name === 'Roll') && HERO.gltf.animations.some(a => a.name === 'Sword_Regular_A') && HERO.gltf.animations.length >= 40), '2b. Universal Animation Library clips loaded');
     const bodies = await ev(() => ['m', 'f'].map(b => { const H = heroMake({ spec: { ...avatarSpec(), look: { ...myLook(), body: b } }, outfit: 'Rogue' }); const r = H.body; H.dispose(); return r; }));
     ok(bodies[0] === 'm' && bodies[1] === 'f', '2c. 3D body A and B');
-    ok(await ev(() => { setLook('body', 'f'); return myLook().body === 'f' && /3D body/.test(lookEditor()); }), '2d. the look editor has a 3D body choice');
+    ok(await ev(() => { setLook('body', 'f'); return myLook().body === 'f' && /Body B/.test(lookEditor()); }), '2d. the look editor has a 3D body choice');
     const kits = await ev(() => ['Knight', 'Barbarian', 'Mage', 'Rogue'].map(o => { const H = heroMake({ outfit: o, props: true }); const r = [o, Object.keys(H.weapons).sort().join('')]; H.dispose(); return r.join(':'); }).join(' '));
     ok(kits === 'Knight:lr Barbarian:r Mage:lr Rogue:lr', '2e. each class holds its weapons ' + kits);
     // 3. the fight: somersault roll and class combos

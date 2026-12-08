@@ -453,20 +453,35 @@ const BG_CSS = {
 const petHtml = (id, size = 30) => { const p = cos(id); return p && p.e ? `<span class="avpet" style="font-size:${size}px">${p.e}</span>` : ''; };
 const avatarBadge = (spec, size = 64) => `<span class="avbadge" style="background:${BG_CSS[spec.bg] || 'var(--panel2)'}">${avatarFull(spec, { size })}${petHtml(spec.pet, size / 4)}</span>`;
 
+// 2.116: Look like me, rebuilt for the 3D knight. Every pick here changes the character you see on the left
+// (it zooms to your face while this is open), on your island, in fights and for friends. The old cartoon-face
+// picks only ever changed the small 2D badge, so they now sit folded at the bottom under "Badge picture".
+const LOOK_HAIR3D = [['h_short', 'Short'], ['h_buzz', 'Buzz cut'], ['h_long', 'Long'], ['h_topknot', 'Top knot'], ['h_bald', 'Shaved']];
+const LOOK_BEARD3D = [['none', 'None'], ['stubble', 'Stubble'], ['full', 'Beard']];
 function lookEditor() {
-  const L = myLook(), spec = { ...avatarSpec(), hat: 'hat_none', eyes: 'eye_none', face: 'f_smile' };
-  const row = (k, label) => `<div class="lookrow"><span class="lklabel">${label}</span><div class="lkopts">${LOOK_OPTS[k].map(([v, n]) => `<button class="lkopt ${L[k] === v ? 'on' : ''}" data-act="setLook" data-k="${k}" data-v="${v}"><span class="lkface">${avatarFace({ ...spec, look: { ...L, [k]: v } })}</span>${n}</button>`).join('')}</div></div>`;
-  const sw = (k, label, custom) => `<div class="lookrow"><span class="lklabel">${label}</span><div class="lkopts">${LOOK_OPTS[k].map(c => `<button class="lksw ${L[k] === c ? 'on' : ''}" style="background:${c}" data-act="setLook" data-k="${k}" data-v="${c}" title="${c}"></button>`).join('')}
-    <label class="lksw custom" title="Pick any colour"><input type="color" data-change="lookColor" data-k="${k}" value="${L[k] || (k === 'hairC' ? '#5c3a21' : k === 'skinC' ? '#f1c9a5' : '#6b4423')}">🎨</label></div></div>`;
-  return `<div class="lookeditor"><p class="muted small-text" style="margin-top:0">All free. Make your athlete look like you.</p>
-    ${sw('skinC', 'Skin')}${sw('hairC', 'Hair colour')}${sw('eyeCol', 'Eye colour')}
-    ${row('face', 'Face shape')}${row('eyes', 'Eyes')}${row('brows', 'Eyebrows')}${row('nose', 'Nose')}${row('mouth', 'Mouth')}${row('ears', 'Ears')}
-    ${row('beard', 'Facial hair')}${row('sideburns', 'Sideburns')}${row('extras', 'Details')}${row('lashes', 'Eyelashes')}${row('browCut', 'Eyebrow slit')}${row('earrings', 'Earrings')}${row('glasses', 'Glasses')}
-    <div class="lookrow"><span class="lklabel">3D body</span><div class="lkopts">${LOOK_OPTS.body.map(([v, n]) => `<button class="lkopt ${L.body === v ? 'on' : ''}" data-act="setLook" data-k="body" data-v="${v}">${n}</button>`).join('')}</div></div>
-    <div class="lookrow"><span class="lklabel">Build</span><div class="lkopts">${LOOK_OPTS.build.map(([v, n]) => `<button class="lkopt ${L.build === v ? 'on' : ''}" data-act="setLook" data-k="build" data-v="${v}">${n}</button>`).join('')}</div></div>
-    <div class="lookrow"><span class="lklabel">Height</span><div class="lkopts">${LOOK_OPTS.height.map(([v, n]) => `<button class="lkopt ${L.height === v ? 'on' : ''}" data-act="setLook" data-k="height" data-v="${v}">${n}</button>`).join('')}</div></div>
-    <p class="muted small-text">Your 3D character takes its body and face from <b>3D body</b>, and its skin, hair, eye colour, facial hair, glasses and headwear from your picks. Face shape, eyes, nose and mouth show on your badge.</p>
-    <p class="muted small-text">Hairstyles are under <b>Hair</b>. Ginger, black, brown and blonde are free there too, or pick any colour above.</p></div>`;
+  const L = myLook(), av = myAv(), body = typeof heroBody === 'function' ? heroBody({ ...L, _hair: av.hair }) : L.body || 'm';
+  const chip = (k, v, n, on) => `<button class="lkopt ${on ? 'on' : ''}" data-act="setLook" data-k="${k}" data-v="${v}">${n}</button>`;
+  const row = (label, html) => `<div class="lookrow"><span class="lklabel">${label}</span><div class="lkopts">${html}</div></div>`;
+  const opts = (k, list = LOOK_OPTS[k]) => list.map(([v, n]) => chip(k, v, n, L[k] === v)).join('');
+  const sw = k => LOOK_OPTS[k].map(c => `<button class="lksw ${L[k] === c ? 'on' : ''}" style="background:${c}" data-act="setLook" data-k="${k}" data-v="${c}" title="${c}"></button>`).join('')
+    + `<label class="lksw custom" title="Pick any colour"><input type="color" data-change="lookColor" data-k="${k}" value="${L[k] || (k === 'hairC' ? '#5c3a21' : k === 'skinC' ? '#f1c9a5' : '#6b4423')}">🎨</label>`;
+  const beard = L.beard === 'none' || L.beard === 'stubble' ? L.beard : 'full';
+  const hairOther = !LOOK_HAIR3D.some(([id]) => id === av.hair);
+  const badge = (k, label) => `<div class="lookrow"><span class="lklabel">${label}</span><div class="lkopts">${LOOK_OPTS[k].map(([v, n]) => `<button class="lkopt ${L[k] === v ? 'on' : ''}" data-act="setLook" data-k="${k}" data-v="${v}"><span class="lkface">${avatarFace({ ...avatarSpec(), hat: 'hat_none', eyes: 'eye_none', face: 'f_smile', look: { ...L, [k]: v } })}</span>${n}</button>`).join('')}</div></div>`;
+  return `<div class="lookeditor"><p class="muted small-text" style="margin-top:0">All free. Every change shows on your knight straight away.</p>
+    ${row('Body', chip('body', 'm', 'Body A', body === 'm') + chip('body', 'f', 'Body B', body === 'f'))}
+    ${row('Skin', sw('skinC'))}
+    ${row('Hairstyle', LOOK_HAIR3D.map(([id, n]) => `<button class="lkopt ${av.hair === id ? 'on' : ''}" data-pf="pick" data-id="${id}">${n}</button>`).join('') + `<button class="lkopt ${hairOther ? 'on' : ''}" data-pf="cat" data-v="hair">${hairOther ? esc(cos(av.hair)?.name || 'Other') + ' · ' : ''}More…</button>`)}
+    ${row('Hair colour', sw('hairC'))}
+    ${row('Eye colour', sw('eyeCol'))}
+    ${row('Facial hair', LOOK_BEARD3D.map(([v, n]) => chip('beard', v, n, beard === v)).join(''))}
+    ${row('Glasses', opts('glasses'))}
+    ${row('Earrings', opts('earrings'))}
+    ${row('Build', opts('build'))}
+    ${row('Height', opts('height'))}
+    <details class="lkbadge"${ui.lkBadge ? ' open' : ''}><summary data-act="lkBadge">Badge picture <span class="muted small-text">· the small cartoon friends see in lists</span></summary>
+      ${badge('face', 'Face shape')}${badge('eyes', 'Eyes')}${badge('brows', 'Eyebrows')}${badge('nose', 'Nose')}${badge('mouth', 'Mouth')}${badge('ears', 'Ears')}
+      ${badge('extras', 'Details')}${badge('sideburns', 'Sideburns')}${badge('lashes', 'Eyelashes')}${badge('browCut', 'Eyebrow slit')}</details></div>`;
 }
 // head-only crop of the avatar for the creator buttons
 const avatarFace = spec => avatarFull(spec, { size: 150 }).replace(/viewBox="0 0 124 170"/, 'viewBox="34 4 56 60"').replace(/width="[\d.]+" height="150"/, 'width="52" height="52"');
