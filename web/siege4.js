@@ -1,5 +1,5 @@
 'use strict';
-/* Sieges, Clash style (2.122.0). Loaded after siege3.js. You look down on their island and bring an army:
+/* Sieges, Clash style (2.122.0). Loaded after siege2.js. You look down on their island and bring an army:
    your own character as the hero (your stats, class and class skill) and troops. Tap the coast to drop them,
    a few at a time, wherever you like. Once ashore they fight on their own and go for the nearest thing:
    - 🗡️ Swordsmen: quick, hit anything.            - 🪓 Brutes: slow and tough, smash walls 3× harder.
@@ -292,7 +292,7 @@ document.addEventListener('click', e => {
 // ---------- playing ----------
 let SGA_P = null; // the army siege going on now
 async function sgaStart(mode) {
-  if (SGA_P || (typeof SGP !== 'undefined' && SGP?.on) || !HI.doc) return;
+  if (SGA_P || !HI.doc) return;
   if (!window.THREE || !IS3.R) { toast('🪖 Lead an army', 'Army sieges need the 3D view. Use ⚔️ Attack to auto-battle instead.'); return; }
   if (!heroReady() && !HERO.fail) { toast('🪖 Lead an army', 'Getting the troops ready…'); await heroLoad(); }
   const B = sgBrief(), real = mode === 'march';

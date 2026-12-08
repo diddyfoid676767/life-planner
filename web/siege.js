@@ -456,36 +456,26 @@ function sgTestHtml(d) {
   const btns = (list, key, cur) => list.map(([id, e, n, t]) => `<button class="btn small ${cur === id ? 'primary' : ''}" data-sg="b" data-k="${key}" data-v="${id}" ${t ? `title="${esc(t)}"` : ''}>${e} ${n}</button>`).join('');
   const sides = SG_SIDES.map((n, i) => `<button class="btn small ${B.side === i ? 'primary' : ''}" data-sg="b" data-k="side" data-v="${i}">${n}</button>`).join('');
   const nT = Object.values(st.b).filter(s => hxW(st).item(s.id)?.slot === 'tower').length, nTr = Object.values(st.b).filter(s => hxW(st).item(s.id)?.slot === 'trap').length;
-  return `<p class="muted small-text">Watch an attacker try to take your house island, exactly as it is now: walls, towers, traps, guard posts and the shape of the land. Nothing is damaged and nobody gets anything, it's practice. Traps stay hidden from the attacker.</p>
+  return `<p class="muted small-text">Lead an army against your own house island, exactly as it is now: walls, towers, traps, guard posts and the shape of the land. Nothing is damaged and nobody gets anything, it's practice. Traps stay hidden from the attacker.</p>
     <p class="small-text">🛡️ ${nT} tower${nT === 1 ? '' : 's'} · ${nTr} trap${nTr === 1 ? '' : 's'} · ${(d.b?._wl || []).length} wall hexes · ${sgStrongN(sgTfOf(d))} strong terrain hexes</p>
     <div class="ftlbl">Who attacks</div><div class="row wrap" style="gap:6px">${SG_WHO.map(([id, n, t]) => `<button class="btn small ${B.who === id ? 'primary' : ''}" data-sg="b" data-k="who" data-v="${id}" title="${esc(t)}">${n}</button>`).join('')}</div>
     <div class="ftlbl">Lands on the</div><div class="row wrap" style="gap:6px">${sides}</div>
     <div class="ftlbl">Goes for</div><div class="row wrap" style="gap:6px">${btns(SG_PRIO, 'prio', B.prio)}</div>
     <div class="ftlbl">Uses ${esc(sk[0])} ${cls ? `(${cls.n})` : ''}</div><div class="row wrap" style="gap:6px">${btns(SG_WHEN, 'when', B.when)}</div>
-    <div class="row wrap" style="gap:8px;margin-top:12px"><button class="btn primary" data-sg="go">⚔️ Watch the attack</button><button class="btn primary" data-sga="go" title="Clash style: look down on the island, drop your army on the coast and watch them fight">🪖 Lead an army</button><button class="btn" data-sg="play" title="Walk onto the island and fight it yourself">🎮 Play it yourself</button><span class="muted small-text">Watch plays at 2× speed. Playing uses your own character, whoever is picked above.</span></div>
+    <div class="row wrap" style="gap:8px;margin-top:12px"><button class="btn primary" data-sga="go" title="Look down on the island, drop your army on the coast and watch them fight">🪖 Lead an army</button><span class="muted small-text">Your own character leads the army, whoever is picked above.</span></div>
     ${SG_VIS ? '' : `<div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn" data-sg="fort" title="Open a practice island that already has walls, towers, traps and guards built">🏯 Test a fortified island</button><span class="muted small-text">Attack a made-up island with a full set of defences. Nothing is saved.</span></div>`}
     ${typeof sgaPickHtml === 'function' ? sgaPickHtml(sgAttacker()) : ''}`;
 }
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-sg="b"],[data-sg="go"],[data-sg="skip"],[data-sg="speed"],[data-sg="again"],[data-sg="close"],[data-sg="follow"]'); if (!el) return;
+  const el = e.target.closest('[data-sg="b"],[data-sg="skip"],[data-sg="speed"],[data-sg="again"],[data-sg="close"],[data-sg="follow"]'); if (!el) return;
   const a = el.dataset.sg, B = sgBrief();
   if (a === 'b') { B[el.dataset.k] = el.dataset.k === 'side' ? +el.dataset.v : el.dataset.v; sgSideMark(); render(); return; }
-  if (a === 'go') { sgTestGo(); return; }
   if (a === 'again') { ui.sgRun = null; sgReplayStop(); Object.assign(ui, { isPanel: 'sgtest' }); render(); return; }
   if (a === 'close') { ui.sgRun = null; sgReplayStop(); ui.isPanel = null; render(); return; }
   if (a === 'skip') { if (ui.sgRun) { ui.sgRun.rt = ui.sgRun.res.t + 1; } return; }
   if (a === 'speed') { const R = ui.sgRun; if (R) { R.speed = R.speed === 2 ? 4 : R.speed === 4 ? 1 : 2; el.textContent = `⏩ ${R.speed}×`; } return; }
   if (a === 'follow') { const R = ui.sgRun; if (R) { R.follow = !R.follow; el.classList.toggle('on', R.follow); } }
 });
-function sgTestGo() {
-  const B = sgBrief(), d = HI.doc; if (!d) return;
-  const k = B.who === 'weak' ? .5 : B.who === 'strong' ? 1.5 : 1, me = sgAttacker();
-  const A = B.who === 'me' ? me : { ...me, n: B.who === 'weak' ? 'A weaker raider' : 'A stronger raider', body: me.body * k, mind: me.mind * k, max: Math.round(me.max * (k > 1 ? 1.35 : .7)) };
-  const res = sgRun(d, { side: B.side, prio: B.prio, when: B.when }, A, 'test|' + hsState().id + '|' + Date.now());
-  ui.isPanel = null; ui.isSel = null; ui.hxP = null;
-  ui.sgRun = { res, A, B: { ...B }, rt: 0, speed: 2, follow: true, done: false };
-  render(); sgReplayStart();
-}
 // a ring on the coast where the attacker will land (while the briefing is open)
 function sgSideMark() {
   const want = (ui.isPanel === 'sgtest' || ui.isPanel === 'sgmarch') && window.THREE && IS3.scene && IS3.house === 'hexh' && HI.doc ? sgSpawn(hhSaved(), sgBrief().side) : null;
@@ -612,7 +602,7 @@ function sgHudUpdate(R, f) {
 function sgRunHtml() {
   const R = ui.sgRun; if (!R) return '';
   if (!R.done) return `<div class="ishud is-tc sghud" id="sghud"><div class="sg-top"><b class="sg-t">3:00</b><span class="sg-st"></span><span class="sg-pc">0%</span></div><div class="sg-who">⚔️ ${esc(R.A.n)} <span class="sg-hp"><i></i></span></div><div class="sg-log"></div></div>
-    ${R.army && R.live ? `<div class="ishud is-bc sgabar" id="sgabar">${typeof sgaHudHtml === 'function' ? sgaHudHtml() : ''}</div>` : R.live ? '<div class="ishud is-tr sgctl sglive"><button class="btn small" data-sg="retreat" title="End the run now and keep the stars you have">🏳️ Retreat</button></div>' : `<div class="ishud is-bc sgctl"><button class="btn small ${R.follow ? 'on' : ''}" data-sg="follow" title="The camera follows the attacker">🎥 Follow</button><button class="btn small" data-sg="speed">⏩ ${R.speed}×</button><button class="btn small primary" data-sg="skip">⏭ Skip</button></div>`}`;
+    ${R.army && R.live ? `<div class="ishud is-bc sgabar" id="sgabar">${typeof sgaHudHtml === 'function' ? sgaHudHtml() : ''}</div>` : `<div class="ishud is-bc sgctl"><button class="btn small ${R.follow ? 'on' : ''}" data-sg="follow" title="The camera follows the attacker">🎥 Follow</button><button class="btn small" data-sg="speed">⏩ ${R.speed}×</button><button class="btn small primary" data-sg="skip">⏭ Skip</button></div>`}`;
   const res = R.res, by = Object.entries(res.sum.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const how = res.live ? (R.why === 'retreat' ? 'retreated' : null) : null; // 2.119: a played run
   const verdict = res.stars >= 3 ? 'The island fell completely.' : res.stars === 2 ? 'The attacker would have won this siege.' : res.stars === 1 ? 'A close one: one star isn\'t a win (a siege needs an average of 1.5).' : 'The island held!';
@@ -630,7 +620,7 @@ function sgRunHtml() {
     ${by.length ? `<div class="ftlbl">What hurt them most</div><p class="small-text">${by.map(([n, v]) => `${esc(n)}: ${Math.round(v)}`).join(' · ')} (of ${res.max} health)</p>` : '<p class="small-text">Nothing on the island hurt them. Towers, traps and guard posts fight back.</p>'}
     <p class="small-text">🪤 Traps sprung: ${res.sum.trapsHit} · spotted and disarmed: ${res.sum.trapsSpot} · 🛡️ guards beaten: ${res.sum.guardsBeat}</p>
     <p class="muted small-text">Ideas: towers on raised ground reach further, moats and cliffs force attackers round to where your towers are, forest slows them and hides guards, and traps on the only way in are hard to avoid.</p>
-    ${R.saving ? '<p class="small-text">Saving the result…</p>' : (R.real || R.watch) && typeof sgRunBtns === 'function' ? sgRunBtns(R) : res.live ? '<div class="row" style="gap:8px"><button class="btn primary" data-sg="play">🎮 Play again</button><button class="btn" data-sg="rewatch">▶ Watch it back</button><button class="btn" data-sg="again">⚔️ Change side</button><button class="btn ghost" data-sg="close">Done</button></div>' : '<div class="row" style="gap:8px"><button class="btn primary" data-sg="again">⚔️ Try another</button><button class="btn" data-sg="go">↻ Same again</button><button class="btn ghost" data-sg="close">Done</button></div>'}`).replace('class="ispanel"', 'class="ispanel sgres"');
+    ${R.saving ? '<p class="small-text">Saving the result…</p>' : (R.real || R.watch) && typeof sgRunBtns === 'function' ? sgRunBtns(R) : '<div class="row" style="gap:8px"><button class="btn primary" data-sg="again">⚔️ Try another</button><button class="btn ghost" data-sg="close">Done</button></div>'}`).replace('class="ispanel"', 'class="ispanel sgres"');
 }
 
 // ---------- the house island HUD buttons and panels (hisland.js calls these) ----------

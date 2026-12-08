@@ -2,15 +2,13 @@
 /* 2.84 Tidy island (feedback round 2, stage R4).
    - The Workshop: a building on your island whose window holds Build, Roads, Walls, Terraform, Looks,
      Perks and How it works, plus the view controls (lock view, save angle, back to the middle).
-     B opens it from anywhere. The screen's corners keep only the counters, Menu, Walk, the gear and
+     B opens it from anywhere. The screen's corners keep only the counters, Menu, the gear and
      Undo while you're editing.
    - Far islands: no island switcher bar. Round whichever island you're on, the others float in the
      distance: your own island, your house's fortress and this week's boss island (with its boss), and
      your housemates' islands as a ring of small islands further out. Hover one for its name and a hint,
      click it to fly there. Low graphics draws them as plain shapes.
-   - Docks: on your own island's shore a wooden dock faces each of the other islands. In walk mode,
-     walk to its end and a bridge of light carries you over. Fly back (click your island in the
-     distance) and you land walking at the same dock. */
+   - Docks: on your own island's shore a wooden dock faces each of the other islands. They are scenery: click an island in the distance to fly there. */
 
 // ---------- the Workshop window ----------
 const WS_TILES = [
@@ -33,7 +31,7 @@ function wsTab() {
   return {
     k: `Level ${lv} · ${IS_BUILDERS - busy} of ${IS_BUILDERS} builders free`, v: 'Build and shape your island',
     hint: typeof hxWxChip === 'function' ? hxWxChip() : '',
-    html: `<div class="ws-grid">${tiles}</div>${viewRow}<p class="bw-empty">Tip: press <b>B</b> to open the Workshop from anywhere, and <b>V</b> to walk.</p>`,
+    html: `<div class="ws-grid">${tiles}</div>${viewRow}<p class="bw-empty">Tip: press <b>B</b> to open the Workshop from anywhere.</p>`,
     list: [],
   };
 }
@@ -209,7 +207,6 @@ function faBuild() {
   // docks on your own island's shore, facing the house fortress and the boss island
   FA.docks = [];
   if (here === 'personal' && IS3.house === 'hex') for (const f of list.filter(f => f.kind === 'house' || f.kind === 'boss' || f.kind === 'plaza')) { const d = faDock(f); if (d) { FA.docks.push(d); if (d.g) g.add(d.g); } }
-  if (typeof WK === 'object') WK.cells = null; // walk mode looks the docks up again
   IS3.scene.add(g);
 }
 // the water hex at the island's edge that faces an island, and a dock on it
@@ -247,7 +244,7 @@ function faMount() {
   if (sig !== FA.sig) { FA.sig = sig; if (show) faBuild(); else if (FA.g) { IS3.scene.remove(FA.g); FA.g = null; FA.docks = []; } }
   else if (FA.g && !IS3.scene.children.includes(FA.g)) IS3.scene.add(FA.g);
 }
-// is this hex a dock? (walk.js treats docks as ground, hexpolish.js gives them a hover tag)
+// is this hex a dock? (hexpolish.js gives them a hover tag)
 function faDockAt(k) { return (IS3.house === 'hex' && !ui.hxVisit && FA.docks.find(d => d.k === k)) || null; }
 
 // ---------- hover and click ----------
@@ -268,7 +265,7 @@ function faTag(f, e) {
   t.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 12}px)`;
 }
 function faPointer(type, e) {
-  if (!FA.g || !FA.g.parent || (typeof WK === 'object' && WK.on) || ui.hxP) return false;
+  if (!FA.g || !FA.g.parent || ui.hxP) return false;
   if (type === 'leave') { faTag(null); FA.hov = null; return false; }
   const f = e && (e.buttons === 0 || type !== 'move') ? faHit(e) : null;
   if (type === 'move') {
@@ -285,7 +282,7 @@ function faPointer(type, e) {
   }
   return false;
 }
-function faGo(f, dock) {
+function faGo(f) {
   if (typeof sfx === 'function') try { sfx('select'); } catch (x) { }
   if (f.kind === 'mate') {
     const row = (HX_ISLE.list || []).find(r => r.uid === f.uid), st = row && typeof hxVisitState === 'function' ? hxVisitState(row) : null;
@@ -293,44 +290,6 @@ function faGo(f, dock) {
     shellTravel('personal', () => { Object.assign(ui, { hxVisit: { uid: row.uid, n: row.n, st }, isPanel: null, hxSel: null, hxP: null }); HX3.sig = ''; render(); });
     return;
   }
-  const back = f.id === 'personal' && FA.fromDock; FA.fromDock = dock || null;
   if (f.id === 'personal' && ui.hxVisit && (ui.isTab || 'personal') === 'personal') { ui.hxVisit = null; HX3.sig = ''; render(); return; }
-  shellTravel(f.id, back ? () => setTimeout(() => faLand(back), 120) : null);
-  if (dock && f.id !== 'personal') setTimeout(() => toast('⚓ You crossed over', 'Walking works on your own island for now. Click your island in the distance to fly back, and you\'ll land on the dock.'), 900);
-}
-// back from a dock trip: you land walking at the end of the same dock, facing home
-function faLand(id) {
-  const d = FA.docks.find(x => x.to === id); if (!d || typeof wkToggle !== 'function' || (ui.isTab || 'personal') !== 'personal' || view !== 'islands') return;
-  wkToggle(true);
-  if (!WK.on) return;
-  const r = d.r - 1.1, x = Math.cos(d.a) * r, z = Math.sin(d.a) * r;
-  Object.assign(WK, { x, z, y: wkGround(x, z), vx: 0, vz: 0, face: Math.atan2(-x, -z) });
-  WK.cy = WK.face + Math.PI; WK.ct = null; WK.cool = performance.now() + 800;
-}
-
-// ---------- walking onto a dock ----------
-setInterval(() => {
-  if (typeof WK !== 'object' || !WK.on || !FA.docks.length || view !== 'islands' || FA.going || ui.hxVisit) return;
-  const k = hxFromXZ(WK.x, WK.z), d = FA.docks.find(x => x.k === k);
-  if (!d || Math.hypot(WK.x, WK.z) < d.r - .1) return;
-  const f = faList().find(x => x.id === d.to); if (!f) return;
-  FA.going = true;
-  faBridge(d, f, () => { FA.going = false; wkToggle(false); faGo(f, d.to); });
-}, 120);
-// a bridge of light forms from the dock to the island, then you're carried over
-function faBridge(d, f, then) {
-  const isle = FA.pick.find(o => o.userData.fa?.id === f.id);
-  if (!isle || faLow() || matchMedia('(prefers-reduced-motion: reduce)').matches) { then(); return; }
-  const A = new THREE.Vector3(d.x, .4, d.z), B = isle.position.clone().add(new THREE.Vector3(0, .5, 0)), L = A.distanceTo(B);
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 1, 8), new THREE.MeshBasicMaterial({ color: f.ac, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false }));
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); IS3.scene.add(m);
-  if (typeof sfx === 'function') try { sfx('whoosh'); } catch (x) { }
-  const t0 = performance.now();
-  const step = now => {
-    const p = Math.min(1, (now - t0) / 700), len = L * (1 - Math.pow(1 - p, 3));
-    m.scale.set(1 + Math.sin(p * 9) * .2, Math.max(.01, len), 1 + Math.sin(p * 9) * .2); m.position.copy(A).add(B.clone().sub(A).normalize().multiplyScalar(len / 2));
-    is3draw();
-    if (p < 1) requestAnimationFrame(step); else { setTimeout(() => { IS3.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }, 900); then(); }
-  };
-  requestAnimationFrame(step);
+  shellTravel(f.id);
 }
