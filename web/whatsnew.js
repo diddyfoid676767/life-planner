@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.123.0', notes: [
+    { t: 'New 🏯 Test a fortified island button in Test defences: a practice island with walls, gates, towers, hidden traps and guard posts already built. Pick level 3 to 7 and attack it any way you like', k: 'new' },
+    { t: 'Army troops now look different: each type has its own hair, size and colours', k: 'new' },
+    { t: 'Each troop attacks its own way: swordsmen slash and stab, archers loose arrows, brutes slam the ground, healers cast glowing orbs', k: 'new' },
+  ] },
   { v: '2.122.0', notes: [
     { t: 'Sieges can now be played Clash style: press 🪖 Lead an army in Test defences or when you march in a war', k: 'new' },
     { t: 'Pick your army (swordsmen, archers, brutes, healers), then tap or drag along the glowing coast to drop them. They fight on their own', k: 'new' },

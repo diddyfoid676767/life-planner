@@ -443,6 +443,31 @@ async function sgaEnd(why) {
 
 // ---------- drawing the army, health bars ----------
 // troops (frame [8]) and health bars over everyone who's hurt and anything being hit (frame [9]); called by sgReplayStep
+const SGA_HAIR = { sword: 'h_short', archer: 'h_long', brute: 'h_bald', healer: 'h_topknot' };
+// each troop's own attack effects: archers loose arrows, brutes slam the ground, healers glow, swordsmen flash a slash
+function sgaTroopFx(O, t, act, hp, x, y, z, yaw, dt, R) {
+  const g = SGR.g; if (!g || hp <= 0 || !window.THREE) return;
+  O.fx = O.fx || [];
+  const spawn = (geo, col, o) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .9, depthWrite: false })); m.position.set(o.x, o.y, o.z); if (o.rx != null) m.rotation.set(o.rx, o.ry || 0, 0); g.add(m); O.fx.push({ m, ...o, age: 0 }); };
+  const T = O.t || t;
+  if (act === 'hit' || act === 'heal') {
+    O.cd = (O.cd || 0) - dt * R.speed;
+    if (O.cd <= 0) {
+      const sx = Math.sin(yaw), sz = Math.cos(yaw);
+      if (t === 'archer') { O.cd = .9; spawn(new THREE.CylinderGeometry(.015, .015, .5, 5), '#f1e4c0', { x: x + sx * .3, y: y + .6, z: z + sz * .3, rx: Math.PI / 2, ry: yaw, vx: sx * 9, vz: sz * 9, vy: .4, life: .35, kind: 'arrow' }); }
+      else if (t === 'brute') { O.cd = 1.3; spawn(new THREE.RingGeometry(.2, .35, 20), '#ffd8a8', { x: x + sx * .5, y: y + .05, z: z + sz * .5, rx: -Math.PI / 2, grow: 3.5, life: .5, kind: 'ring' }); }
+      else if (t === 'healer') { O.cd = .8; spawn(new THREE.SphereGeometry(.18, 10, 8), '#b197fc', { x, y: y + .5, z, vx: sx * 3, vz: sz * 3, vy: 1.4, life: .7, kind: 'orb' }); spawn(new THREE.RingGeometry(.25, .4, 20), '#d0bfff', { x, y: y + .05, z, rx: -Math.PI / 2, grow: 2.5, life: .6, kind: 'ring' }); }
+      else { O.cd = .9; spawn(new THREE.RingGeometry(.35, .5, 12, 1, 0, Math.PI * .8), '#e7f5ff', { x: x + sx * .35, y: y + .6, z: z + sz * .35, rx: 0, ry: yaw, life: .22, kind: 'slash' }); }
+    }
+  }
+  for (let i = O.fx.length - 1; i >= 0; i--) {
+    const f = O.fx[i]; f.age += dt * R.speed; const k = f.age / f.life;
+    if (k >= 1) { g.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); O.fx.splice(i, 1); continue; }
+    if (f.vx) { f.m.position.x += f.vx * dt * R.speed; f.m.position.z += f.vz * dt * R.speed; if (f.kind === 'orb') f.m.position.y += f.vy * dt * R.speed * (1 - k); }
+    if (f.grow) f.m.scale.setScalar(1 + f.grow * k);
+    f.m.material.opacity = .9 * (1 - k);
+  }
+}
 function sgaDraw(R, f, f2, p, dt) {
   if (!SGR.g) return;
   const st = SGA_P?.M.st || hhSaved(), res = R.res, us = f[8] || [], seen = new Set(), cam = IS3.cam;
@@ -453,7 +478,7 @@ function sgaDraw(R, f, f2, p, dt) {
     let O = SGR.us[id];
     if (!O) {
       let h = null; const C = SGA.types[t];
-      try { if (heroReady()) h = heroMake({ outfit: C.o, cls: t === 'healer' ? '#9775fa' : t === 'archer' ? '#51cf66' : t === 'brute' ? '#e8590c' : '#4dabf7', scale: t === 'brute' ? .58 : .46, spec: { ...avatarSpec(), hair: 'h_short' } }); } catch (e) { }
+      try { if (heroReady()) h = heroMake({ outfit: C.o, cls: t === 'healer' ? '#9775fa' : t === 'archer' ? '#51cf66' : t === 'brute' ? '#e8590c' : '#4dabf7', scale: t === 'brute' ? .6 : t === 'healer' ? .44 : t === 'archer' ? .43 : .46, spec: { ...avatarSpec(), hair: SGA_HAIR[t] || 'h_short' } }); } catch (e) { }
       if (!h) { const w = new THREE.Group(); is3mesh(new THREE.CylinderGeometry(.2, .2, .8, 8), '#ff922b', 0, .4, 0, w); h = { root: w, play() { }, update() { } }; }
       SGR.g.add(h.root); O = SGR.us[id] = { H: h, t, max: res.U?.find(x => x.id === id)?.max || SGA.types[t].hp * R.A.max };
       if (typeof sfx === 'function') sfx('step', { gap: 80 });
@@ -461,7 +486,10 @@ function sgaDraw(R, f, f2, p, dt) {
     const X = x + (n[2] - x) * p, Y = y + (n[3] - y) * p, Z = z + (n[4] - z) * p;
     O.H.root.position.set(X, Y, Z); O.H.root.visible = true;
     let dy = yaw - O.H.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); O.H.root.rotation.y += dy * Math.min(1, dt * 10);
-    O.H.play(act === 'dead' || hp <= 0 ? 'Death_A' : act === 'hit' ? (t === 'archer' ? 'Throw' : t === 'brute' ? '2H_Melee_Attack_Chop' : '1H_Melee_Attack_Chop') : act === 'heal' ? 'Spellcast_Shoot' : act === 'walk' ? 'Running_A' : act === 'root' ? 'Hit_A' : 'Idle', { loop: hp > 0 });
+    O.sw = (O.sw || 0) + (act === 'hit' ? dt * R.speed : 0); // how long it's been fighting (each type swings in its own way)
+    const swing = t === 'sword' ? ['1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Stab'][Math.floor(O.sw / 0.9 + id) % 3] : t === 'brute' ? '2H_Melee_Attack_Chop' : t === 'archer' ? 'Throw' : '1H_Melee_Attack_Chop';
+    O.H.play(act === 'dead' || hp <= 0 ? 'Death_A' : act === 'hit' ? swing : act === 'heal' ? 'Spellcast_Raise' : act === 'walk' ? (t === 'brute' ? 'Walking_C' : 'Running_A') : act === 'root' ? 'Hit_A' : 'Idle', { loop: hp > 0 });
+    sgaTroopFx(O, t, act, hp, X, Y, Z, yaw, dt, R);
     O.H.speed?.(R.speed * (act === 'walk' ? .9 : .7)); O.H.update(dt);
     if (hp <= 0) { O.deadT = (O.deadT || 0) + dt; if (O.deadT > 2.5) O.H.root.visible = false; }
     sgaBar('u' + id, X, Y + (t === 'brute' ? 1.5 : 1.25), Z, hp / O.max, hp > 0 && hp < O.max, '#69db7c', .7); seen.add('bu' + id);

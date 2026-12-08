@@ -408,7 +408,7 @@ function sgLogHtml(L) {
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-sg="call"],[data-sg="vote"],[data-sg="join"],[data-sg="guard"],[data-sg="march"],[data-sg="attack"],[data-sg="watch"],[data-sg="home"]'); if (!el) return;
   const a = el.dataset.sg;
-  if (a === 'home') { sgVisitEnd(); return; }
+  if (a === 'home') { sgVisitEnd(SG_VIS?.why === 'fort' ? 'sgtest' : 'sgwar'); return; }
   if (a === 'watch') { sgWatch(el.dataset.w, el.dataset.u, +el.dataset.i); return; }
   if (a === 'attack') { sgAttack(); return; }
   if (SG_VIS) return;
@@ -500,6 +500,7 @@ function sgVisitView() {
   const hud = `<div class="ishud is-tl"><div class="islvl house" style="--hc:${h?.col || '#888'}"><b>⚔️</b><div><span>${esc(sgHn(V.h))} island · ${V.why === 'watch' ? 'replay' : 'siege'}</span></div></div></div>`;
   if (ui.sgRun) return isFrame('house', hud, sgRunHtml());
   if (V.why === 'march') return isFrame('house', hud, isPanel(`⚔️ March on ${esc(sgHn(V.h))}`, sgMarchHtml()));
+  if (V.why === 'fort') return isFrame('house', `<div class="ishud is-tl"><div class="islvl house" style="--hc:#c92a2a"><b>🏯</b><div><span>Fortified test island · level ${ui.sgFortLv || 5}</span></div></div></div>`, isPanel('🏯 Fortified test island', sgFortHtml()));
   return isFrame('house', hud + `<div class="ishud is-bc sgctl"><button class="btn primary" data-sg="home">🏠 Back to ${own ? 'the War room' : 'our island'}</button></div>`);
 }
 const sgRunBtns = R => R.real ? `<p class="small-text">🎁 Your reward: ${hxCost(R.real.l, R.real.l)}${R.real.gear ? ` and ${esc(R.real.gear)}` : ''}. Your stars count towards the house's best ${SGW.best}.</p><div class="row" style="gap:8px"><button class="btn primary" data-sg="home">🏠 Back to the War room</button></div>`
@@ -517,3 +518,36 @@ if (typeof GUIDES === 'object') GUIDES.sieges = {
 };
 // check for wars now and then, even when the house island isn't open
 setInterval(() => { try { if (typeof acct === 'object' && acct.signedIn && hsState().id && !SG_VIS && HI.doc) sgSync(); } catch { } }, 10 * 60000);
+
+// ---------- 2.123: a practice island with a full set of defences, to test sieges against ----------
+// Nothing is saved and nobody is hurt: it's a made-up house island, opened like an enemy's.
+function sgFortDoc(lv = 5) {
+  const t = today(), d = { b: {} }, sl = typeof hhSlots === 'function' ? hhSlots(lv) : { wall: 24, tower: 4, trap: 3, guard: 1 };
+  const add = (id, n) => { for (let i = 1; i <= n; i++) d.b[`${id}.${i}`] = { s: addDays(t, -60), r: addDays(t, -30), lv: Math.min(3, Math.max(1, lv - 2)), reps: [addDays(t, -1)] }; };
+  add('library', 1); add('warforge', 1); add('bastion', 1); add('signal', 1);
+  const tw = sl.tower; add('archer', Math.ceil(tw / 2)); add('magetw', Math.floor(tw / 2));
+  add('spike', Math.ceil(sl.trap / 3)); add('snare', Math.ceil((sl.trap - 1) / 3)); add('rune', Math.floor(sl.trap / 3));
+  add('guard', sl.guard);
+  hhMigrate(d);
+  const rings = lv >= 7 ? [4, 5] : lv >= 6 ? [5] : [4], wl = [];
+  for (const R of rings) for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) if (hxDist(q, r) === R) wl.push(hxK(q, r));
+  const gates = new Set(rings.flatMap(R => [hxK(R, 0), hxK(-R, 0)]));
+  d.b._wl = wl.map(k => gates.has(k) ? 'g' + k : k);
+  d.b._rd = [...new Set([...(d.b._rd || []), ...hxNb('0,0')])];
+  return d;
+}
+function sgFortGo(lv) {
+  if (SG_VIS && SG_VIS.why !== 'fort') return;
+  ui.sgFortLv = lv;
+  const doc = sgFortDoc(lv);
+  if (SG_VIS?.why === 'fort') { if (ui.sgRun) { sgReplayStop(); ui.sgRun = null; } HI.doc = doc; HI.ut = 'vis:fort:' + Date.now(); HH_C = {}; HH_W = null; HX3.sig = ''; ui.isPanel = 'sgtest'; render(); setTimeout(sgSideMark, 60); return; }
+  sgVisit('fort', doc, 'fort'); ui.isPanel = 'sgtest'; render(); setTimeout(sgSideMark, 60);
+}
+function sgFortHtml() {
+  const lv = ui.sgFortLv || 5;
+  return `<p class="small-text">A practice island with the defences of a <b>level ${lv} house</b> already built: walls and gates, towers, hidden traps and guard posts. Nothing here is real. Pick how strong it is, then attack it any way you like.</p>
+    <div class="ftlbl">Fortress strength</div><div class="row wrap" style="gap:6px">${[3, 4, 5, 6, 7].map(n => `<button class="btn small ${n === lv ? 'primary' : ''}" data-sg="fort" data-lv="${n}">Level ${n}</button>`).join('')}</div>
+    ${sgTestHtml(HI.doc)}
+    <div class="row" style="margin-top:10px"><button class="btn ghost" data-sg="home">🏠 Back to our island</button></div>`;
+}
+document.addEventListener('click', e => { const el = e.target.closest('[data-sg="fort"]'); if (!el) return; if (el.dataset.lv) sgFortGo(+el.dataset.lv); else sgFortGo(ui.sgFortLv || 5); });
