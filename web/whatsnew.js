@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.117.0', notes: [
+    { t: 'Import your grades from myWestbourne: open your profile, press Load more until it stops, copy the page (Ctrl+A, Ctrl+C), then press 📥 Import in the Grades tile and paste', k: 'new' },
+    { t: 'Solis finds every result with its subject and real date, and skips ones you already have when you import again', k: 'new' },
+    { t: 'Letter grades now count in your averages as the middle of their band (B is 72%), marked with ~. A real percentage always wins', k: 'new' },
+  ] },
   { v: '2.116.0', notes: [
     { t: 'Look like me is rebuilt for your knight: every pick now changes your 3D character, and it zooms in on your face while you edit', k: 'new' },
     { t: 'Glasses, earrings and stubble now show on your knight in 3D, on either body', k: 'new' },

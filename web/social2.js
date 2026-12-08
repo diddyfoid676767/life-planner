@@ -123,7 +123,7 @@ function scorePct(s) {
   s = String(s || '');
   let m = /(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/.exec(s); if (m && +m[2] > 0) return Math.min(100, +m[1] / +m[2] * 100);
   m = /(\d+(?:\.\d+)?)\s*%/.exec(s); if (m) return Math.min(100, +m[1]);
-  return null;
+  return typeof letterPct === 'function' ? letterPct(s) : null; // 2.117: a letter only counts as the middle of its band
 }
 function myGrades() {
   const y = today().slice(0, 4), by = {};
