@@ -194,12 +194,12 @@ function i2PenTroops(g, n, from = 0, anim) {
   for (let i = from; i < n; i++) {
     const t = order[i % order.length], C = typeof SGA === 'object' ? SGA.types[t] : null, w = new THREE.Group(); g.add(w);
     let H = null;
-    try { if (C && typeof heroReady === 'function' && heroReady() && typeof sgaMake === 'function') H = sgaMake(t, L[t] || 1, .3 / .46); } catch (e) { H = null; }
+    // 2.136: the troops' own models (tmodels.js); the hero-rig stand-ins only if those can't load
+    const tmOk = typeof tmReady === 'function' && tmReady();
+    try { if (C && (tmOk || (typeof heroReady === 'function' && heroReady())) && typeof sgaMake === 'function') H = sgaMake(t, L[t] || 1, .3 / .46); } catch (e) { H = null; }
     if (H) w.add(H.root);
-    else {
-      I2M.figure(w, C?.col || '#4dabf7', 0, 0, t === 'brute' ? 1.5 : 1.15);
-      if (!I2_HERO_WAIT && typeof heroLoad === 'function' && window.THREE?.GLTFLoader) { I2_HERO_WAIT = true; Promise.resolve(heroLoad()).then(x => { if (x && typeof HX3 === 'object') { HX3.sig = ''; if (view === 'islands') render(); } }).catch(() => { }); }
-    }
+    else I2M.figure(w, C?.col || '#4dabf7', 0, 0, t === 'brute' ? 1.5 : 1.15);
+    if ((!H || !H.tm) && !I2_HERO_WAIT && window.THREE?.GLTFLoader && typeof tmLoad === 'function' && !TM.fail) { I2_HERO_WAIT = true; Promise.all([tmLoad(), typeof heroLoad === 'function' ? heroLoad() : null]).then(([x]) => { if (typeof HX3 === 'object') { HX3.sig = ''; if (view === 'islands') render(); } }).catch(() => { }); }
     const ph = i * 1.7, r = .28 + (i % 3) * .12, sp = .35 + (i % 2) * .15; let last = 0;
     w.position.set(Math.cos(ph) * r, .08, Math.sin(ph) * r);
     A.push({ fn: tm => {

@@ -329,7 +329,7 @@ let SGA_P = null; // the army siege going on now
 async function sgaStart(mode) {
   if (SGA_P || !HI.doc) return;
   if (!window.THREE || !IS3.R) { toast('🪖 Lead an army', 'Army sieges need the 3D view. Use ⚔️ Attack to auto-battle instead.'); return; }
-  if (!heroReady() && !HERO.fail) { toast('🪖 Lead an army', 'Getting the troops ready…'); await heroLoad(); }
+  if ((!heroReady() && !HERO.fail) || (typeof tmReady === 'function' && !tmReady() && !TM.fail)) { toast('🪖 Lead an army', 'Getting the troops ready…'); await Promise.all([heroLoad(), typeof tmLoad === 'function' ? tmLoad() : null]); }
   const B = sgBrief(), real = mode === 'march';
   let W = null, seed = 'test|' + hsState().id + '|' + Date.now(), d = HI.doc, i = 0, A = sgAttacker();
   if (real) {
@@ -481,9 +481,12 @@ async function sgaEnd(why) {
 // ---------- drawing the army, health bars ----------
 // troops (frame [8]) and health bars over everyone who's hurt and anything being hit (frame [9]); called by sgReplayStep
 const SGA_HAIR = Object.fromEntries(Object.entries(SGA.types).map(([t, C]) => [t, C.hair]));
-// a troop as a stand-in on the hero rig (2.134: its own colour and size, a little bigger each level; real models come in T2)
+// a troop: its own model from troops.glb (2.136, tmodels.js), a new look at each level.
+// Until that has loaded, the T1 stand-in on the hero rig (its own colour and size, a little bigger each level).
 function sgaMake(t, lv = 1, k = 1) {
-  const C = SGA.types[t]; if (!C || !heroReady()) return null;
+  const C = SGA.types[t]; if (!C) return null;
+  if (typeof tmReady === 'function' && tmReady()) { try { const m = tmMake(t, lv, k); if (m) return m; } catch (e) { console.error('troop model', e); } }
+  if (!heroReady()) return null;
   const h = heroMake({ outfit: C.o, cls: C.col, scale: C.sc * k * (1 + .04 * (lv - 1)), spec: { ...avatarSpec(), hair: C.hair || 'h_short' } });
   if (h && t === 'boom') { const b = is3mesh(new THREE.SphereGeometry(.26, 10, 8), '#343a40', 0, 1.15, -.38, h.root); is3mesh(new THREE.CylinderGeometry(.035, .035, .2, 5), '#ffd43b', 0, 1.45, -.38, h.root, true); b.castShadow = true; } // a bomb on its back
   if (h && t === 'scamp') { const c = is3mesh(new THREE.SphereGeometry(.42, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#e03131', 0, 1.72, 0, h.root); c.scale.y = .75; } // a mushroom cap
@@ -522,18 +525,19 @@ function sgaDraw(R, f, f2, p, dt) {
   for (const u of us) {
     const [id, t, x, y, z, hp, act, yaw] = u, n = nx[id] || u; seen.add('u' + id);
     let O = SGR.us[id];
+    if (O && O.stand && typeof tmReady === 'function' && tmReady()) { O.H.dispose?.(); O.H.root.parent?.remove(O.H.root); O.fx?.forEach(f => SGR.g.remove(f.m)); delete SGR.us[id]; O = null; } // 2.136: the real models have loaded
     if (!O) {
       let h = null; const C = SGA.types[t];
       try { h = sgaMake(t, (R.ch || ui.sgRun?.ch)?.tl?.[t] || 1); } catch (e) { }
       if (!h) { const w = new THREE.Group(); is3mesh(new THREE.CylinderGeometry(.2, .2, .8, 8), '#ff922b', 0, .4, 0, w); h = { root: w, play() { }, update() { } }; }
-      SGR.g.add(h.root); O = SGR.us[id] = { H: h, t, max: res.U?.find(x => x.id === id)?.max || SGA.types[t].hp * R.A.max };
+      SGR.g.add(h.root); O = SGR.us[id] = { H: h, t, stand: !h.tm, max: res.U?.find(x => x.id === id)?.max || SGA.types[t].hp * R.A.max };
       if (typeof sfx === 'function') sfx('step', { gap: 80 });
     }
     const X = x + (n[2] - x) * p, Y = y + (n[3] - y) * p, Z = z + (n[4] - z) * p;
     O.H.root.position.set(X, Y, Z); O.H.root.visible = true;
     let dy = yaw - O.H.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); O.H.root.rotation.y += dy * Math.min(1, dt * 10);
     O.sw = (O.sw || 0) + (act === 'hit' ? dt * R.speed : 0); // how long it's been fighting (each type swings in its own way)
-    const swing = t === 'sword' ? ['1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Stab'][Math.floor(O.sw / 0.9 + id) % 3] : t === 'brute' ? '2H_Melee_Attack_Chop' : t === 'archer' ? 'Throw' : '1H_Melee_Attack_Chop';
+    const swing = O.H.swing ? O.H.swing(O.sw, id) : t === 'sword' ? ['1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Stab'][Math.floor(O.sw / 0.9 + id) % 3] : t === 'brute' ? '2H_Melee_Attack_Chop' : t === 'archer' ? 'Throw' : '1H_Melee_Attack_Chop';
     O.H.play(act === 'dead' || hp <= 0 ? 'Death_A' : act === 'hit' ? swing : act === 'heal' ? 'Spellcast_Raise' : act === 'walk' ? (t === 'brute' ? 'Walking_C' : 'Running_A') : act === 'root' ? 'Hit_A' : 'Idle', { loop: hp > 0 });
     sgaTroopFx(O, t, act, hp, X, Y, Z, yaw, dt, R);
     O.H.speed?.(R.speed * (act === 'walk' ? .9 : .7)); O.H.update(dt);

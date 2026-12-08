@@ -1,0 +1,163 @@
+'use strict';
+/* The troops' own models (2.136, troop stage T2). Loaded after hero.js, before siege4.js.
+   web/hero/troops.glb (tools/troops-pack.mjs) holds:
+   - the KayKit Adventurers (CC0): Knight = Swordsman, Rogue (hooded) = Archer, Barbarian = Brute, Mage = Healer,
+     on one shared rig ("K"), each body one skinned mesh, with their weapons, hats and capes on the bones;
+   - two Quaternius Ultimate Monsters (CC0): Mushnub = Scamp, Spiky Blob = Boomcap.
+   Each type looks different at each troop level (bigger weapons, a shield, a helmet or hat, a cape, then gold at
+   level 5). A troop is a clone of a ready-made template for its type and level, so every troop of a type shares
+   the same meshes and materials (only the bones are its own). tmMake() returns the same shape as heroMake()
+   ({ root, play, update, speed, dispose }), so the siege view, replays and the Critter Pen use it as before.
+   Until the file has loaded (or if it fails) sgaMake keeps the T1 stand-ins on the hero rig. */
+
+// shown in Settings, under the music credits (all CC0, so credit isn't required, but it's kind)
+const TM_CREDITS = [
+  'Your character, villagers and hair: Quaternius (quaternius.com), Universal Animation Library, Ultimate Modular Men and Women, Modular Character Outfits, CC0.',
+  'Swordsmen, archers, brutes and healers: KayKit Adventurers by Kay Lousberg (kaylousberg.com), CC0.',
+  'Scamps and Boomcaps: Quaternius Ultimate Monsters (quaternius.com), CC0.',
+  'Island buildings and tiles: KayKit Medieval Hexagon by Kay Lousberg, CC0.',
+];
+const TM = { gltf: null, loading: null, fail: false, tpl: {}, mats: {}, ht: {} };
+// per type: the rig, how tall it stands (in the siege's units, before the level growth), and what it carries
+// at each level (props by name, from troops.glb). col tints the monsters (their own colours are flat).
+const TM_LOOK = {
+  sword: { rig: 'K', ht: 1.05, lv: [['1H_Sword'], ['1H_Sword', 'Round_Shield'], ['1H_Sword', 'Round_Shield', 'Knight_Helmet'], ['1H_Sword', 'Badge_Shield', 'Knight_Helmet', 'Knight_Cape'], ['1H_Sword', 'Spike_Shield', 'Knight_Helmet', 'Knight_Cape']] },
+  archer: { rig: 'K', ht: 1.0, lv: [['1H_Crossbow'], ['1H_Crossbow', 'Knife_Offhand'], ['1H_Crossbow', 'Knife_Offhand', 'Rogue_Cape'], ['2H_Crossbow', 'Rogue_Cape'], ['2H_Crossbow', 'Rogue_Cape']] },
+  brute: { rig: 'K', ht: 1.4, lv: [['1H_Axe'], ['1H_Axe', '1H_Axe_Offhand'], ['2H_Axe', 'Barbarian_Hat'], ['2H_Axe', 'Barbarian_Hat', 'Barbarian_Cape'], ['2H_Axe', 'Barbarian_Hat', 'Barbarian_Cape']] },
+  healer: { rig: 'K', ht: 1.0, lv: [['1H_Wand'], ['1H_Wand', 'Mage_Hat'], ['2H_Staff', 'Mage_Hat'], ['2H_Staff', 'Mage_Hat', 'Mage_Cape'], ['2H_Staff', 'Mage_Hat', 'Mage_Cape', 'Spellbook']] },
+  scamp: { rig: 'M_scamp', ht: .78, col: { Main: '#f1dcc0', Secondary: '#e03131' }, lv: [[], ['sack'], ['sack', 'coin'], ['sack2', 'coin', 'scarf'], ['sack2', 'coin', 'scarf', 'crown']] },
+  boom: { rig: 'M_boom', ht: .8, col: { Main: '#3d4148' }, lv: [['fuse'], ['fuse', 'band'], ['fuse', 'band', 'stripe'], ['fuse2', 'band', 'stripe'], ['fuse2', 'band', 'stripe', 'crown']] },
+};
+// what each type plays: the siege view asks with the old (KayKit) names; the monsters have their own clips
+const TM_MON = { Idle: 'Idle', Walking_A: 'Walk', Walking_C: 'Walk', Running_A: 'Walk', Running_B: 'Walk', Death_A: 'Death', Hit_A: 'HitRecieve', Hit_B: 'HitRecieve', Cheer: 'Dance', Spellcast_Raise: 'Yes', Jump_Idle: 'Jump' };
+// each type's attack, by level: the swordsman swaps between three cuts, the rest have their own
+function tmSwing(t, lv, sw, id) {
+  if (t === 'sword') return ['1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Stab'][Math.floor(sw / .9 + id) % 3];
+  if (t === 'archer') return lv >= 4 ? '2H_Ranged_Shoot' : '1H_Ranged_Shoot';
+  if (t === 'brute') return lv >= 3 ? '2H_Melee_Attack_Chop' : ['1H_Melee_Attack_Chop', '1H_Melee_Attack_Slice_Horizontal'][Math.floor(sw / 1.1 + id) % 2];
+  if (t === 'healer') return 'Spellcast_Shoot';
+  if (t === 'scamp' || t === 'boom') return 'Bite_Front';
+  return 'Idle';
+}
+
+function tmLoad() {
+  if (TM.gltf || TM.fail) return Promise.resolve(TM.gltf);
+  if (TM.loading) return TM.loading;
+  if (!window.THREE?.GLTFLoader) return Promise.resolve(null);
+  TM.loading = new Promise((ok, no) => new THREE.GLTFLoader().load('hero/troops.glb', ok, undefined, no)).then(g => {
+    // the KayKit clips walk on the spot already; the monsters' too. Keep the hips from drifting anyway
+    for (const a of g.animations) for (const tr of a.tracks) if (/^(root|hips|mu_Body|sp_Body)\.position$/.test(tr.name) && /Walk|Running|Idle/.test(a.name)) { const v = tr.values, x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } }
+    TM.gltf = g; return g;
+  }).catch(e => { console.error('troops', e); TM.fail = true; return null; });
+  return TM.loading;
+}
+function tmReady() { if (!TM.gltf && !TM.fail) tmLoad(); return !!TM.gltf; }
+
+// ---------- materials: the same toon light and warm rim as your hero ----------
+function tmToon(src, o = {}) {
+  const m = new THREE.MeshToonMaterial({ map: o.map === undefined ? src.map || null : o.map, color: o.col ? new THREE.Color(o.col) : src.color ? src.color.clone() : new THREE.Color('#fff'), gradientMap: typeof heroGrad === 'function' ? heroGrad() : null });
+  if (o.glow) { m.emissive = new THREE.Color(o.glow); m.emissiveIntensity = o.gi || .35; }
+  if (typeof HERO_RIM === 'string') { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <output_fragment>', HERO_RIM + '#include <output_fragment>'); }; m.customProgramCacheKey = () => 'tmtoon'; }
+  return m;
+}
+const tmMat = (key, mk) => TM.mats[key] || (TM.mats[key] = mk());
+
+// little extra parts for the monsters' levels (the KayKit ones use the pack's own props). h = how tall it stands
+function tmBits(g, t, parts, L5, h) {
+  const add = (geo, col, x, y, z, glow) => { const m = new THREE.Mesh(geo, tmMat(`bit:${col}:${glow ? 1 : 0}`, () => tmToon({}, { col, map: null, glow: glow ? col : null, gi: .9 }))); m.position.set(x, y * h, z); m.castShadow = !glow; g.add(m); return m; };
+  const gold = '#ffc94d';
+  for (const p of parts) {
+    if (t === 'scamp') {
+      if (p === 'sack' || p === 'sack2') { const s = p === 'sack2' ? 1.3 : 1; const b = add(new THREE.SphereGeometry(.13 * s, 10, 8), '#b08550', 0, .32, -.26); b.scale.y = .9; add(new THREE.CylinderGeometry(.03 * s, .045 * s, .06, 8), '#8a6438', 0, .32 + .17 * s, -.26); }
+      if (p === 'coin') { const c = add(new THREE.CylinderGeometry(.06, .06, .02, 14), gold, 0, .22, .2); c.rotation.x = Math.PI / 2; }
+      if (p === 'scarf') { const r = add(new THREE.TorusGeometry(.2, .035, 6, 18), '#1c7ed6', 0, .52, 0); r.rotation.x = Math.PI / 2; }
+      if (p === 'crown') tmCrown(add, 0, 1.02, 0, .12);
+    } else if (t === 'boom') {
+      if (p === 'fuse' || p === 'fuse2') {
+        const n = p === 'fuse2' ? 2 : 1;
+        for (let i = 0; i < n; i++) { const x = n > 1 ? (i ? .09 : -.09) : 0, f = add(new THREE.CylinderGeometry(.025, .025, .18, 6), '#c9a66b', x, .98, 0); f.rotation.z = n > 1 ? (i ? -.35 : .35) : .15; const s = add(new THREE.SphereGeometry(.05, 8, 6), '#ffd43b', x * 1.6 - (n > 1 ? 0 : .015), 1.1, 0, true); s.userData.spark = 1; }
+      }
+      if (p === 'band') { const r = add(new THREE.TorusGeometry(.33, .035, 6, 22), '#c08a2f', 0, .3, 0); r.rotation.x = Math.PI / 2; }
+      if (p === 'stripe') { const r = add(new THREE.TorusGeometry(.31, .028, 6, 22), '#fa5252', 0, .45, 0); r.rotation.x = Math.PI / 2; }
+      if (p === 'crown') tmCrown(add, 0, 1.04, 0, .11);
+    }
+  }
+  if (L5) { const r = add(new THREE.TorusGeometry(.5, .04, 4, 20), gold, 0, .05 / h, 0, true); r.rotation.x = Math.PI / 2; }
+}
+function tmCrown(add, x, y, z, s) { // y is a share of the height, s a size
+  const c = add(new THREE.CylinderGeometry(s, s * .9, s * .5, 10, 1, true), '#ffc94d', x, y, z); c.material.side = THREE.DoubleSide;
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, k = add(new THREE.ConeGeometry(s * .22, s * .5, 4), '#ffc94d', x + Math.cos(a) * s * .9, y, z + Math.sin(a) * s * .9); k.position.y += s * .45; }
+}
+
+// how tall a rig stands in its rest pose: its skinned vertices, posed by the bones (the quantized meshes keep
+// their real size in the bind matrices, so the plain bounding box doesn't tell)
+function tmBox(rig, bodyOnly) {
+  let lo = 1e9, hi = -1e9; const v = new THREE.Vector3();
+  rig.traverse(m => {
+    if (!m.isSkinnedMesh || (bodyOnly && !/^body_/.test(m.name))) return;
+    m.skeleton.update(); const n = m.geometry.attributes.position.count, step = Math.max(1, Math.floor(n / 400));
+    for (let i = 0; i < n; i += step) { v.fromBufferAttribute(m.geometry.attributes.position, i); m.boneTransform(i, v); v.applyMatrix4(m.matrixWorld); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
+  });
+  return hi > lo ? [lo, hi] : [0, 1];
+}
+
+// ---------- templates: one per type and level, built once ----------
+function tmTemplate(t, lv) {
+  const key = t + lv; if (TM.tpl[key]) return TM.tpl[key];
+  const G = TM.gltf, L = TM_LOOK[t]; if (!G || !L) return null;
+  const src = G.scene.getObjectByName(L.rig); if (!src) return null;
+  const rig = THREE.SkeletonUtils.clone(src); rig.position.set(0, 0, 0);
+  const keep = new Set((L.lv[lv - 1] || L.lv[0]).map(p => t + '__' + p)), L5 = lv >= 5, drop = [];
+  rig.traverse(m => {
+    if (!m.isMesh) return;
+    const nm = m.name.replace(/_\d+$/, ''), own = m.parent?.name?.startsWith?.(t + '__') ? m.parent.name : nm; // multi-material meshes come in as a group of meshes
+    if (L.rig === 'K') {
+      if (m.isSkinnedMesh) { if (nm !== 'body_' + t) { drop.push(m); return; } m.material = tmMat('body:' + t, () => tmToon(m.material)); }
+      else { if (!keep.has(own)) { drop.push(m); return; } m.material = L5 ? tmMat('gold:' + t, () => tmToon(m.material, { glow: '#ffb000', gi: .3 })) : tmMat('body:' + t, () => tmToon(m.material)); }
+    } else {
+      const part = (m.material?.name || '').split(':')[1] || '', c = L.col && Object.entries(L.col).find(([k]) => part.endsWith(k))?.[1];
+      m.material = tmMat(`${t}:${part}`, () => tmToon(m.material, { col: c || undefined, map: null }));
+    }
+    m.castShadow = true; m.frustumCulled = false;
+  });
+  drop.forEach(m => m.parent?.remove(m));
+  // stand it on the ground, the right height for the siege
+  rig.updateMatrixWorld(true);
+  if (!TM.ht[t]) TM.ht[t] = tmBox(rig, L.rig === 'K');
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(rig);
+  const [lo, hi] = TM.ht[t], k = L.ht / (hi - lo); body.scale.setScalar(k); body.position.y = -lo * k; // feet on the ground
+  if (L.rig !== 'K') tmBits(root, t, L.lv[lv - 1] || [], L5, L.ht); else if (L5) tmBits(root, t, [], true, L.ht);
+  return TM.tpl[key] = root;
+}
+
+// a troop: its own copy of the template's bones, sharing the meshes and materials
+function tmMake(t, lv = 1, k = 1) {
+  if (!TM.gltf) return null;
+  lv = Math.max(1, Math.min(5, lv | 0 || 1));
+  const tpl = tmTemplate(t, lv); if (!tpl) return null;
+  const root = THREE.SkeletonUtils.clone(tpl), L = TM_LOOK[t], G = TM.gltf, pre = L.rig === 'K' ? 'K|' : t + '|';
+  root.scale.setScalar(k * (1 + .04 * (lv - 1)));
+  const rig = root.children[0].children[0];
+  const lowQ = typeof D === 'object' && D?.settings?.lowQuality;
+  const outline = !lowQ && L.rig === 'K' && typeof heroOutline === 'function' ? heroOutline(rig) : null; // the ink line on the body, like your hero
+  const sparks = []; root.traverse(m => { if (m.userData?.spark) sparks.push(m); });
+  const mixer = new THREE.AnimationMixer(rig), acts = {};
+  const clip = n => { const nm = L.rig === 'K' ? n : TM_MON[n] || n; return G.animations.find(a => a.name === pre + nm) || G.animations.find(a => a.name === pre + 'Idle'); };
+  const H = { root, rig, mixer, tm: true, t, lv, cur: '', act: null, outline,
+    play(name, { fade = .15, loop = true, speed = 1, restart = false } = {}) {
+      const c = clip(name); if (!c) return null;
+      const a = acts[c.name] || (acts[c.name] = mixer.clipAction(c));
+      a.timeScale = speed;
+      if (H.act === a && !restart) return a;
+      a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !loop; a.enabled = true; a.setEffectiveWeight(1);
+      if (H.act && H.act !== a) a.crossFadeFrom(H.act, fade, false); a.play();
+      H.cur = name; H.act = a; return a;
+    },
+    swing: (sw, id) => tmSwing(t, lv, sw, id),
+    speed(s) { if (H.act) H.act.timeScale = s; },
+    update(dt, tm = performance.now() / 1000) { mixer.update(dt); for (const s of sparks) s.scale.setScalar(.8 + .45 * Math.abs(Math.sin(tm * 9 + s.id))); },
+    dispose() { root.parent?.remove(root); mixer.stopAllAction(); outline?.dispose(); },
+  };
+  H.play('Idle');
+  return H;
+}

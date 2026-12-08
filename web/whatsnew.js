@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.136.0', notes: [
+    { t: 'Your troops have their own models now: knights, hooded archers, big-bearded brutes, mages, mushroom Scamps and spiky Boomcaps with a lit fuse', k: 'new' },
+    { t: 'Troops look tougher as you level them in the Drill Yard: shields, helmets, hats, bigger weapons and capes, then gold at level 5', k: 'new' },
+    { t: 'Each troop fights its own way: sword cuts, crossbow shots, axe chops, spells and bites. The Critter Pen shows them too', k: 'new' },
+  ] },
   { v: '2.134.0', notes: [
     { t: 'New ⛺ War Camp (level 6): room for a bigger army, from 12 up to 44 space, and a second camp from level 18', k: 'new' },
     { t: 'New 🎯 Drill Yard (level 7): level up each troop type to level 5 for more health and damage, one at a time', k: 'new' },
