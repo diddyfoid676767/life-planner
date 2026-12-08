@@ -44,7 +44,7 @@ const SG = {
   hiR: .8, hiRMax: 1.6, // extra tower range per step of height
   trap: { spike: { dmg: 55 }, snare: { root: 3 }, rune: { sil: 8 } },
   guardU: { hp: 240, dps: 11, sp: 1.3, see: 2.4, seeForest: 1.3, ambush: 1.6 },
-  lvm: [1, 1.3, 1.65],
+  lvm: [1, 1.3, 1.65, 1.9, 2.15], // 2.132: defences go to level 5
   move: { road: .75, path: .75, grass: 1, sand: 1.1, forest: 1.8, hill: 1.9, up: .6 },
   // rewards when sieges are real (stage 2) are in the plan; tests give nothing
 };
@@ -232,7 +232,7 @@ const sgFortBase = () => sgHLook()?.base || null;
 // the island as the sim sees it: structures (walls, towers, guard posts, buildings, the hall) and traps
 function sgWorld(d = HI.doc) {
   const st = hhStOf(d || {}), S = [], own = {}, traps = {}, W = hxW(st), day = d?.__day || today();
-  const lvm = lv => SG.lvm[Math.max(0, Math.min(2, (lv || 1) - 1))];
+  const lvm = lv => SG.lvm[Math.max(0, Math.min(SG.lvm.length - 1, (lv || 1) - 1))];
   const push = s => { s.i = S.length; S.push(s); for (const k of s.hexes) own[k] = s.i; return s; };
   const [hx, hz] = hxPos(0, 0);
   push({ id: 'hall', kind: 'hall', n: 'Great hall', e: '🏰', hexes: ['0,0'], k: '0,0', x: hx, z: hz, hp: SG.hp.hall, lv: 1 });

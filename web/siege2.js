@@ -499,7 +499,7 @@ setInterval(() => { try { if (typeof acct === 'object' && acct.signedIn && hsSta
 // Nothing is saved and nobody is hurt: it's a made-up house island, opened like an enemy's.
 function sgFortDoc(lv = 5) {
   const t = today(), d = { b: {} }, sl = typeof hhSlots === 'function' ? hhSlots(lv) : { wall: 24, tower: 4, trap: 3, guard: 1 };
-  const add = (id, n) => { for (let i = 1; i <= n; i++) d.b[`${id}.${i}`] = { s: addDays(t, -60), r: addDays(t, -30), lv: Math.min(3, Math.max(1, lv - 2)), reps: [addDays(t, -1)] }; };
+  const add = (id, n) => { for (let i = 1; i <= n; i++) d.b[`${id}.${i}`] = { s: addDays(t, -60), r: addDays(t, -30), lv: Math.min(5, Math.max(1, lv - 2)), reps: [addDays(t, -1)] }; };
   add('library', 1); add('warforge', 1); add('bastion', 1); add('signal', 1);
   const tw = sl.tower; add('archer', Math.ceil(tw / 2)); add('magetw', Math.floor(tw / 2));
   add('spike', Math.ceil(sl.trap / 3)); add('snare', Math.ceil((sl.trap - 1) / 3)); add('rune', Math.floor(sl.trap / 3));

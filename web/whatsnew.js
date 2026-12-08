@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.132.0', notes: [
+    { t: 'Every building on your island and the house island now goes up to level 5, and looks grander at each level: stone, then gold trim and banners, then glowing crystals', k: 'new' },
+    { t: 'New Build tray: tabs, a picture of every building, prices that turn red when you can\'t afford them, and a suggestion for what to do next. Drag a card straight onto your island', k: 'new' },
+    { t: 'Tap a building to see its level stars, this level next to the next one, and a turning preview of how it will look', k: 'new' },
+    { t: 'A builder bar at the top shows what your builders are working on, and finished upgrades get a sparkle', k: 'new' },
+  ] },
   { v: '2.131.0', notes: [
     { t: 'The 📜 Notice Board is now one page: next up, Start studying and your countdowns on the left, and Today, To-dos, Daily list and Calendar in one scroll, with a bar at the top to jump to any of them', k: 'new' },
     { t: 'The 🍺 Tavern is one page too: your friends on the left, and Chats, Friends, House and Rankings in one scroll', k: 'new' },
