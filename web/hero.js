@@ -30,13 +30,13 @@ const HERO_KIT = {
   Mage: { o: 'Peasant', parts: ['Body', 'Legs', 'Arms', 'Feet'], more: ['Ranger_Belt_2'], r: 'Staff', l: 'Book' },
   Rogue: { o: 'Ranger', parts: ['Body', 'Legs', 'Arms', 'Feet', 'Belt_1', 'Belt_2'], r: 'Dagger', l: 'Dagger' },
 };
-// your hair style -> its hair piece (null: none). 2.119: one piece per style, so every style looks like its picture.
+// your hair style -> its hair piece (null: none). 2.120: one piece per style, so every style looks like its picture.
 // Names are the Universal pieces in qhero.glb; '+name' is one of the extra pieces in hair2.glb (heroHair2).
 const HERO_HAIR = {
   h_short: 'SimpleParted', h_buzz: 'Buzzed', h_long: 'Long', h_topknot: 'Buns', h_bald: null,
   h_wolf: '+shaggy', h_spiky: '+spiky', h_fringe: '+messy', h_pony: '+tail', h_flow: '+flowing', h_mohawk: '+mohawk', h_quiff: '+swept',
   h_side: '+sidepart', h_wavy: '+layered', h_undercut: '+sideshave', h_bob: '+bob', h_straight: '+straight', h_band: '+headband', h_shoulder: '+shoulder', h_crop: '+pixie', h_hooded: '+hooded',
-  // retired names (2.119): each still draws the style it's swapped to (HERO_SWAP)
+  // retired names (2.120): each still draws the style it's swapped to (HERO_SWAP)
   h_slick: 'SimpleParted', h_hero: '+messy', h_curly: '+messy', h_afro: 'Buzzed', h_cornrows: 'Buzzed', h_hightop: 'Buzzed', h_twists: 'Buzzed',
   h_locs: '+straight', h_braids: '+straight', h_bun: 'Buns', h_spacebuns: 'Buns', h_pigtails: 'Buns', h_mullet: 'Long', h_frosted: 'SimpleParted',
 };
@@ -50,7 +50,7 @@ const heroGone = id => HERO_GONE.includes(id);
 const HERO_SWAP = { h_mullet: 'h_long', h_frosted: 'h_short', h_spacebuns: 'h_topknot', h_pigtails: 'h_topknot', f_focus: 'f_smile', f_grin: 'f_smile', f_fierce: 'f_smile',
   h_slick: 'h_short', h_hero: 'h_fringe', h_curly: 'h_fringe', h_afro: 'h_buzz', h_cornrows: 'h_buzz', h_hightop: 'h_buzz', h_twists: 'h_buzz', h_locs: 'h_straight', h_braids: 'h_straight', h_bun: 'h_topknot' };
 // 2.84: once, give back what you paid for those looks and switch to the nearest free one
-// 2.119: again for the styles retired when every style got its own piece (heroRefund 2)
+// 2.120: again for the styles retired when every style got its own piece (heroRefund 2)
 function heroRefund() {
   if (!D?.arena || (D.arena.heroRefund || 0) >= 2) return;
   D.arena.heroRefund = 2;
@@ -105,7 +105,7 @@ function heroLoad() {
   if (HERO.loading) return HERO.loading;
   if (!window.THREE?.GLTFLoader) return Promise.resolve(null);
   const model = new Promise((ok, no) => new THREE.GLTFLoader().load('hero/qhero.glb', ok, undefined, no));
-  // 2.119: the extra hair and beard pieces (hero/hair2.glb); the character still loads without them
+  // 2.120: the extra hair and beard pieces (hero/hair2.glb); the character still loads without them
   const hair2 = new Promise(ok => new THREE.GLTFLoader().load('hero/hair2.glb', ok, undefined, e => { console.warn('hair2', e); ok(null); }));
   HERO.loading = Promise.all([model, hair2, ...HERO_TEXS.map(heroTexLoad)]).then(([g, h2]) => {
     if (h2) { HERO.hair2 = {}; h2.scene.traverse(m => { if (m.isMesh) { const k = (m.parent?.name?.startsWith('H_') ? m.parent.name : m.name).replace(/^H_/, '').replace(/_\d+$/, ''); (HERO.hair2[k] = HERO.hair2[k] || []).push(m); } }); }
@@ -172,7 +172,7 @@ function heroStubble(m) {
   }
   m.geometry = g; m.userData.ink = 1;
 }
-// ---------- 2.119: the extra hair pieces (Quaternius Ultimate Modular Men / Women, CC0) ----------
+// ---------- 2.120: the extra hair pieces (Quaternius Ultimate Modular Men / Women, CC0) ----------
 // hair2.glb keeps each piece in its source head's units (x by half-width, y by height above the head bone, z by
 // half-depth around the head's middle); HERO_HEADBOX turns that into each body's head. pad lifts it off the scalp.
 const HERO_HEADBOX = { m: { hx: .094, top: .212, z0: -.104, z1: .132 }, f: { hx: .089, top: .219, z0: -.101, z1: .123 }, pad: 1.04, lift: .008 };
@@ -254,7 +254,7 @@ function heroMake(o = {}) {
   root.add(rig);
   const bone = n => rig.getObjectByName(n);
   rig.updateMatrixWorld(true);
-  // 2.119: the extra hair and beard pieces sit on the head bone (they move with it like the skinned ones)
+  // 2.120: the extra hair and beard pieces sit on the head bone (they move with it like the skinned ones)
   for (const k of [!hood && hair2, beard2]) if (k) { const g = heroHair2(k, body, K, K0.skin); if (g) { heroOnBone(rig, bone('Head'), g); mats.push(...g.userData.mats); } }
 
   // weapons: copies of the loose prop meshes, in your hands

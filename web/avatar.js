@@ -17,7 +17,7 @@ const COSMETICS = [
   { id: 'h_flow', cat: 'hair', name: 'Flowing' }, { id: 'h_locs', cat: 'hair', name: 'Locs' }, { id: 'h_cornrows', cat: 'hair', name: 'Cornrows' },
   { id: 'h_twists', cat: 'hair', name: 'Twists' }, { id: 'h_slick', cat: 'hair', name: 'Slicked back' }, { id: 'h_undercut', cat: 'hair', name: 'Punk crest', coins: 80 },
   { id: 'h_frosted', cat: 'hair', name: 'Frosted tips', coins: 140 }, { id: 'h_pigtails', cat: 'hair', name: 'Bunches', coins: 90 },
-  // 2.119: more 3D hairstyles (Quaternius Ultimate Modular Men / Women, CC0); as2d is the nearest flat 2D style for the badge
+  // 2.120: more 3D hairstyles (Quaternius Ultimate Modular Men / Women, CC0); as2d is the nearest flat 2D style for the badge
   { id: 'h_straight', cat: 'hair', name: 'Long straight', as2d: 'h_long' }, { id: 'h_band', cat: 'hair', name: 'Side fringe', as2d: 'h_side' },
   { id: 'h_shoulder', cat: 'hair', name: 'Shoulder length', as2d: 'h_bob' }, { id: 'h_hooded', cat: 'hair', name: 'Long swept', as2d: 'h_wavy' },
   // hair colours
@@ -350,7 +350,7 @@ function avatarFull(spec = avatarSpec(), { size = 140, cls = '', face = 'right' 
     moustache: `<path d="M55.5 46.3 Q59 44 62 45.5 Q65 44 68.5 46.3 Q65 47.6 62 46.6 Q59 47.6 55.5 46.3Z" fill="${hairC}"/>`,
     goatee: `<path d="M57 52 Q62 60 67 52 Q62 55 57 52Z" fill="${hairC}"/><path d="M56 46.3 Q62 44.3 68 46.3 Q62 47.6 56 46.3Z" fill="${hairC}"/>`,
     full: `<path d="M44 40 Q44 60 62 61 Q80 60 80 40 Q78 52 70 51 Q62 47 54 51 Q46 52 44 40Z" fill="${hairC}"/>` };
-  beard.rugged = beard.full; beard.wizard = beard.full.replace('Q44 60 62 61 Q80 60', 'Q44 64 62 68 Q80 64'); // 2.119: the 3D-only beards' badge drawing
+  beard.rugged = beard.full; beard.wizard = beard.full.replace('Q44 60 62 61 Q80 60', 'Q44 64 62 68 Q80 64'); // 2.120: the 3D-only beards' badge drawing
   const extra = { none: '', freckles: [[52, 43], [54.5, 45], [50.5, 45.5], [72, 43], [69.5, 45], [73.5, 45.5], [57, 42.5], [67, 42.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".7" fill="${shade(skin, .62)}"/>`).join(''),
     blush: `<ellipse cx="51" cy="45" rx="3.6" ry="2" fill="#ff8787" opacity=".45"/><ellipse cx="73" cy="45" rx="3.6" ry="2" fill="#ff8787" opacity=".45"/>`, mole: `<circle cx="69" cy="47" r=".9" fill="#4a2f1b"/>`,
     scar: `<path d="M71 31 L74 39" stroke="${shade(skin, .7)}" stroke-width="1.2"/><path d="M71.4 33.4 L73.6 33 M72 35.6 L74.2 35.2" stroke="${shade(skin, .7)}" stroke-width=".8"/>`,
@@ -460,7 +460,7 @@ const avatarBadge = (spec, size = 64) => `<span class="avbadge" style="backgroun
 // 2.116: Look like me, rebuilt for the 3D knight. Every pick here changes the character you see on the left
 // (it zooms to your face while this is open), on your island, in fights and for friends. The old cartoon-face
 // picks only ever changed the small 2D badge, so they now sit folded at the bottom under "Badge picture".
-// 2.119: every hairstyle is its own 3D piece now, shown as a picture of the knight wearing it (hairIcon)
+// 2.120: every hairstyle is its own 3D piece now, shown as a picture of the knight wearing it (hairIcon)
 const LOOK_HAIR3D = ['h_short', 'h_buzz', 'h_crop', 'h_bald', 'h_quiff', 'h_fringe', 'h_spiky', 'h_wolf', 'h_flow', 'h_pony', 'h_mohawk', 'h_undercut',
   'h_band', 'h_shoulder', 'h_bob', 'h_side', 'h_hooded', 'h_straight', 'h_long', 'h_wavy', 'h_topknot'];
 const LOOK_BEARD3D = [['none', 'None'], ['stubble', 'Stubble'], ['full', 'Beard'], ['rugged', 'Rugged'], ['wizard', 'Long beard'], ['moustache', 'Moustache']];

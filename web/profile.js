@@ -245,7 +245,7 @@ function pfGrid(cat, av, spec) {
   <div class="pfgrid">${items.map(c => {
     const own = ownsCos(c.id), on = av[cat] === c.id, trying = ui.pfTry === c.id, r = cosReq(c), R = c.rar && COS_RAR[c.rar];
     const preview = { ...base, [cat]: c.id, ...(cat === 'kit' ? { kitC: c.id === 'kit_gear' ? avatarSpec({ ...av, kit: 'kit_gear' }).kitC : c.c } : {}) };
-    const pic = cat === 'hair' && hairIcon(c.id) ? `<div class="wmini">${hairIcon(c.id, 84)}</div>` // 2.119: the knight wearing it, not the 2D cartoon
+    const pic = cat === 'hair' && hairIcon(c.id) ? `<div class="wmini">${hairIcon(c.id, 84)}</div>` // 2.120: the knight wearing it, not the 2D cartoon
       : cat === 'bg' ? `<div class="wbg" style="background:${BG_CSS[c.id] || 'var(--panel2)'}"></div>` : cat === 'pet' ? `<div class="wbg dance">${c.e || '🚫'}</div>`
       : `<div class="wmini">${avatarFull(preview, { size: 92 })}</div>`;
     const tag = on ? '<span class="tag green">Wearing</span>' : own ? '<span class="tag">Owned</span>' : c.price ? `<span class="tag pfprice">${cosPrice(c)}${cosInShop(c.id) ? ' <small>deal</small>' : ''}</span>` : r ? `<span class="tag ${r.ok ? 'green' : ''}">🔒 ${esc(r.label)}</span>` : '';

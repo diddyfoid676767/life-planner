@@ -1,4 +1,4 @@
-// 2.119: makes web/hero/hairicons.jpg, the pictures in the hairstyle and facial hair pickers: the real 3D knight
+// 2.120: makes web/hero/hairicons.jpg, the pictures in the hairstyle and facial hair pickers: the real 3D knight
 // wearing each style (so a picture can never show something the knight doesn't get). Order: HAIR_ICONS in avatar.js.
 // Usage: build the app into DIR/LifePlanner with a planner in DIR/data, then: node tools/hair-icons.js DIR web/hero/hairicons.jpg
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs');

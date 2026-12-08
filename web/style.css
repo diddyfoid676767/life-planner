@@ -1112,7 +1112,7 @@ details.overdue[open] summary { margin-bottom: 10px; }
 .lkopt { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; border-radius: 10px; border: 2px solid transparent; background: var(--panel2); font-size: .75rem; cursor: pointer; color: var(--text); }
 .lkopt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 .lkface { display: block; width: 52px; height: 52px; }
-/* 2.119: hairstyle and facial hair pictures (hero/hairicons.jpg) */
+/* 2.120: hairstyle and facial hair pictures (hero/hairicons.jpg) */
 .hairic { display: block; flex: none; border-radius: 8px; background: url(hero/hairicons.jpg) no-repeat #1d2340; }
 .lkopt.lkhair { width: 74px; padding: 4px 3px 5px; position: relative; }
 .lkopt.lkhair span { font-size: .68rem; line-height: 1.15; text-align: center; }
@@ -4697,3 +4697,9 @@ dialog#mwImp { width: min(820px, 96vw); max-height: 90vh; overflow: auto; }
 .mwimp-bg b { width: 24px; }
 .mwimp-bg input { width: 48px; padding: 3px 4px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg, #fff); color: inherit; }
 .mwimp-bg small { color: var(--muted); }
+/* 2.119: playable sieges (siege3.js) */
+.sglive .btn { pointer-events: auto; }
+.sghud.sg-ouch { animation: sgouch .35s ease-out; }
+@keyframes sgouch { 0% { box-shadow: 0 0 0 3px rgba(255, 80, 60, .9), 0 8px 24px rgba(0, 0, 0, .35); } 100% { box-shadow: 0 8px 24px rgba(0, 0, 0, .35); } }
+body.walking .sghud { pointer-events: none; }
+body.walking #world .ishud.sghud { display: grid !important; }

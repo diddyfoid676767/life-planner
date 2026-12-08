@@ -1,4 +1,4 @@
-# 2.119: cuts the hair, beard and moustache parts out of the Quaternius Ultimate Modular Men / Women heads (CC0)
+# 2.120: cuts the hair, beard and moustache parts out of the Quaternius Ultimate Modular Men / Women heads (CC0)
 # and puts each in its source head's units (x by half-width, y by height above the head bone, z by half-depth
 # around the head's middle); hero.js (HERO_HEADBOX) fits that onto each body's head.
 # Steps: 1. put the 21 character GLBs (public/glb/modular_men|modular_women in github.com/trebeljahr/quaternius-showcase)

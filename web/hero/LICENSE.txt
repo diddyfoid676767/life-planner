@@ -9,7 +9,7 @@ Sword, staff and spellbook: KayKit Adventurers Character Pack 1.0 by Kay Lousber
 (www.kaylousberg.com), CC0 1.0 Universal.
 https://creativecommons.org/publicdomain/zero/1.0/
 
-Extra hairstyles and facial hair (2.119, web/hero/hair2.glb): Quaternius Ultimate Modular Men Pack and
+Extra hairstyles and facial hair (2.120, web/hero/hair2.glb): Quaternius Ultimate Modular Men Pack and
 Ultimate Modular Women Pack (quaternius.com), CC0 1.0 Universal. The hair, beard and moustache parts of the
 characters' heads were cut out and refitted to the Universal head, without their colours; made by
 tools/hair2/ (extract.html, build.py, pack.mjs) from the copies in github.com/trebeljahr/quaternius-showcase (whose LICENSES.md lists

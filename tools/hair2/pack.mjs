@@ -1,4 +1,4 @@
-// 2.119: writes web/hero/hair2.glb from build.py's pieces.json (npm i @gltf-transform/core@3.10.1)
+// 2.120: writes web/hero/hair2.glb from build.py's pieces.json (npm i @gltf-transform/core@3.10.1)
 import { Document, NodeIO } from '@gltf-transform/core';
 import fs from 'node:fs';
 const [inp, out] = process.argv.slice(2);

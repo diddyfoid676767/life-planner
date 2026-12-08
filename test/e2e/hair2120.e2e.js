@@ -1,7 +1,7 @@
-// 2.119 more hairstyles: every hairstyle is its own 3D piece (15 new ones from Quaternius Ultimate Modular Men /
+// 2.120 more hairstyles: every hairstyle is its own 3D piece (15 new ones from Quaternius Ultimate Modular Men /
 // Women, CC0), the pickers show pictures of the knight wearing each one, three more facial hair pieces, and
 // the old names that shared a piece are retired (refunded once if bought, swapped to a free look).
-// Usage: build the app into DIR/LifePlanner with a planner in DIR/data, then: node test/e2e/hair2119.e2e.js DIR [shots dir]
+// Usage: build the app into DIR/LifePlanner with a planner in DIR/data, then: node test/e2e/hair2120.e2e.js DIR [shots dir]
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs');
 const S = process.argv[2], SH = process.argv[3]; const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
