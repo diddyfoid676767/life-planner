@@ -63,11 +63,3 @@ function medBell() {
 // ---------- hooks ----------
 if (typeof applyTheme === 'function') { const at0 = applyTheme; applyTheme = function () { at0.apply(this, arguments); try { medApply(); } catch (e) { } }; }
 setInterval(medBells, 15000); setTimeout(medBells, 4000);
-document.addEventListener('change', e => {
-  const el = e.target; if (!el || el.dataset?.med !== 'skin' || !D) return;
-  D.settings.skin = el.value === 'story' ? '' : el.value; save(); medApply(); render();
-});
-function medCardRow() {
-  const o = (v, l) => `<option value="${v}" ${medSkin() === v ? 'selected' : ''}>${l}</option>`;
-  return `<div class="row">Menu style <select data-med="skin">${o('story', 'Storybook: bright by day, lantern at night')}${o('med', 'Parchment and wood')}${o('plain', 'Plain')}</select></div>`;
-}

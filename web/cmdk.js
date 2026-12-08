@@ -7,12 +7,12 @@
   document.body.appendChild(box);
   const q = box.querySelector('#cmdkQ'), list = box.querySelector('#cmdkList');
   let rows = [], at = 0;
-  const label = v => document.querySelector(`#tabs button[data-view="${v}"] span`)?.textContent || v;
   const act = (a, extra = {}) => () => { const b = document.createElement('button'); b.dataset.act = a; Object.assign(b.dataset, extra); b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); };
   const goView = v => () => document.querySelector(`#tabs button[data-view="${v}"]`)?.click();
   function all() {
     const out = [];
-    for (const p of (typeof PLACES !== 'undefined' ? PLACES : [])) for (const v of p.views) out.push({ k: 'Page', t: label(v), sub: p.label, run: goView(v) });
+    // 2.132: the building pages (the hidden sidebar's list of places is gone)
+    for (const [v, t, sub] of [['today', 'Today', 'Notice Board'], ['calendar', 'Calendar', 'Notice Board'], ['study', 'Library (Study)', 'study timer, SACs, grades and exams'], ['training', 'Training hall (Fitness)', 'workouts, PRs, runs and team sports'], ['friends', 'Tavern (Friends and chats)', 'friends, chats, house and rankings'], ['profile', 'Hall', 'your knight, gear and talents']]) out.push({ k: 'Page', t, sub, run: goView(v) });
     out.push({ k: 'Page', t: 'You', sub: 'character, avatar, stats', run: goView('profile') });
     out.push({ k: 'Page', t: 'Steward (Settings)', sub: 'sign-in, account, graphics, updates', run: goView('settings') });
     out.push({ k: 'Page', t: 'Notice Board (Today)', sub: 'today, calendar and to-dos', run: goView('today') });
@@ -71,9 +71,4 @@
   q.addEventListener('input', () => { at = 0; draw(); });
   list.addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (li) run(+li.dataset.i); });
   box.addEventListener('mousedown', e => { if (e.target === box) open(false); });
-  // a search button at the top of the sidebar, so Ctrl+K isn't the only way in
-  const side = document.querySelector('.sidebar .brand');
-  if (side) { const b = document.createElement('button'); b.type = 'button'; b.id = 'cmdkBtn'; b.title = 'Search (Ctrl+K)';
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span><kbd>Ctrl K</kbd>';
-    b.addEventListener('click', () => open(true)); side.after(b); }
 })();
