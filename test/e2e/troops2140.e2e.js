@@ -161,7 +161,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   const m6 = await ev(() => { SG_VIS = { h: 'molland', home: { h: 'flinders', doc: HI.doc }, why: 'march' }; ui.sgAl = ['u3', 'u4']; const d = document.createElement('div'); d.innerHTML = alPickHtml(); const r = { u3: d.querySelector('[data-u="u3"]')?.disabled, u4: d.querySelector('[data-u="u4"]')?.disabled, txt: d.innerText, picked: alPicked(sgDoc(HI.doc).war).map(x => x.u), run: alForRun(sgDoc(HI.doc).war) }; SG_VIS = null; return r; });
   ok(m6.u3 === true && m6.u4 === false && /went with sam/.test(m6.txt) && m6.picked.join() === 'u4' && m6.run?.al?.length === 1 && m6.run.alk === 1.1, '6b. in a war, an ally already taken by another attack is greyed out and left off the run ' + JSON.stringify({ ...m6, txt: undefined }));
 
-  const wn = await ev(() => CHANGELOG[0].v === '2.140.0' && /Lend a hand/.test(CHANGELOG[0].notes.map(n => n.t || n).join(' ')));
+  const wn = await ev(() => { const c = CHANGELOG.find(x => x.v === '2.140.0'); return !!c && /Lend a hand/.test(c.notes.map(n => n.t || n).join(' ')); }); // 2.141: no longer the newest entry
   ok(wn, '7. What\'s new talks about lending a hand');
   ok(!errs.length, '8. no page errors ' + errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASS');

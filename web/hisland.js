@@ -259,8 +259,9 @@ function hiHouseHud(h, lead, hl, pr) {
   const sp = typeof sgPing === 'function' && sgPing(), on = ui.hiMenu === 'house';
   const it = ([k, v, e, n, sub, ping]) => `<button class="${ping ? 'ping' : ''}" ${k === 'sg' ? `data-sg="${v}"` : `data-hi="${k}" data-v="${v}"`}><i>${e}</i><span>${n}<small>${sub}</small></span></button>`;
   const main = [['panel', 'shop', '🏗️', 'Projects', 'Build together from the pool'], ['panel', 'sgwar', '⚔️', 'War room', 'Sieges', sp], ['panel', 'house', '🐉', 'This week', 'The house boss fight'], ['panel', 'vote', '🗳️', 'Vote', 'House votes', pr?.open], ['panel', 'pool', '🏦', 'Pool', 'House Lumen and Ember'], ['panel', 'leaders', '👑', 'Roles', 'Who leads the house'], ['panel', 'perks', '✨', 'Perks', 'What the house gives you'], ['panel', 'sglooks', '🎨', 'Island look', 'Fortress and more'], ['panel', 'sgtest', '🎯', 'Test defences', 'A practice siege']];
-  const tools = lead ? [['tool', 'road', '🛣️', 'Roads', 'Drag to lay'], ...(hl >= HH_WALL_LV ? [['tool', 'wall', '🧱', 'Walls', 'Drag to lay'], ['tool', 'gate', '🚪', 'Gates', 'Drag to lay']] : []), ['sg', 'shape', '⛰️', 'Shape the land', 'Forest, hills, cliffs, moats']] : [];
-  return `<div class="ishud hhhud ${on ? 'on' : ''}" style="--hc:${h.col}"><nav class="himenu hhring">${main.map(it).join('')}${tools.length ? `<hr><b class="hhlbl">${esc(h.name)} builders</b>${tools.map(it).join('')}` : ''}</nav>
+  // 2.141: roads, walls, gates and shaping the land are all in the one Build mode (buildmode.js)
+  const tools = lead ? `<hr><b class="hhlbl">${esc(h.name)} builders</b><button data-bm="on"><i>🔨</i><span>Build mode<small>Build, roads, walls, land · B</small></span></button>` : '';
+  return `<div class="ishud hhhud ${on ? 'on' : ''}" style="--hc:${h.col}"><nav class="himenu hhring">${main.map(it).join('')}${tools}</nav>
     <button class="hhbtn ${pr?.open || sp ? 'ping' : ''}" data-hm="house" title="Everything for ${esc(h.name)}">${typeof hsCrest === 'function' ? hsCrest(h, 24) : h.e}<span>House</span></button></div>`;
 }
 // the menu opens on its button and closes on any other click (items keep their own click handlers)

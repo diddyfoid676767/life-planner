@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.141.0', notes: [
+    { t: 'One Build mode for your island and the house island: press 🔨 Build (or B), hover any hex and a menu shows everything you can do there, with prices', k: 'new' },
+    { t: 'Click a hex to pin its menu, or press 1 to 9. "Build here…" puts the building you pick straight onto that hex', k: 'new' },
+    { t: 'Roads, walls, terrain, decor and remove now sit in one dock along the bottom, with Undo and Exit', k: 'tweak' },
+  ] },
   { v: '2.140.0', notes: [
     { t: 'Lend a hand: offer your character in the War room, and housemates can bring you on their attacks as a second hero. Build the new 🏯 Keep of Allies (house level 4) to bring up to 3 allies', k: 'new' },
     { t: 'Siege spells now grow with your Mind stat', k: 'tweak' },
