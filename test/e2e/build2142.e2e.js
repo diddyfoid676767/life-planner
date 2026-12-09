@@ -1,7 +1,7 @@
-// 2.141: one Build mode on your island and the house island. B and the Build button turn it on, hovering a hex
+// 2.142: one Build mode on your island and the house island. B and the Build button turn it on, hovering a hex
 // shows a menu of what you can do there, clicking pins it, keys 1-9 run an option, "Build here…" puts the tray
 // card straight onto that hex, the dock holds the drag tools, Undo and Done. House documents are mocked.
-// Usage: build into DIR/LifePlanner (go build -tags noseed) with DIR/data, then: node test/e2e/build2141.e2e.js DIR
+// Usage: build into DIR/LifePlanner (go build -tags noseed) with DIR/data, then: node test/e2e/build2142.e2e.js DIR
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs');
 const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
@@ -161,7 +161,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
     const nl = await ev(() => ({ lead: hiAmLeader(), fab: !!document.querySelector('#isfull .bmfab') }));
     ok(!nl.lead ? !nl.fab : true, '12. no Build button for non-leaders ' + JSON.stringify(nl));
     // 13. What's new
-    ok(await ev(() => CHANGELOG[0].v === '2.141.0' && CHANGELOG[0].notes.length <= 4), '13. What\'s new has 2.141.0');
+    ok(await ev(() => CHANGELOG[0].v === '2.142.0' && CHANGELOG[0].notes.length <= 4), '13. What\'s new has 2.142.0');
   } catch (e) { console.log('ERR', e); fails++; }
   console.log('page errors:', errs.length, errs.slice(0, 3).join('\n---\n'));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS');

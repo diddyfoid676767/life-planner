@@ -610,6 +610,8 @@ function sgReplayEv(e, R, x, y, z) {
   else if (e.kind === 'show') { if (!R.showLog) { R.showLog = 1; log('👻 A wisp appears!'); } }
   else if (e.kind === 'jump') { if (typeof sfx === 'function') sfx('jump', { gap: 120 }); }
   else if (e.kind === 'skill') { log(`✨ ${e.n}`); const r = M(new THREE.TorusGeometry(.9, .06, 4, 20), '#ffd43b', true); r.rotation.x = Math.PI / 2; r.position.set(x, y + .4, z); SGR.fx.push({ m: r, t0: performance.now(), dur: 800, grow: 1.4 }); if (typeof sfx === 'function') sfx('cast'); }
+  else if (e.kind === 'move') { log(`${e.e} ${e.n}!`); const col = typeof SGB === 'object' ? SGB.kinds[e.mk]?.col || '#ff922b' : '#ff922b', r = M(new THREE.TorusGeometry(.8, .07, 4, 24), col, true); r.rotation.x = Math.PI / 2; r.position.set(x, y + .3, z); SGR.fx.push({ m: r, t0: performance.now(), dur: 700, grow: e.mk === 'whirl' ? 2.6 : 1.4 }); if (typeof sfx === 'function') sfx(e.mk === 'whirl' || e.mk === 'smash' ? 'hithard' : 'cast'); } // 2.141: the hero's Body move
+  else if (e.kind === 'smash') { const b = M(new THREE.IcosahedronGeometry(.5, 1), '#ff922b', true); b.position.set(x, y + .8, z); SGR.fx.push({ m: b, t0: performance.now(), dur: 400, grow: 1.8 }); if (typeof sfx === 'function') sfx('slam'); }
   else if (e.kind === 'banner') { log('🚩 The banner is planted at the great hall!'); SGR.ban.visible = true; SGR.ban.position.set(x + .5, y, z + .3); }
   else if (e.kind === 'star') { if (typeof sfx === 'function') sfx('coin'); R.flash = performance.now(); }
   else if (e.kind === 'dodge') { }
@@ -635,7 +637,7 @@ function sgRunHtml() {
   const verdict = res.stars >= 3 ? 'The island fell completely.' : res.stars === 2 ? 'The attacker would have won this siege.' : res.stars === 1 ? 'A close one: one star isn\'t a win (a siege needs an average of 1.5).' : 'The island held!';
   if (res.army2) { // 2.122: an army siege
     const who = R.why === 'retreat' ? `You retreated after ${Math.round(res.t)} seconds` : res.dead ? `Your whole army fell after ${Math.round(res.t)} seconds` : res.pct >= 100 ? `Your army destroyed everything in ${Math.round(res.t)} seconds` : 'Time ran out';
-    const sent = Object.entries(res.sum.sent || {}).map(([t, n]) => `${t === 'hero' ? '🦸' : t === 'ally' ? '🤝' : SGA.types[t]?.e || ''} ${n}${res.sum.lost?.[t] ? ` (${res.sum.lost[t]} fell)` : ''}`).join(' · ');
+    const sent = Object.entries(res.sum.sent || {}).map(([t, n]) => `${t === 'hero' ? '🦸' : t === 'ally' ? '🤝' : (SGA.types[t] || SGA.engines?.[t])?.e || ''} ${n}${res.sum.lost?.[t] ? ` (${res.sum.lost[t]} fell)` : ''}`).join(' · ');
     return isPanel(`${res.stars >= 2 ? '🏳️' : '🛡️'} ${R.real ? 'Siege run' : R.watch ? 'Replay' : 'Test result'}: ${'★'.repeat(res.stars)}${'☆'.repeat(3 - res.stars)}`, `<p><b>${verdict}</b> ${who}, with ${res.pct}% of the island destroyed${res.sum.walls ? ` and ${res.sum.walls} wall hex${res.sum.walls === 1 ? '' : 'es'} broken` : ''}.</p>
     <p class="small-text">🪖 ${res.live ? 'Led by hand' : 'Auto-battle'} · sent ${sent || 'nobody'}.</p>
     ${by.length ? `<div class="ftlbl">What hurt the army most</div><p class="small-text">${by.map(([n, v]) => `${esc(n)}: ${Math.round(v)}`).join(' · ')}</p>` : ''}

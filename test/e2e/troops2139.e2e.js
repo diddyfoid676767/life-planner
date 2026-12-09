@@ -185,7 +185,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   const f7 = await ev(() => { const g = TM.gltf; TM.gltf = null; TM.fail = true; const h = sgaMake('wisp', 3); TM.gltf = g; TM.fail = false; return h && !h.tm; });
   ok(f7, '6. without troops.glb the Wisp falls back to a stand-in');
   const cr = await ev(() => TM_CREDITS.join(' ')); ok(/Wisps/.test(cr), '6b. the credits name the Wisp');
-  const wn = await ev(() => CHANGELOG[0].v === (window.APP_VERSION || CHANGELOG[0].v) && /spell/i.test(CHANGELOG[0].notes.map(n => n.t || n).join(' ')));
+  const wn = await ev(() => (x => x && /spell/i.test(x.notes.map(n => n.t || n).join(' ')))(CHANGELOG.find(x => x.v === '2.139.0')));
   ok(wn, '6c. What\'s new talks about siege spells');
   ok(!errs.length, '7. no page errors ' + errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASS');

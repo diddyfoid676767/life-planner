@@ -133,7 +133,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   await clk('#isfull [data-sga="go"]');
   await p.waitForFunction(() => SGA_P && ui.sgRun?.army, null, { timeout: 15000 }).catch(() => { }); await sleep(600);
   const c4 = await ev(() => { const d = document.createElement('div'); d.innerHTML = sgaHudHtml(); return { v: SGA_P.ch.v, al: (SGA_P.ch.al || []).map(x => x.n), alk: SGA_P.ch.alk, card: !!d.querySelector('[data-t="ally"]'), keys: sgaCardKeys(), left: SGA_P.M.left.ally }; });
-  ok(c4.v === 6 && c4.al.join() === 'sam,max' && c4.alk === 1.1 && c4.card && c4.keys.ally === '6' && c4.left === 2, '4c. the run carries the v6 rules and your two allies, with a 🤝 card (key 6) ' + JSON.stringify(c4));
+  ok(c4.v >= 6 && c4.al.join() === 'sam,max' && c4.alk === 1.1 && c4.card && c4.keys.ally === '6' && c4.left === 2, '4c. the run carries the v6 rules and your two allies, with a 🤝 card (key 6) ' + JSON.stringify(c4));
   await p.keyboard.press('6'); const sel = await ev(() => SGA_P.sel); ok(sel === 'ally', '4d. key 6 picks the allies');
   await ev(() => { const near = SGA_P.M.coast.slice(0, 3); let i = 0; for (const t of ['ally', 'hero', 'sword', 'archer', 'healer']) for (let j = 0; j < SGA_P.M.left[t]; j++) SGA_P.q.push({ d: [t, near[i++ % near.length]] }); });
   await p.waitForFunction(() => !SGA_P || SGA_P.M.U.length >= 10, null, { timeout: 60000 }).catch(() => { }); await sleep(2000);
@@ -161,7 +161,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   const m6 = await ev(() => { SG_VIS = { h: 'molland', home: { h: 'flinders', doc: HI.doc }, why: 'march' }; ui.sgAl = ['u3', 'u4']; const d = document.createElement('div'); d.innerHTML = alPickHtml(); const r = { u3: d.querySelector('[data-u="u3"]')?.disabled, u4: d.querySelector('[data-u="u4"]')?.disabled, txt: d.innerText, picked: alPicked(sgDoc(HI.doc).war).map(x => x.u), run: alForRun(sgDoc(HI.doc).war) }; SG_VIS = null; return r; });
   ok(m6.u3 === true && m6.u4 === false && /went with sam/.test(m6.txt) && m6.picked.join() === 'u4' && m6.run?.al?.length === 1 && m6.run.alk === 1.1, '6b. in a war, an ally already taken by another attack is greyed out and left off the run ' + JSON.stringify({ ...m6, txt: undefined }));
 
-  const wn = await ev(() => { const c = CHANGELOG.find(x => x.v === '2.140.0'); return !!c && /Lend a hand/.test(c.notes.map(n => n.t || n).join(' ')); }); // 2.141: no longer the newest entry
+  const wn = await ev(() => CHANGELOG.find(x => x.v === '2.140.0') && /Lend a hand/.test(CHANGELOG.find(x => x.v === '2.140.0').notes.map(n => n.t || n).join(' ')));
   ok(wn, '7. What\'s new talks about lending a hand');
   ok(!errs.length, '8. no page errors ' + errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASS');

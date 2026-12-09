@@ -1,5 +1,5 @@
 'use strict';
-/* 2.141 One Build mode (Eli, 9 Dec: "just one build mode, and when you hover on a hex it shows a list of
+/* 2.142 One Build mode (Eli, 9 Dec: "just one build mode, and when you hover on a hex it shows a list of
    options you can do there").
    - B, the 🔨 Build button by Menu, the Workshop building and the house menu all open the same Build mode,
      on your own island or (for the house's builders) the house island. It replaces the Workshop window and

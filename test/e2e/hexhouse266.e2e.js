@@ -41,7 +41,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   await p.waitForFunction(() => HX3.kit && IS3.house === 'hexh', null, { timeout: 20000 }).catch(() => { }); await sleep(1500);
   ok(await p.evaluate(() => IS3.house === 'hexh' && IS3.world.children.length > 200), '2. house island built in 3D on hexes ' + await p.evaluate(() => IS3.house + ' ' + IS3.world.children.length));
   await p.screenshot({ path: S + '/house-hex.png' });
-  ok(await p.$('#isfull .hhring [data-bm=on]') && await p.$('#isfull .bmfab [data-bm=on]'), '2b. leaders get Build mode (roads and walls are in it since 2.141)');
+  ok(await p.$('#isfull .hhring [data-bm=on]') && await p.$('#isfull .bmfab [data-bm=on]'), '2b. leaders get Build mode (roads and walls are in it since 2.142)');
   // 3. an unlinked building loses its perk; a road brings it back
   await p.evaluate(() => { HI.doc.b._rd = []; HI.ut += 'x'; });
   ok(await p.evaluate(() => !hhLinkedKeys().has('library') && !(hiPerks().sp > 0)), '3. no road, no perk');
