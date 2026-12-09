@@ -379,7 +379,7 @@ function sgWarHtml(d) {
   if (typeof alWarHtml === 'function') parts.push(alWarHtml(d)); // 2.140: lend a hand
   // the other houses
   const myP = sgPow(d);
-  parts.push(`<div class="ftlbl">🏰 The houses · ours: rating ${sgRt(d)}, power ${myP}, ${act.length} active</div><table class="sgtab"><tr><th>House</th><th>Rating</th><th>Active</th><th>Power</th><th></th></tr>${T.map(t => `<tr><td>${esc(sgHn(t.h))}</td><td>${t.rt}</td><td>${t.act}</td><td>${t.pow}${t.act ? ` <span class="tag">${t.M.n}</span>` : ''}</td><td class="small-text ${t.ok ? '' : 'muted'}">${t.ok ? (t.rev ? '🔥 Revenge: +20%' : 'Can be sieged') : esc(t.why)}</td></tr>`).join('')}</table>`);
+  parts.push(`<div class="ftlbl">🏰 The houses · ours: rating ${sgRt(d)}, power ${myP}, ${act.length} active</div><table class="sgtab"><tr><th>House</th><th>Rating</th><th>Active</th><th>Power</th><th></th></tr>${T.map(t => `<tr><td>${esc(sgHn(t.h))}${typeof t2Crown === 'function' ? t2Crown(t.h) : ''}</td><td>${t.rt}</td><td>${t.act}</td><td>${t.pow}${t.act ? ` <span class="tag">${t.M.n}</span>` : ''}</td><td class="small-text ${t.ok ? '' : 'muted'}">${t.ok ? (t.rev ? '🔥 Revenge: +20%' : 'Can be sieged') : esc(t.why)}</td></tr>`).join('')}</table>`);
   // history
   const log = (g.log || []).filter(L => L.as !== 'cx');
   if (log.length) parts.push(`<div class="ftlbl">📜 War log</div>${log.map(L => sgLogHtml(L)).join('')}`);
@@ -482,9 +482,10 @@ async function sgWatch(id, u, i) {
 // the house island while visiting
 function sgVisitView() {
   const V = SG_VIS, h = hsHouse(V.h), own = V.h === V.home.h;
-  const hud = `<div class="ishud is-tl"><div class="islvl house" style="--hc:${h?.col || '#888'}"><b>⚔️</b><div><span>${esc(sgHn(V.h))} island · ${V.why === 'watch' ? 'replay' : 'siege'}</span></div></div></div>`;
+  const hud = `<div class="ishud is-tl"><div class="islvl house" style="--hc:${h?.col || '#888'}"><b>⚔️</b><div><span>${esc(V.nm || sgHn(V.h) + ' island')} · ${V.why === 'watch' ? 'replay' : V.why === 'spar' ? 'friendly spar' : 'siege'}</span></div></div></div>`;
   if (ui.sgRun) return isFrame('house', hud, sgRunHtml());
   if (V.why === 'march') return isFrame('house', hud, isPanel(`⚔️ March on ${esc(sgHn(V.h))}`, sgMarchHtml()));
+  if (V.why === 'spar' && typeof spHtml === 'function') return isFrame('house', hud, isPanel(`⚔️ Friendly spar: ${esc(V.nm || '')}`, spHtml())); // 2.141 (spars.js)
   if (V.why === 'fort') return isFrame('house', `<div class="ishud is-tl"><div class="islvl house" style="--hc:#c92a2a"><b>🏯</b><div><span>Fortified test island · level ${ui.sgFortLv || 5}</span></div></div></div>`, isPanel('🏯 Fortified test island', sgFortHtml()));
   return isFrame('house', hud + `<div class="ishud is-bc sgctl"><button class="btn primary" data-sg="home">🏠 Back to ${own ? 'the War room' : 'our island'}</button></div>`);
 }
