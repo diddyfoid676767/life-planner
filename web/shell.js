@@ -53,7 +53,7 @@ function shellPanel(html) { return view === 'islands' ? '' : html; }
 // ---------- HUD (2.78: no top bar) ----------
 // top-left counters, one round Menu button bottom-right that opens a ring of the places (keys 1 to 6),
 // banners along the top, and the running timer as a small pill at the bottom
-const SHELL_RING = [['notice', '📜', 'Notice Board'], ['library', '📚', 'Library'], ['training', '💪', 'Training hall'], ['tavern', '🍺', 'Tavern'], ['hall', '🏰', 'Hall'], ['market', '🛒', 'Market'], ['workshop', '🔨', 'Workshop', 'B']];
+const SHELL_RING = [['notice', '📜', 'Notice Board'], ['library', '📚', 'Library'], ['training', '💪', 'Training hall'], ['tavern', '🍺', 'Tavern'], ['hall', '🏰', 'Hall'], ['market', '🛒', 'Market'], ['workshop', '🔨', 'Build', 'B']];
 function shellHud() {
   const hud = document.getElementById('hudc'); if (!hud || typeof D !== 'object' || !D) return;
   let st = '';
