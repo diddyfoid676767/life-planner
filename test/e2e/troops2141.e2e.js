@@ -137,6 +137,8 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   }, today);
   ok(st4.keys.includes('archer') && st4.keys.includes('magetw') && st4.keys.includes('lbank') && st4.wl === 8, '4. a friend\'s island becomes a fortress: Watchtower → archer tower, Mage tower → mage tower, walls stay walls ' + JSON.stringify(st4));
   await sleep(1500);
+  ok(!(await ev(() => !!document.querySelector('#isfull [data-spar="go"]'))), '4a. spars are switched off: no ⚔️ button');
+  await ev(() => { SP_CFG.on = true; HX3.sig = ''; render(); }); await sleep(800);
   await clk('#isfull [data-spar="go"]');
   await p.waitForFunction(() => SG_VIS?.why === 'spar' && IS3.house === 'hexh', null, { timeout: 15000 }).catch(() => { }); await sleep(1500);
   const s4 = await ev(() => ({ txt: document.querySelector('#isfull')?.innerText || '', why: SG_VIS?.why }));
@@ -171,7 +173,7 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
   });
   ok(m6.c === 'flinders' && m6.med.join() === 'flinders1,molland2,pascoe3' && m6.crown && m6.txt && m6.war && m6.no === '', '6. last term\'s top 3 get medals and the winner is House of the term ' + JSON.stringify(m6));
 
-  const wn = await ev(() => CHANGELOG[0].v === '2.141.0' && /Siege Workshop/.test(CHANGELOG[0].notes.map(n => n.t || n).join(' ')));
+  const wn = await ev(() => CHANGELOG.find(x => x.v === '2.141.0') && /Siege Workshop/.test(CHANGELOG.find(x => x.v === '2.141.0').notes.map(n => n.t || n).join(' ')));
   ok(wn, '7. What\'s new talks about the new things');
   ok(!errs.length, '8. no page errors ' + errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASS');

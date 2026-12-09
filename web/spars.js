@@ -10,7 +10,8 @@
    - 🏆 Term medals: the season ranking (terms2.js) now hands out 🥇🥈🥉 at the end of each term, and the winner is
      👑 House of the term until the next term ends. */
 
-const SP_CFG = { gen: ['banner', 'yard', 'tent', 'signal'], map: { watch: 'archer', mage: 'magetw', catapult: 'magetw', camp: 'guard', cottage: 'lbank', garden: 'lbank', watermill: 'lbank', lumber: 'ebank', mine: 'ebank', forge: 'ebank', store: 'treasury' } };
+// 2.141.1: on = friendly spars switched on. Off for now (Eli); everything else here stays
+const SP_CFG = { on: false, gen: ['banner', 'yard', 'tent', 'signal'], map: { watch: 'archer', mage: 'magetw', catapult: 'magetw', camp: 'guard', cottage: 'lbank', garden: 'lbank', watermill: 'lbank', lumber: 'ebank', mine: 'ebank', forge: 'ebank', store: 'treasury' } };
 AL_CFG.pay = .3; // 2.141: lenders get this share of the run's reward
 
 // ---------- friendly spars ----------
@@ -33,11 +34,11 @@ function spDoc(st) {
 }
 const spBest = () => { const a = trSt(); return (a.spar = a.spar || {}); };
 function spVisitBtn() {
-  const V = ui.hxVisit; if (!V?.st || !V.uid) return '';
+  const V = ui.hxVisit; if (!SP_CFG.on || !V?.st || !V.uid) return '';
   return `<button class="isbtn" data-spar="go" title="Lead your army against a copy of this island. No loot, nothing is damaged">⚔️<span>Friendly spar</span></button>`;
 }
 function spGo() {
-  const V = ui.hxVisit; if (!V?.st) return;
+  const V = ui.hxVisit; if (!SP_CFG.on || !V?.st) return;
   if (!hsState().id) { toast('⚔️ Friendly spar', 'Join a house to lead an army.'); return; }
   if (!window.THREE) { toast('⚔️ Friendly spar', 'Spars need the 3D view.'); return; }
   const back = { uid: V.uid, n: V.n, st: V.st, from: V.from };
