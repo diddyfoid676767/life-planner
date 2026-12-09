@@ -1,0 +1,43 @@
+Sound effects: RPG Audio, Impact Sounds and Interface Sounds by Kenney (www.kenney.nl),
+CC0 1.0 Universal (public domain). Packed by tools/sfx-pack.sh.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Boss-fight sounds (2.107, web/sfx/b_* g_* m_* l_* t_* w_* h_* v_* x_*.ogg). Each one is a single recorded sound from
+the libraries below, used as it is: converted to mono ogg, trimmed to length and set to one loudness by
+tools/fight-sfx-pack-2107.sh. Nothing is pitched, layered or mixed. The exact source file of every sound is listed in
+that script.
+
+* 0 A.D. sound effects, copyright (C) Wildfire Games, http://www.wildfiregames.com/
+  Licensed under Creative Commons Attribution-ShareAlike 3.0: http://creativecommons.org/licenses/by-sa/3.0/
+  (lion roars, sword swings and hits, flesh impacts, siege impacts, fire, wind, building collapse).
+  Source: https://github.com/0ad/0ad (binaries/data/mods/public/audio).
+  These files, as converted here, are shared under the same CC BY-SA 3.0 licence.
+
+* Flare (fantasycore) sound effects by the Flare project contributors, https://flarerpg.org/
+  Licensed under Creative Commons Attribution-ShareAlike 3.0: http://creativecommons.org/licenses/by-sa/3.0/
+  (minotaur, wyvern, zombie and grave creature voices, quake, freeze, shock, fireball, teleport, heartbeat,
+  cave wind, hurt voices). Source: https://github.com/flareteam/flare-game (mods/fantasycore/soundfx).
+  These files, as converted here, are shared under the same CC BY-SA 3.0 licence.
+
+* CC0 1.0 (public domain), from opengameart.org and kenney.nl via the mirror
+  github.com/novincode/atomcut-library (licence recorded in each pack's pack.json):
+  80 CC0 creature SFX and 80 creature SFX #2 (rubberduck), 75 CC0 breaking/falling/hit SFX (rubberduck),
+  100 CC0 SFX (rubberduck), 100 CC0 metal and wood SFX (rubberduck), 40 CC0 water/splash/slime SFX (rubberduck),
+  25 CC0 mud SFX (rubberduck), Magic spell SFX (jaggedstone), Dialog vocal samples (mirceakitsune),
+  Fantasy sound effects tinysized (vehicle), 8 wet squish impacts and 35 wooden cracks (qubodup),
+  Book flip sounds (voltiment555), Random SFX, Impact Sounds and RPG Audio (Kenney), and AtomCut's impacts-risers pack.
+
+Impact sounds (2.109, web/sfx/g_hit* g_weak* g_deflect* g_whiff* g_phit* g_block* g_pguard.ogg): single recordings from the 0 A.D.
+library above (sword hits, shield hits, flesh impacts, pike and spear swings), converted and trimmed by tools/fight-sfx-pack-2109.sh,
+not otherwise changed. Shared under the same CC BY-SA 3.0 licence.
+
+Boss-fight music (2.125, web/music/*.ogg). Free to use, CC0 1.0 / public domain, from the FreePD collection
+(https://freepd.com, https://github.com/0lhi/freepd). Converted to Opus ogg and trimmed by tools/boss-music-pack-2125.sh.
+  somnus     "Strength of the Titans" by Kevin MacLeod
+  morrow     "Chronos" by Alexander Nakarada
+  leviathan  "The Abyss" by Alexander Nakarada
+  grothmar   "Ancient Rite" by Kevin MacLeod
+  wraith     "Nightmare" by Alexander Nakarada
+  hydra      "The Enemy" by Alexander Nakarada
+  veil       "Mysterious Lights" by Bryan Teoh
+  withering  "Black Knight" by Rafael Krux
