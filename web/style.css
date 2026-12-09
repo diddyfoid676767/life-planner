@@ -4429,8 +4429,8 @@ dialog#mwImp { width: min(820px, 96vw); max-height: 90vh; overflow: auto; }
 .sga-c.sk i { background: #9775fa; color: #fff; }
 .sga-c.sp i { background: #4dabf7; color: #fff; } /* 2.139: siege spells */
 .sga-c.sp.on { border-color: #74c0fc; box-shadow: 0 0 0 2px rgba(116, 192, 252, .5); }
-.sgs-pick { margin-top: 8px; }
-.sgs-row { font-size: 13px; padding: 2px 0; }
+.sgs-pick, .sgb-pick { margin-top: 8px; }
+.sgs-row, .sgb-row { font-size: 13px; padding: 2px 0; }
 .al-pick { margin-top: 8px; } /* 2.140: allies who lent a hand */
 .al-rows { display: flex; flex-wrap: wrap; gap: 6px; }
 .al-row { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 10px; border: 1px solid var(--border, rgba(255, 255, 255, .15)); background: rgba(255, 255, 255, .04); color: inherit; cursor: pointer; text-align: left; }
@@ -4622,3 +4622,9 @@ body.world-on:has(#trackp:not([hidden])) .isfull .ispop.bp { width: min(640px, c
 .tr-act { text-align: right; }
 .tr-up { position: relative; display: inline-block; overflow: hidden; padding: 6px 12px; border-radius: 10px; border: 1px solid #ffe8a3; background: rgba(255, 201, 77, .12); font-size: 12px; font-weight: 700; }
 .tr-up i { position: absolute; left: 0; bottom: 0; height: 3px; background: #ffd43b; }
+/* 2.141 (troop stage T7): the Body move card, siege engines, term medals */
+.sga-c.bm i { background: #ff922b; color: #fff; }
+.al-row.off { opacity: .45; cursor: default; }
+.sge-pick { margin-top: 8px; }
+.t2medals { margin-top: 8px; }
+.t2medals p { margin: 4px 0; }

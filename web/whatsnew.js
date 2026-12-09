@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.141.0', notes: [
+    { t: 'Your Body move is now a second hero ability in sieges (key Q): a Power hit, Whirlwind, Charge, Brace or a quick heal, stronger with more Body', k: 'new' },
+    { t: 'New house building, the 🛠️ Siege Workshop (house level 7): bring a battering ram, or a catapult from level 2, on your attacks', k: 'new' },
+    { t: 'Friendly spars: visit a friend\'s or housemate\'s island and press ⚔️ to attack a copy of it. No loot, nothing gets damaged', k: 'new' },
+    { t: 'Lending a hand now pays you a share of the reward, and each term the top 3 houses win medals, with the winner crowned 👑 House of the term', k: 'new' },
+  ] },
   { v: '2.140.0', notes: [
     { t: 'Lend a hand: offer your character in the War room, and housemates can bring you on their attacks as a second hero. Build the new 🏯 Keep of Allies (house level 4) to bring up to 3 allies', k: 'new' },
     { t: 'Siege spells now grow with your Mind stat', k: 'tweak' },

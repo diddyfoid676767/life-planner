@@ -91,7 +91,7 @@ function hxVisitState(row) {
 function hxVisitView() {
   const V = ui.hxVisit;
   const hud = `<div class="ishud is-tl"><div class="hxvisit"><span>🏘️ Visiting <b>${esc(V.n || 'a housemate')}</b>'s island</span><small>Look around: nothing here can be changed.</small></div></div>
-    <div class="ishud is-bl">${V.from === 'plaza' ? '<button class="isbtn big" data-pz="back" title="Back to the Plaza (Esc)">🏛️<span>Back to the Plaza</span></button><button class="isbtn" data-hx="vhome" title="Home to your own island">🏝️<span>Home</span></button>' : '<button class="isbtn big" data-hx="vhome" title="Back to your island (Esc)">🏝️<span>Back home</span></button><button class="isbtn" data-hx="panel" data-v="visit">🏘️<span>Visit</span></button>'}</div>`;
+    <div class="ishud is-bl">${V.from === 'plaza' ? '<button class="isbtn big" data-pz="back" title="Back to the Plaza (Esc)">🏛️<span>Back to the Plaza</span></button><button class="isbtn" data-hx="vhome" title="Home to your own island">🏝️<span>Home</span></button>' : '<button class="isbtn big" data-hx="vhome" title="Back to your island (Esc)">🏝️<span>Back home</span></button><button class="isbtn" data-hx="panel" data-v="visit">🏘️<span>Visit</span></button>'}${typeof spVisitBtn === 'function' ? spVisitBtn() : ''}</div>`;
   return isFrame('personal', hud, ui.isPanel === 'visit' ? isPanel('🏘️ Visit a housemate', hxVisitHtml()) : '');
 }
 function hxVisitHtml() {
