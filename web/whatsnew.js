@@ -10,6 +10,9 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.141.1', notes: [
+    { t: 'Friendly spars are switched off for now', k: 'tweak' },
+  ] },
   { v: '2.141.0', notes: [
     { t: 'Your Body move is now a second hero ability in sieges (key Q): a Power hit, Whirlwind, Charge, Brace or a quick heal, stronger with more Body', k: 'new' },
     { t: 'New house building, the 🛠️ Siege Workshop (house level 7): bring a battering ram, or a catapult from level 2, on your attacks', k: 'new' },
