@@ -203,9 +203,9 @@ function knTrain() {
   KN_TR_C = { k: key, v: out };
   return out;
 }
-// the cape grows grander every 10 levels: trim at 10, double trim at 20, gold sun at 30, stars at 40, a shining crest at 50
+// your tabard grows grander every 10 levels (it was the cape until 2.146): trim at 10, double trim at 20, gold sun at 30, stars at 40, a shining crest at 50
 const knTier = (lv = typeof solisLevel === 'function' ? solisLevel().n : 1) => Math.min(5, Math.floor(lv / 10));
-const KN_TIER_TXT = ['', 'gold trim on your cape', 'a double gold trim', 'a gilded sun crest', 'stars stitched on your cape', 'a shining sun crest'];
+const KN_TIER_TXT = ['', 'a wide gold trim on your tabard', 'a double gold trim', 'a gilded ring round your crest', 'stars stitched on your tabard', 'a shining crest'];
 
 // 2.113: in the capture phase, so a Wear click that redraws the Hall's gear list can't land on the forge button that takes its place
 document.addEventListener('click', e => { const b = e.target.closest('[data-kn="forge"]'); if (b) { e.preventDefault(); knForge(b.dataset.id); } }, true);

@@ -2,11 +2,11 @@
 /* The troops' own models (2.136, troop stage T2). Loaded after hero.js, before siege4.js.
    web/hero/troops.glb (tools/troops-pack.mjs) holds:
    - the KayKit Adventurers (CC0): Knight = Swordsman, Rogue (hooded) = Archer, Barbarian = Brute, Mage = Healer,
-     on one shared rig ("K"), each body one skinned mesh, with their weapons, hats and capes on the bones;
+     on one shared rig ("K"), each body one skinned mesh, with their weapons and hats on the bones;
    - Quaternius Ultimate Monsters (CC0): Mushnub = Scamp, Spiky Blob = Boomcap; 2.137: Yeti = Stoneback, Dino = Charger,
      Wizard blob = Lumen Mage; 2.138 (troop stage T4): Armabee = Armabee, Dragon = Ember Drake (the flyers);
      2.139 (troop stage T5): Ghost = Wisp.
-   Each type looks different at each troop level (bigger weapons, a shield, a helmet or hat, a cape, then gold at
+   Each type looks different at each troop level (bigger weapons, a shield, a helmet or hat, then gold at
    level 5). A troop is a clone of a ready-made template for its type and level, so every troop of a type shares
    the same meshes and materials (only the bones are its own). tmMake() returns the same shape as heroMake()
    ({ root, play, update, speed, dispose }), so the siege view, replays and the Critter Pen use it as before.
@@ -23,10 +23,10 @@ const TM = { gltf: null, loading: null, fail: false, tpl: {}, mats: {}, ht: {} }
 // per type: the rig, how tall it stands (in the siege's units, before the level growth), and what it carries
 // at each level (props by name, from troops.glb). col tints the monsters (their own colours are flat).
 const TM_LOOK = {
-  sword: { rig: 'K', ht: 1.05, lv: [['1H_Sword'], ['1H_Sword', 'Round_Shield'], ['1H_Sword', 'Round_Shield', 'Knight_Helmet'], ['1H_Sword', 'Badge_Shield', 'Knight_Helmet', 'Knight_Cape'], ['1H_Sword', 'Spike_Shield', 'Knight_Helmet', 'Knight_Cape']] },
-  archer: { rig: 'K', ht: 1.0, lv: [['1H_Crossbow'], ['1H_Crossbow', 'Knife_Offhand'], ['1H_Crossbow', 'Knife_Offhand', 'Rogue_Cape'], ['2H_Crossbow', 'Rogue_Cape'], ['2H_Crossbow', 'Rogue_Cape']] },
-  brute: { rig: 'K', ht: 1.4, lv: [['1H_Axe'], ['1H_Axe', '1H_Axe_Offhand'], ['2H_Axe', 'Barbarian_Hat'], ['2H_Axe', 'Barbarian_Hat', 'Barbarian_Cape'], ['2H_Axe', 'Barbarian_Hat', 'Barbarian_Cape']] },
-  healer: { rig: 'K', ht: 1.0, lv: [['1H_Wand'], ['1H_Wand', 'Mage_Hat'], ['2H_Staff', 'Mage_Hat'], ['2H_Staff', 'Mage_Hat', 'Mage_Cape'], ['2H_Staff', 'Mage_Hat', 'Mage_Cape', 'Spellbook']] },
+  sword: { rig: 'K', ht: 1.05, lv: [['1H_Sword'], ['1H_Sword', 'Round_Shield'], ['1H_Sword', 'Round_Shield', 'Knight_Helmet'], ['1H_Sword', 'Badge_Shield', 'Knight_Helmet'], ['1H_Sword', 'Spike_Shield', 'Knight_Helmet']] },
+  archer: { rig: 'K', ht: 1.0, lv: [['1H_Crossbow'], ['1H_Crossbow', 'Knife_Offhand'], ['1H_Crossbow', 'Knife_Offhand'], ['2H_Crossbow'], ['2H_Crossbow']] },
+  brute: { rig: 'K', ht: 1.4, lv: [['1H_Axe'], ['1H_Axe', '1H_Axe_Offhand'], ['2H_Axe', 'Barbarian_Hat'], ['2H_Axe', 'Barbarian_Hat'], ['2H_Axe', 'Barbarian_Hat']] },
+  healer: { rig: 'K', ht: 1.0, lv: [['1H_Wand'], ['1H_Wand', 'Mage_Hat'], ['2H_Staff', 'Mage_Hat'], ['2H_Staff', 'Mage_Hat'], ['2H_Staff', 'Mage_Hat', 'Spellbook']] },
   scamp: { rig: 'M_scamp', ht: .78, col: { Main: '#f1dcc0', Secondary: '#e03131' }, lv: [[], ['sack'], ['sack', 'coin'], ['sack2', 'coin', 'scarf'], ['sack2', 'coin', 'scarf', 'crown']] },
   boom: { rig: 'M_boom', ht: .8, col: { Main: '#3d4148' }, lv: [['fuse'], ['fuse', 'band'], ['fuse', 'band', 'stripe'], ['fuse2', 'band', 'stripe'], ['fuse2', 'band', 'stripe', 'crown']] },
   // 2.137 (troop stage T3): the Yeti as a grey Stoneback with rocks on its back, the Dino as the Charger, the Wizard blob as the Lumen Mage.

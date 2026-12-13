@@ -1,6 +1,5 @@
-// 2.105: the Sun Knight look. Players get a cape (kit colour, house-colour hem, the Solis sun) and a tabard with
-// their house's colour and animal; villagers get neither; a cape from the shop replaces the knight's cape;
-// low quality skips the ink outline; the cape swings back as you run.
+// 2.105: the Sun Knight look. Players get a tabard with their house's colour and animal; villagers get none;
+// low quality skips the ink outline. 2.146: no capes at all (not the knight's, not the shop's), and the shop capes are refunded.
 // Usage: build into DIR/LifePlanner (go build -tags noseed) with DIR/data, then: node test/e2e/knight2105.e2e.js DIR
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs');
 const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -23,17 +22,17 @@ const S = process.argv[2]; const sleep = ms => new Promise(r => setTimeout(r, ms
       D.settings.seenVersion = '9.9.9'; D.settings.guidesSeen = ['hexmove', 'hexhouse', 'launch', 'game']; save(); view = 'islands'; ui.isTab = 'personal'; render(); });
     ok(await until(() => typeof heroReady === 'function' && heroReady(), null, 120), '1. the character pack loads');
     const a = await ev(() => { const H = heroMake({ house: 'flinders' }); const r = { house: H.knight?.house, cape: !!H.knight?.cape, ink: H.outline?.list.length || 0, tab: H.root.getObjectByProperty('type', 'Mesh') != null, head: H.bone('Head')?.scale.x }; H.dispose(); return r; });
-    ok(a.house === 'flinders' && a.cape && a.ink > 0 && a.head > 1.1, '2. a player is a Sun Knight: Flinders tabard, a cape, an ink outline, a bigger head ' + JSON.stringify(a));
+    ok(a.house === 'flinders' && !a.cape && a.ink > 0 && a.head > 1.1, '2. a player is a Sun Knight: Flinders tabard, no cape, an ink outline, a bigger head ' + JSON.stringify(a));
     const n = await ev(() => { const H = heroMake({ house: '' }); const r = [H.knight?.house, !!H.knight?.cape]; H.dispose(); return r; });
-    ok(n[0] === '' && n[1], '3. with no house the tabard falls back to the sun (no house set) ' + JSON.stringify(n));
+    ok(n[0] === '' && !n[1], '3. with no house the tabard falls back to the sun (no house set) ' + JSON.stringify(n));
     const v = await ev(() => { let s = 1; const H = heroVillager(() => (s = (s * 9301 + 49297) % 233280) / 233280); const r = H.knight; H.dispose(); return r; });
     ok(v === null, '4. villagers have no cape or tabard');
-    const c = await ev(() => { const H = heroMake({ house: 'molland', spec: { ...avatarSpec(), extra: 'x_cape' } }); const r = [H.knight?.house, !!H.knight?.cape]; H.dispose(); return r; });
-    ok(c[0] === 'molland' && !c[1], '5. a shop cape replaces the knight cape (the tabard stays) ' + JSON.stringify(c));
+    const c = await ev(() => { const H = heroMake({ house: 'molland', spec: { ...avatarSpec(), extra: 'x_capeVoid' } }); let n = 0; H.fig.traverse(o => { if (o.isMesh) n++; }); const r = [H.knight?.house, n]; H.dispose(); const H2 = heroMake({ house: 'molland', spec: { ...avatarSpec(), extra: 'x_none' } }); let n2 = 0; H2.fig.traverse(o => { if (o.isMesh) n2++; }); H2.dispose(); return [...r, n2]; });
+    ok(c[0] === 'molland' && c[1] === c[2], '5. an old shop cape draws nothing (the tabard stays) ' + JSON.stringify(c));
+    const rf = await ev(() => { D.arena.heroRefund = 2; D.arena.owned = { ...(D.arena.owned || {}), x_capeVoid: '2026-01-01' }; D.arena.av = { ...myAv(), extra: 'x_capeVoid' }; const s = cdState(), l0 = s.got?.l || 0; heroRefund(); return [myAv().extra, !!D.arena.owned.x_capeVoid, (cdState().got?.l || 0) - l0, D.arena.heroRefund]; });
+    ok(rf[0] === 'x_none' && !rf[1] && rf[2] > 0 && rf[3] === 3, '5b. a bought cape is taken off and refunded once ' + JSON.stringify(rf));
     const lq = await ev(() => { D.settings.lowQuality = true; const H = heroMake({}); const r = H.outline; H.dispose(); D.settings.lowQuality = false; return r; });
     ok(lq === null, '6. low quality skips the outline');
-    const sw = await ev(() => { const H = heroMake({ house: 'hudson' }); const g = new THREE.Group(); g.add(H.root); g.updateMatrixWorld(true); H.update(1 / 60); const st = H.knight.cape.rotation.x; for (let i = 0; i < 60; i++) { H.root.position.z += .08; H.root.updateMatrixWorld(true); H.update(1 / 60); } const run = H.knight.cape.rotation.x; H.dispose(); return [st, run].map(x => +x.toFixed(2)); });
-    ok(Math.abs(sw[0]) < .1 && sw[1] < -.4, '7. the cape hangs still standing and swings back when running ' + sw);
     await ev(() => { D.house = { ...(D.house || {}), id: 'pascoe' }; save(); });
     // 2.105: the Walk button is clear of Track, open or closed
     const clear = async () => p.evaluate(() => { const a = document.querySelector('[data-wk="on"]').getBoundingClientRect(), e = document.elementFromPoint(a.x + a.width / 2, a.y + a.height / 2); return !!e?.closest('[data-wk="on"]'); });
