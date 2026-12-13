@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.147.0', notes: [
+    { t: 'Characters look smoother: softer light and shade, and a cleaner outline that no longer breaks at corners', k: 'tweak' },
+    { t: 'Your kit colour has smooth edges now, with no stray specks on armour and no pale patches on the Mage and Barbarian shirts', k: 'fix' },
+    { t: 'Moving between standing, walking and running blends more gently', k: 'tweak' },
+  ] },
   { v: '2.146.0', notes: [
     { t: 'Capes are gone from every character: your knight, other players and troops. Your tabard still shows your house', k: 'tweak' },
     { t: 'Your level rewards now show on your tabard instead: gold trim, a gilded crest ring, stars and a shining crest', k: 'tweak' },

@@ -99,8 +99,50 @@ async function heroTexLoad(name) {
   for (let i = 0; i < w * h; i++) { const s = Math.round(m[i * 4] / 40); if (s > 0 && s < 8) { sum[s] += .2126 * lin(p[i * 4]) + .7152 * lin(p[i * 4 + 1]) + .0722 * lin(p[i * 4 + 2]); n[s]++; } }
   const ref = new Float32Array(8); for (let s = 0; s < 8; s++) ref[s] = n[s] ? sum[s] / n[s] : .3;
   const map = new THREE.Texture(img); map.flipY = false; map.encoding = THREE.sRGBEncoding; map.anisotropy = 4; map.needsUpdate = true;
-  const mask = new THREE.Texture(msk); mask.flipY = false; mask.minFilter = mask.magFilter = THREE.NearestFilter; mask.generateMipmaps = false; mask.needsUpdate = true;
-  HERO.tex[name] = { map, mask, ref };
+  // 2.147: tidy the mask: a lone texel that none of its neighbours share (a stray speck of kit colour on a pauldron,
+  // a pale hole in a collar) takes the slot most of its neighbours have
+  const sl = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) sl[i] = Math.round(m[i * 4] / 40);
+  for (let pass = 0; pass < 2; pass++) {
+    const src = sl.slice();
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+      const i = yy * w + xx, me = src[i], cnt = new Uint8Array(8); let same = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const X = xx + dx, Y = yy + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const v = src[Y * w + X]; if (v === me) same++; if (v < 8) cnt[v]++; }
+      if (same >= 2) continue;
+      let best = me, bn = 0; for (let v = 0; v < 8; v++) if (cnt[v] > bn) { bn = cnt[v]; best = v; }
+      if (bn >= 4) sl[i] = best;
+    }
+  }
+  // and fill the holes: a small patch the mask left out (a dark crease painted on the shirt) that is surrounded by one
+  // colour slot joins it, and a small fleck of kit colour on plain cloth goes
+  const seen = new Uint8Array(w * h), q = new Int32Array(w * h);
+  for (let i0 = 0; i0 < w * h; i0++) {
+    if (seen[i0] || (sl[i0] !== 0 && sl[i0] !== 2)) continue;
+    const me = sl[i0]; let qn = 0, qi = 0, edge = -1, mixed = false; q[qn++] = i0; seen[i0] = 1;
+    while (qi < qn) {
+      const i = q[qi++], xx = i % w, yy = (i / w) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const X = xx + dx, Y = yy + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) { mixed = true; continue; }
+        const j = Y * w + X, v = sl[j];
+        if (v === me) { if (!seen[j]) { seen[j] = 1; q[qn++] = j; } } else if (edge < 0) edge = v; else if (edge !== v) mixed = true;
+      }
+    }
+    if (!mixed && edge >= 0 && qn <= (me === 0 ? 160 : 40) && (me === 0 || edge === 0)) for (let k = 0; k < qn; k++) sl[q[k]] = edge;
+  }
+  // and grow the kit colour over the rest of the same pale cloth it was painted on (the mask missed parts of shirts)
+  if (name === 'T_Peasant' && n[2] > 50) { // only the Peasant shirt needs it; on the Ranger's darker cloth it would spill onto the leather
+    const lum = i => .2126 * lin(p[i * 4]) + .7152 * lin(p[i * 4 + 1]) + .0722 * lin(p[i * 4 + 2]), lo = ref[2] * .55, hi = ref[2] * 1.6;
+    for (let pass = 0; pass < 24; pass++) {
+      const add = [];
+      for (let i = 0; i < w * h; i++) {
+        if (sl[i] !== 0) continue; const xx = i % w, yy = (i / w) | 0, L = lum(i); if (L < lo || L > hi) continue;
+        if ((xx > 0 && sl[i - 1] === 2) || (xx < w - 1 && sl[i + 1] === 2) || (yy > 0 && sl[i - w] === 2) || (yy < h - 1 && sl[i + w] === 2)) add.push(i);
+      }
+      if (!add.length) break; for (const i of add) sl[i] = 2;
+    }
+  }
+  const md = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i++) { md[i * 4] = sl[i] * 40; md[i * 4 + 3] = 255; }
+  const mask = new THREE.DataTexture(md, w, h, THREE.RGBAFormat); mask.flipY = false; mask.minFilter = mask.magFilter = THREE.NearestFilter; mask.generateMipmaps = false; mask.needsUpdate = true;
+  HERO.tex[name] = { map, mask, ref, size: w };
 }
 function heroLoad() {
   if (HERO.gltf || HERO.fail) return Promise.resolve(HERO.gltf);
@@ -123,37 +165,89 @@ function heroOutfitOf(clsId) { return HERO_OUTFIT[clsId] || 'Rogue'; }
 function heroBody(L) { return L.body === 'f' || L.body === 'm' ? L.body : (L.lashes === 'lashes' || ['h_long', 'h_bob', 'h_pony', 'h_bun', 'h_pigtails', 'h_spacebuns', 'h_braids', 'h_wavy', 'h_straight', 'h_band', 'h_shoulder', 'h_hooded'].includes(L._hair) ? 'f' : 'm'); }
 
 // ---------- materials: toon light, painted texture, your colours on the masked parts ----------
-let HERO_GRAD = null;
+// 2.147: smoother characters. Each look sets the light ramp, the ink outline's thickness, an unbroken outline and smooth colour edges.
+//   classic: 2.105's two hard bands of light; polished: three bands with soft edges; soft: one smooth fall of light
+const HERO_LOOKS = {
+  classic: { ramp: [[0, .49], [.5, 1]], soft: 0, outline: .011 },
+  polished: { ramp: [[0, .5], [.47, .74], [.72, 1]], soft: .05, outline: .009, inkSmooth: true, smoothMask: true },
+  soft: { ramp: null, soft: 0, outline: .0065, inkSmooth: true, smoothMask: true },
+};
+let HERO_LOOK = 'polished';
+const heroLook = () => HERO_LOOKS[HERO_LOOK] || HERO_LOOKS.polished;
+const HERO_GRADS = {};
 function heroGrad() {
-  if (HERO_GRAD) return HERO_GRAD;
-  // 2.105 (Sun Knight look): two clean bands of light, like the island's toon shading
-  const d = new Uint8Array([125, 125, 125, 255, 255, 255, 255, 255]);
-  HERO_GRAD = new THREE.DataTexture(d, 2, 1, THREE.RGBAFormat); HERO_GRAD.minFilter = HERO_GRAD.magFilter = THREE.NearestFilter; HERO_GRAD.generateMipmaps = false; HERO_GRAD.needsUpdate = true;
-  return HERO_GRAD;
+  if (HERO_GRADS[HERO_LOOK]) return HERO_GRADS[HERO_LOOK];
+  const L = heroLook(), n = L.ramp && !L.soft ? 2 : 64, d = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const t = (i + .5) / n; let v;
+    if (!L.ramp) v = .5 + .5 * Math.pow(Math.min(1, Math.max(0, (t - .18) / .62)), .8); // soft: a smooth fall from lit to shade
+    else { v = L.ramp[0][1]; for (let k = 1; k < L.ramp.length; k++) { const [at, val] = L.ramp[k], prev = L.ramp[k - 1][1], e = L.soft ? Math.min(1, Math.max(0, (t - at + L.soft) / (2 * L.soft))) : t >= at ? 1 : 0; v = v + (val - prev) * e * e * (3 - 2 * e); } }
+    const b = Math.round(v * 255); d.set([b, b, b, 255], i * 4);
+  }
+  const g = new THREE.DataTexture(d, n, 1, THREE.RGBAFormat); g.minFilter = g.magFilter = n > 2 ? THREE.LinearFilter : THREE.NearestFilter; g.generateMipmaps = false; g.needsUpdate = true;
+  return (HERO_GRADS[HERO_LOOK] = g);
 }
-const HERO_FRAG = `
-  { float sl = qForce > .5 ? qForce : floor(texture2D(qMask, vUv).r * 255. / 40. + .5);
+// 2.147: the ink outline is pushed out along averaged normals, so it stays one unbroken line round hard corners
+// (the outfit's own normals are split there, and the outline used to crack). Done once per source mesh.
+const HERO_SMOOTH = new Map();
+function heroSmoothGeo(g, deg) {
+  const key = g.uuid + '|' + deg; let out = HERO_SMOOTH.get(key); if (out) return out;
+  out = g.clone(); const P = out.attributes.position, N = out.attributes.normal; if (!N) { HERO_SMOOTH.set(key, out); return out; }
+  const groups = new Map(), k = i => Math.round(P.getX(i) * 1e4) + ',' + Math.round(P.getY(i) * 1e4) + ',' + Math.round(P.getZ(i) * 1e4);
+  for (let i = 0; i < P.count; i++) { const kk = k(i); let a = groups.get(kk); if (!a) groups.set(kk, a = []); a.push(i); }
+  const cos = deg >= 180 ? -2 : Math.cos(deg * Math.PI / 180), src = Float32Array.from(N.array), nv = new THREE.Vector3(), o = new THREE.Vector3();
+  for (const a of groups.values()) {
+    if (a.length < 2) continue;
+    for (const i of a) {
+      nv.set(0, 0, 0); const ix = i * 3;
+      for (const j of a) { const jx = j * 3; o.set(src[jx], src[jx + 1], src[jx + 2]); if (o.x * src[ix] + o.y * src[ix + 1] + o.z * src[ix + 2] >= cos) nv.add(o); }
+      if (nv.lengthSq() > 1e-8) { nv.normalize(); N.setXYZ(i, nv.x, nv.y, nv.z); }
+    }
+  }
+  N.needsUpdate = true; HERO_SMOOTH.set(key, out); return out;
+}
+const heroInkGeo = g => heroSmoothGeo(g, 180);
+// 2.147: the mask is read at the four texels around each pixel and the recoloured results are blended, so the
+// edge between your kit colour and the rest of the outfit is a smooth line, not 256-texel steps
+const HERO_FUNC = `
+  vec3 qRecol(float sl, vec3 base) {
     vec3 tc = vec3(-1.); float rf = .3;
     if (sl > .5 && sl < 1.5) { tc = qSkin; rf = qRef1; }
-    else if (sl > 1.5 && sl < 2.5 && qKitK > 0.) { tc = (qPat > .5 ? texture2D(qPatMap, vUv * 5.).rgb : qKit) * qKitD; rf = qRef2; }
+    else if (sl > 1.5 && sl < 2.5 && qKitK > 0.) { tc = (qPat > .5 ? texture2D(qPatMap, qUv * 5.).rgb : qKit) * qKitD; rf = qRef2; }
     else if (sl > 2.5 && sl < 3.5) { tc = qShoe; rf = qRef3; }
     else if (sl > 4.5 && sl < 5.5) { tc = qHair; rf = qRef5; }
     else if (sl > 5.5 && sl < 6.5) { tc = qEye; rf = qRef6; }
-    if (tc.r >= 0.) { float l = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)); vec3 g = vec3(dot(tc, vec3(.2126, .7152, .0722))); vec3 nc = mix(g, tc, .82) * mix(clamp(l / max(.02, rf), .45, 1.6), smoothstep(.25, .6, l / max(.02, rf)) * .35 + .8, .8) * .9; diffuseColor.rgb = sl > 1.5 && sl < 2.5 ? mix(diffuseColor.rgb, nc, qKitK) : nc; } }`;
+    if (tc.r < 0.) return base;
+    float l = dot(base, vec3(.2126, .7152, .0722)); vec3 g = vec3(dot(tc, vec3(.2126, .7152, .0722)));
+    vec3 nc = mix(g, tc, .82) * mix(clamp(l / max(.02, rf), .45, 1.6), smoothstep(.25, .6, l / max(.02, rf)) * .35 + .8, .8) * .9;
+    return sl > 1.5 && sl < 2.5 ? mix(base, nc, qKitK) : nc;
+  }
+  float qSlot(vec2 uv) { return floor(texture2D(qMask, uv).r * 255. / 40. + .5); }
+`;
+const HERO_FRAG = `
+  { vec3 base = diffuseColor.rgb;
+    if (qForce > .5) diffuseColor.rgb = qRecol(qForce, base);
+    else if (qSmooth < .5) diffuseColor.rgb = qRecol(qSlot(qUv), base);
+    else {
+      vec2 st = qUv * qMaskN - .5, f = fract(st), b0 = (floor(st) + .5) / qMaskN, d = vec2(1. / qMaskN, 0.);
+      float s00 = qSlot(b0), s10 = qSlot(b0 + d.xy), s01 = qSlot(b0 + d.yx), s11 = qSlot(b0 + d.xx);
+      if (s00 == s10 && s00 == s01 && s00 == s11) diffuseColor.rgb = qRecol(s00, base);
+      else diffuseColor.rgb = mix(mix(qRecol(s00, base), qRecol(s10, base), f.x), mix(qRecol(s01, base), qRecol(s11, base), f.x), f.y);
+    } }`;
 // 2.105: a soft warm light along your edges, so you stand out from the ground in any light
 const HERO_RIM = '{ float rim = pow(1. - max(0., dot(normalize(vViewPosition), normal)), 3.); outgoingLight += vec3(1., .77, .54) * rim * .3; }\n';
 function heroMatTex(name, K, force = 0, kitD = 1) {
   const T = HERO.tex[name]; if (!T) return new THREE.MeshToonMaterial({ color: '#b0a090', gradientMap: heroGrad() });
   const lin = c => c ? new THREE.Color(c).convertSRGBToLinear() : new THREE.Color(-1, -1, -1);
   const u = { qMask: { value: T.mask }, qForce: { value: force }, qSkin: { value: lin(K.skin) }, qKit: { value: lin(K.kit) }, qShoe: { value: lin(K.shoe) }, qHair: { value: lin(K.hair) }, qEye: { value: lin(K.eye) },
-    qPat: { value: K.pat ? 1 : 0 }, qPatMap: { value: K.pat || T.mask }, qKitK: { value: K.kitK }, qKitD: { value: kitD } };
+    qPat: { value: K.pat ? 1 : 0 }, qPatMap: { value: K.pat || T.mask }, qKitK: { value: K.kitK }, qKitD: { value: kitD }, qMaskN: { value: T.size || 256 }, qSmooth: { value: heroLook().smoothMask ? 1 : 0 } };
   for (const s of HERO_SLOTS) u['qRef' + s] = { value: T.ref[s] };
   const m = new THREE.MeshToonMaterial({ map: T.map, gradientMap: heroGrad() });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.fragmentShader = 'uniform sampler2D qMask, qPatMap; uniform float qForce, qPat, qKitK, qKitD, ' + HERO_SLOTS.map(x => 'qRef' + x).join(', ') + '; uniform vec3 qSkin, qKit, qShoe, qHair, qEye;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + HERO_FRAG).replace('#include <output_fragment>', HERO_RIM + '#include <output_fragment>');
+    s.fragmentShader = 'uniform sampler2D qMask, qPatMap; uniform float qForce, qPat, qKitK, qKitD, ' + HERO_SLOTS.map(x => 'qRef' + x).join(', ') + '; uniform float qMaskN, qSmooth; uniform vec3 qSkin, qKit, qShoe, qHair, qEye;\n' + s.fragmentShader.replace('void main() {', '#define qUv vUv\n' + HERO_FUNC + 'void main() {').replace('#include <map_fragment>', '#include <map_fragment>\n' + HERO_FRAG).replace('#include <output_fragment>', HERO_RIM + '#include <output_fragment>');
   };
-  m.customProgramCacheKey = () => 'qhero2';
+  m.customProgramCacheKey = () => 'qhero3' + (heroLook().smoothMask ? 's' : '');
   return m;
 }
 
@@ -305,7 +399,7 @@ function heroMake(o = {}) {
   const mixer = new THREE.AnimationMixer(rig), acts = {};
   const clip = n => G.animations.find(a => a.name === (HERO_CLIP[n] || n)) || G.animations.find(a => a.name === n);
   const H = { root, rig, fig, P, mixer, outfit, body, cur: '', act: null, bone, weapons, mats,
-    play(name, { fade = .18, loop = true, speed = 1, restart = false, from = 0 } = {}) {
+    play(name, { fade = .24, loop = true, speed = 1, restart = false, from = 0 } = {}) {
       const c = clip(name); if (!c) return null;
       let a = acts[c.name]; if (!a) a = acts[c.name] = mixer.clipAction(c);
       a.timeScale = speed;
@@ -322,7 +416,7 @@ function heroMake(o = {}) {
     // 2.103: moving on foot. Idle, walk, jog and sprint all play at once, blended by your speed, with
     // their steps kept in time, so speeding up and slowing down never pops from one clip to the next.
     // refs: the speeds the walk, jog and sprint clips look right at. H.cur is 'loco' while it runs.
-    loco(sp, { refs = [1.5, 2.7, 4.3], idle = 'Idle', fade = .2 } = {}) {
+    loco(sp, { refs = [1.5, 2.7, 4.3], idle = 'Idle', fade = .28 } = {}) {
       const L = H.lc || (H.lc = { ph: 0, acts: [] });
       L.sp = sp; L.refs = refs;
       const want = [idle, 'Walking_A', 'Running_A', 'Running_B'].map(n => { const c = clip(n); return acts[c.name] || (acts[c.name] = mixer.clipAction(c)); });
@@ -376,8 +470,9 @@ let HERO_INK = null;
 function heroInk() {
   if (!HERO_INK) {
     HERO_INK = new THREE.MeshBasicMaterial({ color: HERO_STYLE.ink, side: THREE.BackSide });
-    HERO_INK.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${HERO_STYLE.outline.toFixed(4)};`); };
-    HERO_INK.customProgramCacheKey = () => 'qink1';
+    HERO_INK.userData.w = { value: heroLook().outline };
+    HERO_INK.onBeforeCompile = s => { s.uniforms.qInkW = HERO_INK.userData.w; s.vertexShader = 'uniform float qInkW;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * qInkW;'); };
+    HERO_INK.customProgramCacheKey = () => 'qink3';
   }
   return HERO_INK;
 }
@@ -386,17 +481,18 @@ let HERO_INK2 = null;
 function heroInkThin() {
   if (!HERO_INK2) {
     HERO_INK2 = new THREE.MeshBasicMaterial({ color: HERO_STYLE.ink, side: THREE.BackSide });
-    HERO_INK2.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${(HERO_STYLE.outline * .45).toFixed(4)};`); };
-    HERO_INK2.customProgramCacheKey = () => 'qink2';
+    HERO_INK2.userData.w = { value: heroLook().outline * .45 };
+    HERO_INK2.onBeforeCompile = s => { s.uniforms.qInkW = HERO_INK2.userData.w; s.vertexShader = 'uniform float qInkW;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * qInkW;'); };
+    HERO_INK2.customProgramCacheKey = () => 'qink4';
   }
   return HERO_INK2;
 }
 function heroOutline(rig) {
-  heroInk();
+  heroInk(); HERO_INK.userData.w.value = heroLook().outline; if (HERO_INK2) HERO_INK2.userData.w.value = heroLook().outline * .45;
   const list = []; rig.traverse(m => { if (m.isSkinnedMesh && !m.userData.ink) list.push(m); });
   const made = [];
   for (const m of list) {
-    const o = new THREE.SkinnedMesh(m.geometry, HERO_INK); o.userData.ink = 1; o.bind(m.skeleton, m.bindMatrix);
+    const o = new THREE.SkinnedMesh(heroLook().inkSmooth ? heroInkGeo(m.geometry) : m.geometry, HERO_INK); o.userData.ink = 1; o.bind(m.skeleton, m.bindMatrix);
     o.frustumCulled = false; o.castShadow = false; o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale);
     m.parent.add(o); made.push(o);
   }
