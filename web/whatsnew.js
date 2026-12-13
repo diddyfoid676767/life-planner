@@ -10,6 +10,7 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.145.0', notes: [{ t: 'Your Mind stats now use the SAC and exam results already in Grades, including ones imported from myWestbourne, so they no longer sit near the bottom.', k: 'fix' }] },
   { v: '2.144.0', notes: [{ t: 'The study timer hourglass is smoother: the sand drains gently into a growing pile, sparkles drift up, it glows softly, and it spins when you reach a new stage.', k: 'tweak' }] },
   { v: '2.143.0', notes: [
     { t: 'Boss fights now show big floating damage numbers at the hit: they pop, drift up and fade, and your biggest hits and weak points come out larger and brighter', k: 'new' },
