@@ -3034,13 +3034,21 @@ body #gqa .gqa-btn span, body #gqa .gqa-btn kbd { display: none; }
 /* 2.56: hourglass of light in the focus timer */
 .ff-tree:has(.hourglass) { place-items: center; padding: 0; inset: 14%; }
 .ff-tree .hourglass { display: block; width: auto; height: 62%; max-width: 70%; overflow: visible; filter: drop-shadow(0 0 22px rgba(255, 212, 59, .4)); }
-.hourglass .hg-top, .hourglass .hg-bot { transform-box: fill-box; transition: transform 1s linear; }
+.hourglass .hg-top, .hourglass .hg-bot { transform-box: fill-box; transition: transform 1.2s cubic-bezier(.3,.6,.4,1); }
+.ff-tree .hourglass { animation: hgBreathe 4s ease-in-out infinite; }
+@keyframes hgBreathe { 50% { filter: drop-shadow(0 0 34px rgba(255, 212, 59, .6)); } }
+.hourglass .hg-glints circle { opacity: 0; animation: hgGlint 3.5s ease-in-out infinite; }
+@keyframes hgGlint { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-10px); } }
+.hg-paused .hourglass { animation-play-state: paused; }
+.hg-paused .hourglass .hg-glints circle { animation-play-state: paused; opacity: 0; }
+.ff-tree.levelup .hourglass { animation: hgFlip 1.1s cubic-bezier(.5,0,.2,1), hgBreathe 4s ease-in-out infinite; }
+@keyframes hgFlip { 0% { transform: rotate(0); filter: brightness(1.8) drop-shadow(0 0 40px #ffd43b); } 100% { transform: rotate(360deg); } }
 .hourglass .hg-top { transform-origin: bottom; transform: scaleY(calc(1 - var(--hp, 0))); }
 .hourglass .hg-bot { transform-origin: bottom; transform: scaleY(var(--hp, 0)); }
 .hourglass .hg-stream { animation: hgFall .6s linear infinite; }
 .hg-paused .hourglass .hg-stream { animation-play-state: paused; opacity: .3; }
 @keyframes hgFall { to { stroke-dashoffset: -16; } }
-@media (prefers-reduced-motion: reduce) { .hourglass .hg-stream { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hourglass .hg-stream, .hourglass, .hourglass .hg-glints circle { animation: none !important; } }
 
 /* 2.56: menu & layout card, Today card switches, compact density */
 .mh-week .tweek, .mh-apps .apps-row, .mh-house .hsstrip { display: none; }

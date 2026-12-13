@@ -25,8 +25,9 @@ function focusTreeMarkup(f, m) {
   return `<svg viewBox="0 0 100 140" class="hourglass" aria-hidden="true"><defs><clipPath id="hgc"><path d="${g}"/></clipPath>
     <linearGradient id="hgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8d6"/><stop offset=".5" stop-color="#ffd43b"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>
     <path d="${g}" fill="rgba(255,255,255,.07)"/>
-    <g clip-path="url(#hgc)"><rect class="hg-top" x="18" y="8" width="64" height="62" fill="url(#hgl)"/><rect class="hg-bot" x="18" y="70" width="64" height="62" fill="url(#hgl)"/>
-      <line class="hg-stream" x1="50" y1="68" x2="50" y2="128" stroke="#fff3b0" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 5"/></g>
+    <g clip-path="url(#hgc)"><rect class="hg-top" x="18" y="8" width="64" height="62" fill="url(#hgl)"/><path class="hg-bot" d="M18 132V96Q50 66 82 96V132Z" fill="url(#hgl)"/>
+      <line class="hg-stream" x1="50" y1="68" x2="50" y2="128" stroke="#fff3b0" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 5"/>
+      <g class="hg-glints" fill="#fff8d6">${[[40,40,0],[58,28,.7],[46,52,1.4],[62,44,2.1],[36,24,2.8]].map(([x, y, d]) => `<circle cx="${x}" cy="${y}" r="1.6" style="animation-delay:${d}s"/>`).join('')}</g></g>
     <path d="${g}" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="3" stroke-linejoin="round"/><path d="M16 8H84M16 132H84" stroke="${c}" stroke-width="6" stroke-linecap="round"/></svg>`;
 }
 function openFocusFull() {
@@ -71,7 +72,7 @@ function updateFocusFull() {
     const grew = focusFullStage && focusFullStage[0] === 't' && stageKey[0] === 't' && stageKey[1] !== focusFullStage[1] || (focusFullStage && focusFullStage[0] === 's' && stageKey[0] === 't');
     focusFullStage = stageKey;
     const box = el.querySelector('.ff-tree');
-    box.innerHTML = focusTreeMarkup(f, m);
+    if (!box.querySelector('.hourglass')) box.innerHTML = focusTreeMarkup(f, m);
     if (grew) { box.classList.remove('levelup'); void box.offsetWidth; box.classList.add('levelup'); stageSfx(m < 10 ? 0 : focusStage(m)); }
   }
   el.querySelector('.ff-actions').innerHTML = focusAskCancel
