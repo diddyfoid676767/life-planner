@@ -113,12 +113,23 @@ const cdAvg = o => { const v = Object.values(o); return v.length ? Math.round(v.
 
 // ---------- Mind ----------
 // latest score you entered for each subject (this term first, then earlier terms)
+// 2.145: results already in Grades (from the myWestbourne import or typed in) count too, grouped into the term they were marked in
+function cdAssessRes() {
+  const out = {};
+  if (typeof scorePct !== 'function' || typeof termOf !== 'function') return out;
+  const L = (D.assessments || []).filter(a => a.subjectId && a.date && !/practice/i.test(a.type || '') && scorePct(a.score) != null);
+  const W = typeof gradeWeights === 'function' ? gradeWeights(L) : L.map(() => 1);
+  L.forEach((a, i) => { const t = termOf(a.date).key, o = out[t] = out[t] || {}, e = o[a.subjectId] = o[a.subjectId] || { w: 0, t: 0, n: 0 }; e.w += W[i]; e.t += scorePct(a.score) * W[i]; e.n++; });
+  return out;
+}
+// latest score for each subject (this term first, then earlier terms). Results you add by hand for a term win; otherwise Grades fills in
 function cdScores() {
-  const st = cdState(), sc = st.scores, rs = st.res || {}, terms = [...new Set([...Object.keys(sc), ...Object.keys(rs)])].sort().reverse(), out = {};
+  const st = cdState(), sc = st.scores, rs = st.res || {}, ar = cdAssessRes(), terms = [...new Set([...Object.keys(sc), ...Object.keys(rs), ...Object.keys(ar)])].sort().reverse(), out = {};
   for (const s of D.subjects) for (const t of terms) {
     const list = rs[t]?.[s.id]; // 2.51: single results (SACs, tests) entered one at a time, averaged
     if (list?.length) { const W = list.reduce((a, r) => a + (+r.w || 1), 0); out[s.id] = { pct: Math.round(list.reduce((a, r) => a + r.v * (+r.w || 1), 0) / W), term: t, n: list.length }; break; } // 2.55: each result has a weighting
     const v = sc[t]?.[s.id]; if (v !== '' && v != null && !isNaN(+v)) { out[s.id] = { pct: +v, term: t }; break; }
+    const g = ar[t]?.[s.id]; if (g) { out[s.id] = { pct: Math.round(g.t / g.w), term: t, n: g.n }; break; }
   }
   return out;
 }
