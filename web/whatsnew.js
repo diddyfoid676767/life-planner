@@ -10,6 +10,9 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.143.0', notes: [
+    { t: 'Boss fights now show big floating damage numbers at the hit: they pop, drift up and fade, and your biggest hits and weak points come out larger and brighter', k: 'new' },
+  ] },
   { v: '2.142.0', notes: [
     { t: 'One Build mode for your island and the house island: press 🔨 Build (or B), hover any hex and a menu shows everything you can do there, with prices', k: 'new' },
     { t: 'Click a hex to pin its menu, or press 1 to 9. "Build here…" puts the building you pick straight onto that hex', k: 'new' },

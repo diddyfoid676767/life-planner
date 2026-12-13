@@ -4145,6 +4145,9 @@ body.trk-on .ishud.is-bl { left: calc(var(--trk-w, 0px) + 12px); }
 #soov.inked::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(ellipse at center, rgba(4, 8, 14, .25) 18%, rgba(2, 4, 8, .93) 62%); transition: opacity .3s; }
 .sonum.miss { color: #ced4da; font-style: italic; font-size: 1rem; }
 .sonum.heal { color: #b197fc; }
+.sonum { will-change: transform, opacity; font-size: 1.5rem; letter-spacing: .5px; -webkit-text-stroke: 1px rgba(0,0,0,.6); }
+.sonum.weak { font-size: 2rem; } .sonum.crit { font-size: 1.85rem; } .sonum.arm { font-size: .95rem; } .sonum.me, .sonum.miss, .sonum.heal { font-size: 1.3rem; }
+.sonum.big { font-size: 2.4rem; color: #ff922b; text-shadow: 0 0 10px rgba(255,146,43,.8), 0 3px 4px #000; } .sonum.weak.big { color: #ffe066; }
 .so-pick { flex-wrap: wrap; justify-content: center; max-width: 100%; }
 /* 2.106: a pale arena (the Grey Veil's fog): darker edges on the fight's text so it reads */
 #soov.bright, #soov.bright * { text-shadow: 0 1px 3px rgba(0,0,0,.75), 0 0 8px rgba(0,0,0,.35); }

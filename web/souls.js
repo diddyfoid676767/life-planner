@@ -1412,11 +1412,23 @@ function soDraw(t, dt) {
   soHudTick();
 }
 // floating damage numbers and pop-ups
+// 2.143: floating damage numbers, Fortnite style. A small pool of reused elements (no per-hit DOM churn), capped at SO_NUM_CAP at once.
+const SO_NUM_CAP = 14;
 function soNum(n, cls) {
-  const el = document.createElement('div'); el.className = 'sonum ' + cls; el.textContent = cls === 'miss' ? 'miss' : (cls === 'me' ? '-' : cls === 'heal' ? '+' : '') + n + (cls === 'weak' ? ' 💥' : cls === 'crit' ? '!' : '');
-  document.getElementById('soov')?.appendChild(el);
-  const B = SO.B, M = SO.me, w = cls === 'me' ? { x: M.x, y: 2.2 + M.y, z: M.z } : { x: B.x + (Math.random() - .5) * 1.4, y: (soD().numY || 4) + B.y + Math.random(), z: B.z };
-  SO.nums.push({ el, w, t: 0 });
+  const ov = document.getElementById('soov'); if (!ov) return;
+  const pool = SO.numPool || (SO.numPool = []), live = SO.nums;
+  let o = live.length >= SO_NUM_CAP ? live.shift() : pool.pop(); // full: recycle the oldest
+  if (!o) o = { el: document.createElement('div'), w: { x: 0, y: 0, z: 0 } };
+  const el = o.el, num = typeof n === 'number', foe = !cls || cls === 'weak' || cls === 'crit' || cls === 'arm';
+  let big = false;
+  if (num && foe) { const avg = SO.avgHit || n; big = n >= avg * 1.7 && SO.stats.hits > 3; SO.avgHit = avg * .9 + n * .1; }
+  el.className = 'sonum ' + cls + (big ? ' big' : '');
+  el.textContent = cls === 'miss' ? 'miss' : (cls === 'me' ? '-' : cls === 'heal' ? '+' : '') + (num ? n.toLocaleString() : n) + (cls === 'weak' ? ' 💥' : cls === 'crit' ? '!' : '');
+  if (el.parentNode !== ov) ov.appendChild(el);
+  const B = SO.B, M = SO.me;
+  if (cls === 'me') { o.w.x = M.x; o.w.y = 2.2 + M.y; o.w.z = M.z; } else { o.w.x = B.x + (Math.random() - .5) * 1.8; o.w.y = (soD().numY || 4) + B.y + Math.random() * .8; o.w.z = B.z; }
+  o.t = 0; o.dx = (Math.random() - .5) * 90; o.life = big || cls === 'weak' || cls === 'crit' ? 1.1 : .9; o.big = big || cls === 'weak' || cls === 'crit';
+  live.push(o);
 }
 function soPop(text, cls) {
   const box = document.querySelector('#soov .so-pops'); if (!box) return;
@@ -1505,7 +1517,7 @@ function soHudTick() {
   ov.classList.toggle('inked', M.ink > 0); ov.classList.toggle('bright', !!soD().bright);
   ov.classList.toggle('hurt', (SO.hurtT = (SO.hurtT || 0) - .016) > 0);
   const W = SO.canvas.clientWidth, H = SO.canvas.clientHeight, v = new THREE.Vector3();
-  SO.nums = SO.nums.filter(n => { n.t += .016; if (n.t > 1) { n.el.remove(); return false; } v.set(n.w.x, n.w.y + n.t * 1.2, n.w.z).project(SO.cam3); n.el.style.transform = `translate(${(v.x + 1) / 2 * W}px, ${(1 - v.y) / 2 * H}px) translate(-50%, -50%)`; n.el.style.opacity = 1 - n.t * n.t; return true; });
+  SO.nums = SO.nums.filter(n => { n.t += .016 / n.life; if (n.t > 1) { n.el.style.display = 'none'; (SO.numPool || (SO.numPool = [])).push(n); return false; } n.el.style.display = ''; const t = n.t, pop = t < .15 ? .5 + (t / .15) * (n.big ? 1.1 : .8) : 1.3 - Math.min(.3, (t - .15) * .6) - (n.big ? 0 : .3 * Math.min(1, t)); v.set(n.w.x, n.w.y + (1 - (1 - t) * (1 - t)) * 2.2, n.w.z).project(SO.cam3); n.el.style.transform = `translate(${(v.x + 1) / 2 * W + n.dx * t}px, ${(1 - v.y) / 2 * H}px) translate(-50%, -50%) scale(${pop.toFixed(2)})`; n.el.style.opacity = t < .6 ? 1 : 1 - (t - .6) / .4; return true; });
 }
 
 // ---------- input ----------
