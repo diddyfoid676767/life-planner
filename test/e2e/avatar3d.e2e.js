@@ -22,7 +22,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(await p.evaluate(() => AV3.hero.mats.some(m => m.type === 'MeshToonMaterial')), '1c. toon materials');
   // what you wear shows: each cosmetic slot changes the model
   const av = await p.evaluate(() => myAv());
-  const tries = [['hat', 'hat_crown'], ['eyes', 'eye_aviator'], ['extra', 'x_cape'], ['hair', 'h_afro'], ['pet', 'p_cat']];
+  const tries = [['hat', 'hat_crown'], ['eyes', 'eye_aviator'], ['extra', 'x_wings'], ['hair', 'h_afro'], ['pet', 'p_cat']];
   for (const [k, v] of tries) {
     const n = await p.evaluate(([k, v]) => { const h = document.getElementById('av3host'), d = JSON.parse(h.dataset.av); d.spec[k] = v; h.dataset.av = JSON.stringify(d); mountYou3D(); let n = 0; (AV3.hero ? AV3.hero.root : AV3.fig).traverse(o => { if (o.isMesh || o.isSprite) n++; }); return n; }, [k, v]);
     ok(n > 0, `2. ${k} ${v} builds (${n} parts)`);

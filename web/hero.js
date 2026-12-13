@@ -44,16 +44,18 @@ const HERO_HAIR = {
 const HERO_BEARD = { full: 'Beard', goatee: 'Beard', stubble: 'Beard', moustache: '+b_tache', rugged: '+b_rugged', wizard: '+b_wizard' };
 // looks the character can't show, or that now share a piece with another name (hidden from the pickers; see heroRefund)
 const HERO_GONE = ['h_mullet', 'h_frosted', 'h_spacebuns', 'h_pigtails', 'f_focus', 'f_grin', 'f_fierce',
-  'h_slick', 'h_hero', 'h_curly', 'h_afro', 'h_cornrows', 'h_hightop', 'h_twists', 'h_locs', 'h_braids', 'h_bun'];
+  'h_slick', 'h_hero', 'h_curly', 'h_afro', 'h_cornrows', 'h_hightop', 'h_twists', 'h_locs', 'h_braids', 'h_bun',
+  'x_cape', 'x_capeRoyal', 'x_capeVoid']; // 2.146: capes are gone
 const heroGone = id => HERO_GONE.includes(id);
 // what you wear instead of a look that's gone (all free looks; the same piece where that one is free too)
 const HERO_SWAP = { h_mullet: 'h_long', h_frosted: 'h_short', h_spacebuns: 'h_topknot', h_pigtails: 'h_topknot', f_focus: 'f_smile', f_grin: 'f_smile', f_fierce: 'f_smile',
-  h_slick: 'h_short', h_hero: 'h_fringe', h_curly: 'h_fringe', h_afro: 'h_buzz', h_cornrows: 'h_buzz', h_hightop: 'h_buzz', h_twists: 'h_buzz', h_locs: 'h_straight', h_braids: 'h_straight', h_bun: 'h_topknot' };
+  h_slick: 'h_short', h_hero: 'h_fringe', h_curly: 'h_fringe', h_afro: 'h_buzz', h_cornrows: 'h_buzz', h_hightop: 'h_buzz', h_twists: 'h_buzz', h_locs: 'h_straight', h_braids: 'h_straight', h_bun: 'h_topknot', x_cape: 'x_none', x_capeRoyal: 'x_none', x_capeVoid: 'x_none' };
 // 2.84: once, give back what you paid for those looks and switch to the nearest free one
 // 2.120: again for the styles retired when every style got its own piece (heroRefund 2)
+// 2.146: again for the shop capes, now that characters have no capes (heroRefund 3)
 function heroRefund() {
-  if (!D?.arena || (D.arena.heroRefund || 0) >= 2) return;
-  D.arena.heroRefund = 2;
+  if (!D?.arena || (D.arena.heroRefund || 0) >= 3) return;
+  D.arena.heroRefund = 3;
   const own = D.arena.owned || {}, back = { l: 0, e: 0 }, names = [];
   for (const id of HERO_GONE) {
     const c = cos(id); if (!c || !own[id]) continue;
@@ -62,11 +64,11 @@ function heroRefund() {
   }
   const av = myAv(); let swapped = false;
   if (heroGone(av.hair) && !D.arena.look?.body) D.arena.look = { ...(D.arena.look || {}), body: heroBody({ ...myLook(), _hair: av.hair }) }; // keep the body the old style guessed
-  for (const k of ['hair', 'face']) if (heroGone(av[k])) { av[k] = HERO_SWAP[av[k]] || AV_DEFAULT[k]; swapped = true; }
+  for (const k of ['hair', 'face', 'extra']) if (heroGone(av[k])) { av[k] = HERO_SWAP[av[k]] || AV_DEFAULT[k]; swapped = true; }
   if (swapped) D.arena.av = av;
   if (back.l || back.e) { const s = cdState(); s.got = s.got || { l: 0, e: 0 }; s.got.l = (s.got.l || 0) + back.l; s.got.e = (s.got.e || 0) + back.e; }
   save();
-  if (names.length) toast('💸 Looks refunded', `${names.join(', ')} ${names.length > 1 ? 'were' : 'was'} retired from the 3D character, so you got back ${[back.l && LUMEN + ' ' + back.l, back.e && EMBER + ' ' + back.e].filter(Boolean).join(' and ')}.`);
+  if (names.length) toast('💸 Looks refunded', `${names.join(', ')} ${names.length > 1 ? 'were' : 'was'} retired from the character, so you got back ${[back.l && LUMEN + ' ' + back.l, back.e && EMBER + ' ' + back.e].filter(Boolean).join(' and ')}.`);
 }
 // old animation names -> Universal Animation Library clips
 const HERO_CLIP = {
@@ -271,7 +273,7 @@ function heroMake(o = {}) {
   if (o.props) { if (kit.r) prop(kit.r, 'hand_r', 'r'); if (kit.l) prop(kit.l, 'hand_l', 'l'); }
 
   // the toon cosmetics: headwear, eyewear, extras, charm and pet, without a toon head or body
-  const fig = av3figure({ ...spec, force: '', bare: true, hat: hood ? 'hat_none' : spec.hat, hairPiece: !!hairName || !!hair2 || beard || !!beard2, heroHead: HERO_HEAD[body] }, gear, o.cls || ''), P = fig.userData.P;
+  const fig = av3figure({ ...spec, extra: /^x_cape/.test(spec.extra || '') ? 'x_none' : spec.extra, force: '', bare: true, hat: hood ? 'hat_none' : spec.hat, hairPiece: !!hairName || !!hair2 || beard || !!beard2, heroHead: HERO_HEAD[body] }, gear, o.cls || ''), P = fig.userData.P;
   for (const m of P.base) m.parent?.remove(m);
   fig.scale.set(1, 1, 1); fig.updateMatrixWorld(true);
   const rootInv = new THREE.Matrix4().copy(rig.matrixWorld).invert(), wp = n => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(rootInv, bone(n).matrixWorld));
@@ -292,12 +294,12 @@ function heroMake(o = {}) {
   if (P.pet) P.pet.position.multiplyScalar(1);
   root.scale.set(K0.build, K0.tall, K0.build).multiplyScalar((o.scale || 1) * HERO_SCALE);
   root.traverse(m => { if (m.isMesh) m.castShadow = true; });
-  // 2.105: the Sun Knight look. A slightly bigger head and hands, an ink outline, and (for players) a cape and tabard
+  // 2.105: the Sun Knight look. A slightly bigger head and hands, an ink outline, and (for players) a tabard (2.146: no more cape)
   for (const [b, k] of Object.entries(HERO_STYLE.bones)) bone(b)?.scale.setScalar(k);
   const lowQ = typeof D === 'object' && D?.settings?.lowQuality;
   const outline = lowQ ? null : heroOutline(rig);
-  const knight = o.knight === false ? null : heroKnight(root, rig, bone, { kit: K.kit, house: o.house !== undefined ? o.house : (typeof hsState === 'function' && D ? hsState().id : ''), cape: !/^x_(cape|wings)/.test(spec.extra || ''),
-    tier: o.tier !== undefined ? o.tier : o.house === undefined && typeof knTier === 'function' ? knTier() : 0 }); // 2.112: your own knight's cape grows with your level
+  const knight = o.knight === false ? null : heroKnight(root, rig, bone, { kit: K.kit, house: o.house !== undefined ? o.house : (typeof hsState === 'function' && D ? hsState().id : ''),
+    tier: o.tier !== undefined ? o.tier : o.house === undefined && typeof knTier === 'function' ? knTier() : 0 }); // 2.112: your own knight's tabard grows with your level
 
   // animations
   const mixer = new THREE.AnimationMixer(rig), acts = {};
@@ -413,28 +415,23 @@ function heroCrestTex(kind, col, emoji, tier = 0) {
     x.fillStyle = '#ffffff'; x.beginPath(); x.arc(0, 0, r * .32, 0, Math.PI * 2); x.fill(); x.restore();
   };
   const shield = (cx, cy, w, h) => { x.beginPath(); x.moveTo(cx - w / 2, cy - h / 2); x.lineTo(cx + w / 2, cy - h / 2); x.lineTo(cx + w / 2, cy); x.quadraticCurveTo(cx + w / 2, cy + h * .35, cx, cy + h / 2); x.quadraticCurveTo(cx - w / 2, cy + h * .35, cx - w / 2, cy); x.closePath(); };
-  if (kind === 'cape') { // the cape: your kit colour, a house-coloured hem and the sun on the back
-    x.fillStyle = col; x.fillRect(0, 0, 256, 512);
-    const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); x.fillStyle = g; x.fillRect(0, 0, 256, 512);
-    x.fillStyle = emoji || '#e8c27a'; x.fillRect(0, 452, 256, 44); x.fillStyle = '#e8c27a'; x.fillRect(0, 446, 256, 6); x.fillRect(0, 496, 256, 6);
-    // 2.112: grander every 10 levels (knight.js knTier): trim, double trim, gilded sun, stars, a shining crest
-    if (tier >= 1) { x.fillStyle = '#e8c27a'; x.fillRect(0, 0, 12, 446); x.fillRect(244, 0, 12, 446); }
-    if (tier >= 2) { x.fillStyle = '#fff1c4'; x.fillRect(18, 0, 5, 440); x.fillRect(233, 0, 5, 440); x.fillRect(18, 436, 220, 5); }
-    if (tier >= 5) { const gl = x.createRadialGradient(128, 190, 20, 128, 190, 120); gl.addColorStop(0, 'rgba(255,240,170,.95)'); gl.addColorStop(1, 'rgba(255,220,120,0)'); x.fillStyle = gl; x.fillRect(0, 60, 256, 260); }
-    if (tier >= 3) { x.strokeStyle = '#e8c27a'; x.lineWidth = 8; x.beginPath(); x.arc(128, 190, 78, 0, Math.PI * 2); x.stroke(); x.strokeStyle = '#fff1c4'; x.lineWidth = 3; x.beginPath(); x.arc(128, 190, 88, 0, Math.PI * 2); x.stroke(); }
-    if (tier >= 4) { x.fillStyle = '#fff1c4'; x.font = 'bold 26px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; for (const [sx, sy] of [[52, 330], [204, 330], [86, 392], [170, 392], [128, 350], [56, 70], [200, 70]]) x.fillText('✦', sx, sy); }
-    x.save(); x.translate(256, 0); x.scale(-1, 1); sun(128, 190, tier >= 3 ? 52 : 44); x.restore(); // seen from behind
-  } else { // the tabard: the house's colour with its animal on a shield, or the kit colour with the sun
+  { // the tabard: the house's colour with its animal on a shield, or the kit colour with the sun
     x.fillStyle = col; x.fillRect(0, 0, 256, 512);
     x.fillStyle = '#e8c27a'; x.fillRect(0, 0, 14, 512); x.fillRect(242, 0, 14, 512); x.fillRect(0, 470, 256, 14);
+    // 2.112, on the tabard since 2.146: grander every 10 levels (knight.js knTier): trim, double trim, gilded crest, stars, a shining crest
+    if (tier >= 1) { x.fillStyle = '#e8c27a'; x.fillRect(0, 0, 26, 512); x.fillRect(230, 0, 26, 512); x.fillRect(0, 458, 256, 26); }
+    if (tier >= 2) { x.fillStyle = '#fff1c4'; x.fillRect(32, 0, 5, 452); x.fillRect(219, 0, 5, 452); x.fillRect(32, 448, 192, 5); }
+    if (tier >= 5) { const gl = x.createRadialGradient(128, 165, 30, 128, 165, 140); gl.addColorStop(0, 'rgba(255,240,170,.95)'); gl.addColorStop(1, 'rgba(255,220,120,0)'); x.fillStyle = gl; x.fillRect(0, 20, 256, 300); }
+    if (tier >= 4) { x.fillStyle = '#fff1c4'; x.font = 'bold 26px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; for (const [sx, sy] of [[70, 340], [186, 340], [128, 385], [96, 420], [160, 420]]) x.fillText('✦', sx, sy); }
+    if (tier >= 3) { x.strokeStyle = '#e8c27a'; x.lineWidth = 9; x.beginPath(); x.arc(128, 165, 112, 0, Math.PI * 2); x.stroke(); x.strokeStyle = '#fff1c4'; x.lineWidth = 3; x.beginPath(); x.arc(128, 165, 122, 0, Math.PI * 2); x.stroke(); }
     if (emoji) { shield(128, 170, 200, 230); x.fillStyle = '#f6f1e4'; x.fill(); x.lineWidth = 10; x.strokeStyle = '#e8c27a'; x.stroke(); x.font = '128px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(emoji, 128, 158); }
     else sun(128, 160, 50);
   }
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
   return (HERO_CREST[key] = t);
 }
-// the cape (hangs from your upper back and swings out as you move) and the tabard (hangs from your belt, in your house's colour)
-function heroKnight(root, rig, bone, { kit = '#3b5bdb', house = '', cape = true, tier = 0 } = {}) {
+// the tabard (hangs from your belt, in your house's colour; its trim grows with your level). 2.146: the cape is gone (Eli didn't like it)
+function heroKnight(root, rig, bone, { kit = '#3b5bdb', house = '', tier = 0 } = {}) {
   const hs = house && typeof hsHouse === 'function' ? hsHouse(house) : null;
   root.updateMatrixWorld(true);
   const rq = new THREE.Quaternion(), rs = new THREE.Vector3(), rp = new THREE.Vector3(); root.matrixWorld.decompose(rp, rq, rs);
@@ -447,34 +444,16 @@ function heroKnight(root, rig, bone, { kit = '#3b5bdb', house = '', cape = true,
   const made = [], mats = [];
   const mat = map => { const m = new THREE.MeshToonMaterial({ map, gradientMap: heroGrad(), side: THREE.DoubleSide }); mats.push(m); return m; };
   const kitHex = '#' + new THREE.Color(kit).getHexString();
-  let capeM = null;
-  if (cape) {
-    const top = .3, bot = .58, h = 1, wrap = .14, tilt = .12, g = new THREE.PlaneGeometry(1, 1, 10, 12), pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) { const u = pos.getX(i), v = .5 - pos.getY(i), w = top + (bot - top) * Math.pow(v, .8); pos.setXYZ(i, u * w, -v * h, -(1 - Math.pow(2 * u, 2)) * wrap * (.6 + v * .4) - v * tilt - Math.sin(u * 9 + v * 5) * .012 * v); }
-    g.computeVertexNormals();
-    const holder = pin('spine_03', [0, .12, -.1]);
-    if (holder) {
-      capeM = new THREE.Mesh(g, mat(heroCrestTex('cape', kitHex, hs ? hs.col : '', tier))); capeM.castShadow = true; holder.add(capeM); made.push(holder);
-      for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.SphereGeometry(.03, 10, 8), new THREE.MeshToonMaterial({ color: '#e8c27a', gradientMap: heroGrad() })); mats.push(c.material); c.position.set(sx * .15, -.005, .02); holder.add(c); } // the clasps
-    }
-  }
   { // the tabard
     const g = new THREE.PlaneGeometry(.26, .5, 4, 8); g.translate(0, -.22, 0); const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i++) { const xx = pos.getX(i), yy = pos.getY(i); pos.setZ(i, (1 - Math.pow(xx / .13, 2)) * .03 + Math.max(0, -yy) * .1); if (yy < -.44) pos.setY(i, yy - (1 - Math.abs(xx) / .13) * .05); }
     g.computeVertexNormals();
     const holder = pin('pelvis', [0, .12, .125]);
-    if (holder) { const m = new THREE.Mesh(g, mat(heroCrestTex('tabard', hs ? hs.col : kitHex, hs ? hs.e : ''))); m.castShadow = true; holder.add(m); made.push(holder); }
+    if (holder) { const m = new THREE.Mesh(g, mat(heroCrestTex('tabard', hs ? hs.col : kitHex, hs ? hs.e : '', tier))); m.castShadow = true; holder.add(m); made.push(holder); }
   }
-  const last = new THREE.Vector3(), now = new THREE.Vector3(); let swing = 0, first = true;
   return {
-    house: hs?.id || '', cape: capeM,
-    // the cape swings back as you run and flutters a little when you stand
-    sway(dt, t) {
-      if (!capeM || !dt) return;
-      root.getWorldPosition(now); const sc = root.getWorldScale(rs).y || 1, sp = first ? 0 : now.distanceTo(last) / dt / sc; last.copy(now); first = false;
-      const want = Math.min(.75, sp * .14) + Math.sin(t * 1.7) * .025 + Math.sin(t * 4.3) * .01 * Math.min(1, sp);
-      swing += (want - swing) * Math.min(1, dt * 6); capeM.rotation.x = -swing;
-    },
+    house: hs?.id || '',
+    sway() {},
     dispose() { made.forEach(h => h.parent?.remove(h)); mats.forEach(m => m.dispose()); },
   };
 }

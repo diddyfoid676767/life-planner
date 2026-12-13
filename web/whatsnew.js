@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.146.0', notes: [
+    { t: 'Capes are gone from every character: your knight, other players and troops. Your tabard still shows your house', k: 'tweak' },
+    { t: 'Your level rewards now show on your tabard instead: gold trim, a gilded crest ring, stars and a shining crest', k: 'tweak' },
+    { t: 'If you bought a cape from the shop, you got its full price back', k: 'tweak' },
+  ] },
   { v: '2.145.0', notes: [{ t: 'Your Mind stats now use the SAC and exam results already in Grades, including ones imported from myWestbourne, so they no longer sit near the bottom.', k: 'fix' }] },
   { v: '2.144.0', notes: [{ t: 'The study timer hourglass is smoother: the sand drains gently into a growing pile, sparkles drift up, it glows softly, and it spins when you reach a new stage.', k: 'tweak' }] },
   { v: '2.143.0', notes: [

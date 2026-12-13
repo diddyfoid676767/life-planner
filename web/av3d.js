@@ -4,7 +4,7 @@
    rounded shapes in your avatar's colours. It shows your look (skin, face
    shape, eyes, brows, nose, mouth, ears, beard, freckles, glasses, earrings,
    hair style and colour), your cosmetics (headwear, eyewear, kit and its
-   pattern, shoes, extras like capes and wings, and your pet), the gear you
+   pattern, shoes, extras like wings, and your pet), the gear you
    wear (each piece in its rarity colour, legendaries glow) and your class's
    outfit tint and aura. Drag to turn it.
 
@@ -231,8 +231,6 @@ const AV3_EYE = (() => {
 // X(P, K) gets the figure's attach points
 const AV3_EXTRA = (() => {
   const T = AV3_STYLE;
-  const cape = (P, col, inner, trim) => { const c = new THREE.Group(); c.position.set(0, T.torsoH - .04, -.26); c.scale.set(P.bulk || 1, 1, P.bulk || 1); P.chest.add(c); // 2.59: wider over bulky chest gear so it never cuts into it
-    const m = av3mesh(c, new THREE.CylinderGeometry(.34, .5, 1.05, 20, 4, true, Math.PI * .62, Math.PI * .76), av3mat(col, { ds: true }), 0, -.52, .26); m.material = av3mat(col, { ds: true }); if (trim) av3mesh(c, av3tor(.24, .055, Math.PI * 2, 8, 20), av3mat(trim), 0, .02, .2).rotation.x = Math.PI / 2; P.cape = c; return c; };
   const wings = (P, mk) => { const W = []; for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(s * .1, T.torsoH * .82, -.28); w.scale.setScalar(1.4); P.chest.add(w); mk(w, s); W.push(w); } P.wings = W; };
   const feather = (w, s, col, op) => { for (let i = 0; i < 5; i++) { const f = av3mesh(w, av3cap(.07, .42 - i * .05, 10), av3mat(col, op ? { op, e: col, ei: .5 } : {}), s * (.2 + i * .07), .2 - i * .1, -.02 * i, op ? { ol: false } : {}); f.rotation.z = -s * (.95 - i * .28); f.scale.z = .35; } };
   const backZ = P => -.3 - (P.backZ || 0); // things on your back sit further out over a hoodie or armour
@@ -241,7 +239,6 @@ const AV3_EXTRA = (() => {
   return {
     x_chain: P => { av3mesh(P.chest, av3tor(.2, .025, Math.PI * 2, 8, 24), av3mat('#fcc419', { e: '#7a5200', ei: .2 }), 0, T.torsoH - .08, .1, { ol: false }).rotation.x = Math.PI / 2 - .5; },
     x_medal: P => { av3mesh(P.chest, av3cyl(.08, .08, .03, 20), av3mat('#fcc419', { e: '#7a5200', ei: .25 }), 0, T.torsoH * .55, .33).rotation.x = Math.PI / 2; },
-    x_cape: P => cape(P, '#e03131'),
     x_wings: P => wings(P, (w, s) => feather(w, s, '#ffffff')),
     x_aura: P => { P.flames = []; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, f = av3mesh(P.fig, av3cone(.08, .34, 8), av3mat(i % 2 ? '#ff922b' : '#fcc419', { flat: true, op: .75 }), Math.cos(a) * .5, .17, Math.sin(a) * .5, { ol: false, sh: false }); f.userData.a = a; P.flames.push(f); } },
     x_ball: P => { const b = inHand(P, 0, av3sph(.14, 18, 12), av3mat('#c2410c'), 0, 0, .12); b.scale.set(.8, .8, 1.25); },
@@ -260,8 +257,6 @@ const AV3_EXTRA = (() => {
     x_sword: P => { const g = new THREE.Group(); g.position.set(0, T.torsoH * .5, backZ(P) - .04); g.rotation.z = -.6; P.chest.add(g); av3mesh(g, new THREE.BoxGeometry(.07, .78, .02), av3mat('#dee2e6', { e: '#495057', ei: .2 }), 0, .3, 0); av3mesh(g, new THREE.BoxGeometry(.24, .05, .05), av3mat('#fcc419'), 0, -.1, 0); av3mesh(g, av3cyl(.03, .03, .2, 8), av3mat('#5c4033'), 0, -.22, 0); },
     x_shield: P => { const s = onBack(P, av3cyl(.3, .3, .05, 24), av3mat('#1c7ed6'), 0, T.torsoH * .45); s.rotation.x = Math.PI / 2; av3mesh(s, av3tor(.28, .03, Math.PI * 2, 8, 28), av3mat('#fcc419'), 0, 0, 0, { ol: false }).rotation.x = Math.PI / 2; av3mesh(s, av3star(.12), av3mat('#f8f9fa'), 0, -.04, 0, { ol: false }).rotation.x = Math.PI / 2; },
     x_staff: P => { const h = new THREE.Group(); h.rotation.z = -.38; P.hands[1].add(h); /* leans out, away from your head */ av3mesh(h, av3cyl(.03, .035, 1.4, 10), av3mat('#6b4423'), 0, .2, .08); av3mesh(h, av3sph(.1, 16, 12), av3mat('#9775fa', { flat: true }), 0, .95, .08, { ol: false }); P.glowAt = [h, 0, .95, .08, '#9775fa']; P.charm.position.x = -.74; },
-    x_capeRoyal: P => cape(P, '#a61e4d', '', '#f8f9fa'),
-    x_capeVoid: P => { const c = cape(P, '#1a1033'); c.children[0].material = av3mat('#2b1d5c', { ds: true, e: '#5f3dc4', ei: .35 }); for (let i = 0; i < 14; i++) { const a = Math.PI * (.66 + Math.random() * .68), y = -.1 - Math.random() * .9; av3mesh(c, av3star(.025), av3mat('#ffffff', { flat: true }), Math.sin(a) * (.36 + (-y) * .15) * 1.04, y, .26 + Math.cos(a) * (.36 + (-y) * .15) * 1.04, { ol: false, sh: false }).lookAt(0, y, -2); } },
     x_wingsLight: P => wings(P, (w, s) => feather(w, s, '#66d9e8', .55)),
     x_wingsDragon: P => wings(P, (w, s) => { const m = av3mat('#c92a2a', { ds: true }); for (let i = 0; i < 3; i++) { const b = av3mesh(w, av3cap(.025, .6 - i * .12, 6), av3mat('#5c1a1a'), s * (.18 + i * .12), .2 - i * .06, 0); b.rotation.z = -s * (.9 - i * .3); } const mem = av3mesh(w, av3shape(sh => { sh.moveTo(0, 0); sh.lineTo(.62, .5); sh.quadraticCurveTo(.55, .1, .6, -.1); sh.quadraticCurveTo(.4, -.05, .38, -.25); sh.quadraticCurveTo(.2, -.1, 0, -.15); }, .01, .004), m, s * .3, .08, -.02); mem.scale.x = s; }),
     x_orbs: P => { P.orbs = []; ['#4dabf7', '#ffd43b', '#ff6b6b'].forEach((c, i) => { const o = av3mesh(P.fig, av3sph(.07, 14, 10), av3mat(c, { flat: true }), 0, 0, 0, { ol: false, sh: false }); o.userData.a = i * 2.09; P.orbs.push(o); }); },
@@ -507,7 +502,6 @@ function av3loop(t) {
       const bl = (s % 4.2) < .12 ? .12 : 1; for (const e of P.eyes || []) e.scale.y = bl; // blink
       P.charm.position.y = 1.45 + Math.sin(s * 1.6) * .06; P.charm.rotation.y = s;
     }
-    if (P.cape) P.cape.rotation.x = .12 + Math.sin(s * 1.4) * .05;
     if (P.wings) P.wings.forEach((w, i) => { w.rotation.y = (i ? 1 : -1) * (.95 + Math.sin(s * 1.8) * .15); });
     if (P.scarf) P.scarf.rotation.z = -.3 + Math.sin(s * 2.2) * .12;
     if (P.flames) for (const f of P.flames) { const a = f.userData.a + s * .6; f.position.set(Math.cos(a) * .5, .17 + Math.abs(Math.sin(s * 5 + a * 3)) * .05, Math.sin(a) * .5); f.scale.y = .8 + Math.abs(Math.sin(s * 6 + a * 2)) * .5; }
