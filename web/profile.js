@@ -156,7 +156,7 @@ function hallSkills() {
       <div class="skrow"><div class="ylbl">🎭 Class skills <small>always in</small></div><div class="skslots cls">${csk.length ? csk.map(s => hfxSkillCard(s, { cls: true })).join('') : `<p class="hnote">${solisHas(CD_CLASS_LV) ? 'Choose your class to get its two skills.' : `Classes unlock at level ${CD_CLASS_LV}.`}</p>`}</div></div></div>
     <div class="sktray ${sk ? 'pick-' + sk : ''}" data-hdrop="tray"><div class="sktray-h"><b>Your collection</b><span class="hnote">${hint}</span></div>
       <div class="sktray-c">${col('spell')}${col('move')}</div><div class="sktray-drop">Drop here to take it off</div></div>
-    <details class="hmore" ${ui.hallShop ? 'open' : ''}><summary>🛒 Shop: buy new spells and moves</summary>${typeof ftShopHtml === 'function' ? ftShopHtml() : ''}</details>`;
+    <div class="hshopln"><span class="hnote">New spells and moves are in the Shop.</span><button type="button" class="btn small primary" data-shop="tab" data-v="spell">🛒 Buy spells and moves</button></div>`;
 }
 // looks: the cosmetics, right on the page (try one on and your knight on the left wears it)
 function hallLooks(spec) {

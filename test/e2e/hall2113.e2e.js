@@ -70,10 +70,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   // 5. spells shop and looks
   await p.click('.hall-nav [data-v="skills"]'); await sleep(700);
-  await p.click('#hsec-skills .hmore > summary'); await sleep(300);
-  ok(await p.evaluate(() => document.querySelectorAll('#hsec-skills .ftitem').length > 0), '5. the spells and moves shop opens inside its section');
-  await p.click('#hsec-skills [data-ft="tab"][data-v="move"]'); await sleep(400);
-  ok(await p.evaluate(() => document.querySelector('#hsec-skills .hmore').open && ui.ftTab === 'move'), '5b. switching to Moves keeps the shop open');
+  ok(await p.evaluate(() => !!document.querySelector('#hsec-skills [data-shop=tab][data-v=spell]')), '5. the spells section links to the Shop (2.153)');
+  await p.click('#hsec-skills [data-shop=tab][data-v=spell]'); await sleep(400);
+  ok(await p.evaluate(() => view === 'shop' && document.querySelectorAll('.shop .ccshop .cc').length === 11), '5b. it opens the Shop on Spells');
+  await p.evaluate(() => bwOpen('hall')); await sleep(800);
   await p.click('.hall-lbtn [data-v="looks"]'); await sleep(800);
   await p.click('#hsec-looks [data-pf="cat"][data-v="hair"]'); await sleep(400);
   ok(await p.evaluate(() => document.querySelectorAll('#hsec-looks .pfitem').length > 3), '5c. Looks shows hair styles on the page');
@@ -87,8 +87,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.evaluate(() => { ui.youTab = 'rec'; view = 'profile'; render(); }); await sleep(800);
   ok(await p.evaluate(() => !!document.querySelector('#hsec-rec .hsec-b')), '6b. the Library\'s "Scores and records" link opens Records');
   await p.evaluate(() => { view = 'islands'; render(); }); await sleep(300);
-  await p.evaluate(() => { ui.youLook = true; ui.pfCat = 'shop'; view = 'profile'; render(); }); await sleep(800);
-  ok(await p.evaluate(() => !!document.querySelector('#hsec-looks .pfshop')), '6c. the Market\'s look shop opens Looks on Shop');
+  await p.evaluate(() => bwOpen('market')); await sleep(800);
+  const v6 = await p.evaluate(() => view + ' ' + document.querySelectorAll('.shop .shop-tabs button').length + ' ' + (document.querySelector('.pageerr')?.innerText || ''));
+  ok(/^shop 8/.test(v6), '6c. the Market opens the Shop (2.153) ' + v6);
   await p.click('.hall-x'); await sleep(500);
   ok(await p.evaluate(() => view === 'islands' && !document.body.classList.contains('hall-on')), '6d. ✕ goes back to the island');
 

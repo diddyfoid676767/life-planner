@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.153.0', notes: [
+    { t: 'New Shop: everything you can buy in one place. Packs, this week\'s deals, spells, moves, looks, gear and island things. Open it from the Market, the Menu or key 6', k: 'new' },
+    { t: 'Packs: open a Look pack or a Gear pack and flip the cards one at a time. A look you already have gives some Lumen or Ember back', k: 'new' },
+    { t: 'Pick-and-buy gear: choose the exact piece and rarity you want. It costs more than a pack, but there\'s no luck involved', k: 'new' },
+  ] },
   { v: '2.152.0', notes: [
     { t: 'Gym log: save a workout as a preset from the Gym page, then start it any time. It remembers your last weights and you can change them each time', k: 'new' },
     { t: '40 new dumbbell exercises: incline, decline, fly, pullover, rows, lunges, split squats, RDLs, hip thrusts, curls, triceps and more. Search "dumbbell" to find them', k: 'new' },

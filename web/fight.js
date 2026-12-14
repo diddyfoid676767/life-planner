@@ -144,10 +144,14 @@ function ftAddCurrency(l, e) { const s = cdState(); s.got = s.got || { l: 0, e: 
 function ftTake(l, e) { const w = cdWallet(), s = cdState(); l = Math.min(l, w.lumen); e = Math.min(e, w.ember); s.spent = s.spent || { l: 0, e: 0 }; s.spent.l = (s.spent.l || 0) + l; s.spent.e = (s.spent.e || 0) + e; return { l, e }; }
 // a random gear piece; legendaries are limited to one per term
 function ftRollGear(minR = 0) {
-  const st = ftState(), slot = FT_GEAR_SLOTS[Math.floor(Math.random() * 6)][0], tpl = FT_GEAR[slot][Math.floor(Math.random() * 3)];
+  const st = ftState(), slot = FT_GEAR_SLOTS[Math.floor(Math.random() * 6)][0];
   const x = Math.random(); let ri = x < .01 ? 3 : x < .1 ? 2 : x < .4 ? 1 : 0; ri = Math.max(ri, minR);
   if (ri === 3 && st.leg[cdTerm()]) ri = 2;
-  const R = FT_RAR[ri], b = {};
+  return ftMakeGear(slot, Math.floor(Math.random() * 3), ri);
+}
+// 2.153: one piece of a chosen slot, type and rarity (the Shop's pick-and-buy uses it too)
+function ftMakeGear(slot, ti, ri) {
+  const st = ftState(), tpl = FT_GEAR[slot][ti], R = FT_RAR[ri], b = {};
   tpl[2].forEach((k, i) => { const [base] = FT_BUFF[k], v = base * R[2] * (i ? .5 : 1) * (.85 + Math.random() * .3); b[k] = k === 'hp' || k === 'rg' ? Math.max(1, Math.round(v)) : Math.round(v * 100) / 100; });
   const p = { id: uid(), slot, n: `${R[1] === 'Common' ? '' : R[1] + ' '}${tpl[0]}`, e: tpl[1], r: R[0], b, at: today() };
   if (ri === 3) st.leg[cdTerm()] = p.n;
@@ -206,8 +210,8 @@ function ftBuildHtml(noGear) {
     ${ftShopHtml()}</div>`;
 }
 // 2.113: the spells and moves shop on its own, so the Hall can show it in its Spells & moves section
-function ftShopHtml() {
-  const st = ftState(), w = cdWallet(), tab = ui.ftTab || 'spell', lvN = solisLevel(w).n;
+function ftShopHtml(only) {
+  const st = ftState(), w = cdWallet(), tab = only || ui.ftTab || 'spell', lvN = solisLevel(w).n;
   const shop = FT_SKILLS.filter(s => s.k === tab).sort((a, b) => ftSkillLv(a) - ftSkillLv(b) || a.c - b.c).map(s => {
     const need = ftSkillLv(s), own = st.own.includes(s.id);
     if (lvN < need && !own) return ccSkill(s, { lock: true, sil: true, foot: `<span class="cc-how">🔒 Unlocks at level ${need}</span>` }); // 2.151: shop items are cards
@@ -218,6 +222,7 @@ function ftShopHtml() {
       : `${ccPrice({ [cur]: s.c }, bal >= s.c)}<button class="btn small ${bal >= s.c ? 'primary' : ''}" data-ft="buy" data-id="${s.id}" ${bal >= s.c ? '' : 'disabled title="Not enough yet"'}>Buy</button>`;
     return ccSkill(s, { own, foot, tag: own ? 'Owned' : '' });
   }).join('');
+  if (only) return `<div class="ccgrid ccshop">${shop}</div>`;
   return `<div class="seg"><button class="${tab === 'spell' ? 'on' : ''}" data-ft="tab" data-v="spell">Spells (${LUMEN} Lumen)</button><button class="${tab === 'move' ? 'on' : ''}" data-ft="tab" data-v="move">Moves (${EMBER} Ember)</button></div>
     <div class="ccgrid ccshop">${shop}</div>`;
 }

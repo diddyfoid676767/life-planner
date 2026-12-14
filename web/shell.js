@@ -22,6 +22,7 @@ const SHELL_HOME = [
   { id: 'training', v: ['training'], e: '💪', n: 'Training hall', k: 'Fitness, workouts and PRs' },
   { id: 'tavern', v: ['friends', 'board'], e: '🍺', n: 'Tavern', k: 'Friends and chats' },
   { id: 'hall', v: ['profile'], e: '🏰', n: 'Hall', k: 'You: character, gear and looks' },
+  { id: 'market', v: ['shop'], e: '🛒', n: 'Shop', k: 'Packs, spells, moves, looks, gear and island things' },
 ];
 const SHELL_OTHER = { settings: ['🧾', 'Steward'], board: ['🏆', 'Rankings'] };
 const shellOf = v => SHELL_HOME.find(b => b.v.includes(v));
@@ -34,7 +35,7 @@ function shellWorld() {
   if (ui.isTab === 'rank') { ui.isTab = SHELL.tab && SHELL.tab !== 'rank' ? SHELL.tab.replace(/\+v|2d/g, '') : 'personal'; view = 'friends'; rmJumpSet('friends', 'rank'); } // 2.84: Rankings is a Tavern tab (2.131: a section of the Tavern page)
   if (VIEW_ALIAS[view]) view = VIEW_ALIAS[view];
   const only = view === 'islands', cl = document.body.classList;
-  cl.add('world-on'); cl.toggle('world-only', only); cl.toggle('shp-card', view === 'todaycard'); cl.toggle('hall-on', ['profile', 'study', 'training', 'today', 'friends'].includes(view)); // 2.127: so do the Library and Training hall, 2.131 the Notice Board and Tavern // 2.113: the Hall fills the screen
+  cl.add('world-on'); cl.toggle('world-only', only); cl.toggle('shp-card', view === 'todaycard'); cl.toggle('hall-on', ['profile', 'study', 'training', 'today', 'friends', 'shop'].includes(view)); // 2.127: so do the Library and Training hall, 2.131 the Notice Board and Tavern // 2.113: the Hall fills the screen
   // 2.78: a window slides in from the right; the island moves left so it stays in view
   const open = !only && view !== 'todaycard'; cl.toggle('win-open', open);
   if (SHELL.view !== view) { SHELL.view = view; const c = document.querySelector('.content'); if (c) c.scrollTop = 0; }
@@ -53,7 +54,7 @@ function shellPanel(html) { return view === 'islands' ? '' : html; }
 // ---------- HUD (2.78: no top bar) ----------
 // top-left counters, one round Menu button bottom-right that opens a ring of the places (keys 1 to 6),
 // banners along the top, and the running timer as a small pill at the bottom
-const SHELL_RING = [['notice', '📜', 'Notice Board'], ['library', '📚', 'Library'], ['training', '💪', 'Training hall'], ['tavern', '🍺', 'Tavern'], ['hall', '🏰', 'Hall'], ['market', '🛒', 'Market'], ['workshop', '🔨', 'Build', 'B']];
+const SHELL_RING = [['notice', '📜', 'Notice Board'], ['library', '📚', 'Library'], ['training', '💪', 'Training hall'], ['tavern', '🍺', 'Tavern'], ['hall', '🏰', 'Hall'], ['market', '🛒', 'Shop'], ['workshop', '🔨', 'Build', 'B']];
 function shellHud() {
   const hud = document.getElementById('hudc'); if (!hud || typeof D !== 'object' || !D) return;
   let st = '';
@@ -90,10 +91,10 @@ function shellInit() {
   const ring = document.createElement('nav'); ring.id = 'ring'; ring.hidden = true; ring.setAttribute('aria-label', 'Places');
   // 2.104: the planner places first, then Track; the island things (Market, Workshop, Map, the other islands) sit in a World group
   const rb = ([id, e, n, key], i) => `<button type="button" data-shell="bw" data-v="${id}"><i>${e}</i><span>${n}${typeof HX_PLAIN === 'object' && HX_PLAIN[id] ? `<small>${HX_PLAIN[id]}</small>` : ''}</span><kbd>${key || i + 1}</kbd></button>`;
-  ring.innerHTML = '<div class="ring-world" hidden>' + SHELL_RING.slice(5).map((r, i) => rb(r, i + 5)).join('')
+  ring.innerHTML = '<div class="ring-world" hidden>' + SHELL_RING.slice(6).map((r, i) => rb(r, i + 6)).join('')
     + '<button type="button" data-shell="map"><i>🧭</i><span>Map</span><kbd>M</kbd></button><button type="button" data-shell="travel" data-v="house"><i>🏰</i><span>House island</span></button><button type="button" data-shell="travel" data-v="boss"><i>👹</i><span>Boss island</span></button></div>'
-    + '<button type="button" data-shell="world" class="ring-wbtn" aria-expanded="false"><i>🌍</i><span>World<small>Islands, building, Market</small></span><kbd>▸</kbd></button><hr>'
-    + SHELL_RING.slice(0, 5).map(rb).join('')
+    + '<button type="button" data-shell="world" class="ring-wbtn" aria-expanded="false"><i>🌍</i><span>World<small>Islands, building and the map</small></span><kbd>▸</kbd></button><hr>'
+    + SHELL_RING.slice(0, 6).map(rb).join('')
     + '<button type="button" data-tk="open"><i>📊</i><span>Track<small>Study, workouts, PRs, grades</small></span><kbd>T</kbd></button>'
     + '<hr><button type="button" data-shell="search"><i>🔍</i><span>Search</span><kbd>Ctrl K</kbd></button><button type="button" data-shell="add"><i>＋</i><span>Add something</span><kbd>Q</kbd></button>';
   const mb = document.createElement('button'); mb.type = 'button'; mb.id = 'menuBtn'; mb.dataset.shell = 'ring'; mb.title = 'Menu: every place, map, search and add'; mb.setAttribute('aria-expanded', 'false'); mb.innerHTML = '<span>Menu</span>';
