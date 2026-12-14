@@ -24,15 +24,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   });
   await p.evaluate(() => { ui.hallSec = { skills: 1, looks: 1, book: 1 }; ui.hallShop = 1; ui.pfCat = 'shop'; bwOpen('hall'); }); await sleep(2500);
   try {
-    // 1. the spells shop is cards
-    const sh = await p.evaluate(() => { const g = document.querySelector('#hsec-skills .ccshop'); return { n: g?.querySelectorAll('.cc').length, buy: g?.querySelectorAll('.cc [data-ft=buy]').length, eqd: g?.querySelectorAll('.cc .cc-got').length, rar: !!g?.querySelector('.cc.r-legendary') }; });
+    // 1. the spells shop is cards (2.155: on the Shop page)
+    await p.evaluate(() => shopOpen('spell')); await sleep(600);
+    const sh = await p.evaluate(() => { const g = document.querySelector('.shop .ccshop'); return { n: g?.querySelectorAll('.cc').length, buy: g?.querySelectorAll('.cc [data-ft=buy]').length, eqd: g?.querySelectorAll('.cc .cc-got').length, rar: !!g?.querySelector('.cc.r-legendary') }; });
     ok(sh.n === 11 && sh.buy > 0 && sh.eqd === 2 && sh.rar, `1. spells shop shows 11 cards with Buy buttons and 2 equipped (${JSON.stringify(sh)})`);
-    await p.evaluate(() => document.querySelector('#hsec-skills .ccshop').scrollIntoView()); await sleep(300);
-    await shot('shop-spells', '#hsec-skills details.hmore');
+    await shot('shop-spells', '.shop .shop-b');
     // 1b. buying from a card works
     const before = await p.evaluate(() => cdWallet().lumen);
-    await p.click('#hsec-skills .ccshop .cc [data-ft=buy][data-id=recall]'); await sleep(300);
+    await p.click('.shop .ccshop .cc [data-ft=buy][data-id=recall]'); await sleep(300);
     ok(await p.evaluate(b => ftState().own.includes('recall') && cdWallet().lumen === b - 160, before), '1b. Buy on a card buys it');
+    await p.evaluate(() => bwOpen('hall')); await sleep(1500);
     // 2. the weekly looks shop is cards; clicking the picture tries it on, Buy buys it
     const ls = await p.evaluate(() => ({ n: document.querySelectorAll('#hsec-looks .ccshop .cc').length, pic: document.querySelectorAll('#hsec-looks .ccshop .cc-pic').length }));
     ok(ls.n === 6 && ls.pic >= 3, `2. weekly looks shop shows 6 cards with pictures (${JSON.stringify(ls)})`);

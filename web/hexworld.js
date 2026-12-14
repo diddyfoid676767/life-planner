@@ -33,7 +33,7 @@ const HX_FREE = [
   { id: 'tavern', n: 'Tavern', e: '🍺', m: 'building_tavern', at: '-2,0', rot: 2, open: 'friends', d: 'Your house, friends and chats', ac: '#ff922b', hz: 587 },
   // 2.78 (feedback F2): the Market is a small stall on the town square (where the Practice yard stood, so the hex is always free).
   // The Practice yard folded into the Training hall and the Steward's lodge into the Hall.
-  { id: 'market', n: 'Market', e: '🛒', m: 'building_market', at: '2,0', rot: 1, s: .72, open: 'shop', d: 'The one shop: cosmetics, decorations and island looks', ac: '#51cf66', hz: 659 },
+  { id: 'market', n: 'Market', e: '🛒', m: 'building_market', at: '2,0', rot: 1, s: .72, open: 'shop', d: 'The Shop: packs, spells, moves, looks, gear and island things', ac: '#51cf66', hz: 659 },
   // 2.72 (stage 4): every feature is a building. This one finds a free hex next to the hall's roads (hxFreeSpots)
   { id: 'notice', n: 'Notice Board', e: '📜', m: 'building_stage_C', at: null, rot: 1, open: 'today', d: 'Today, your calendar and to-dos', ac: '#e8c07d', hz: 698, spot: ['0,2', '1,1', '-1,2', '2,1', '-1,3'] },
   // 2.84 (feedback round 2, R4): the Workshop holds Build, Roads, Walls, Terraform, Looks, Perks and How it works (B opens it)
@@ -389,10 +389,10 @@ function hxPlaceBar(P, tool) {
 }
 // 2.77: the Market is the one shop: this week's cosmetics, island Looks and decorations (both free to preview)
 function hxMarketHtml() {
-  const tab = ui.mkTab || 'cosm', T = [['cosm', '🧥 Cosmetics'], ['looks', '🎨 Island looks'], ['deco', '🌱 Decorations']];
+  const tab = ui.mkTab || 'cosm', T = [['cosm', '🛒 Shop'], ['looks', '🎨 Island looks'], ['deco', '🌱 Decorations']];
   const body = tab === 'looks' ? hxLooksHtml()
     : tab === 'deco' ? `<p>Plants and decorations go down with 🌱 Terraform. <b>Preview</b> puts them on your island for free, as long as you like, and you only pay when you press <b>Keep</b>.</p><button class="btn primary" data-hx="decopv">👁 Preview decorations</button>`
-    : `<p>This week's cosmetics for your character: 3D previews, new picks every Monday. Try anything on before you buy.</p><button class="btn primary" data-hx="shopyou">🧥 Open the cosmetics shop</button>`;
+    : `<p>Packs, spells, moves, looks, gear and island things are all in the Shop.</p><button class="btn primary" data-shop="tab" data-v="packs">🛒 Open the Shop</button>`;
   return `<div class="seg mktabs">${T.map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" data-hx="mktab" data-v="${k}">${n}</button>`).join('')}</div>${body}`;
 }
 // 2.132 (island upgrade I1): the build tray. Tabs, a picture of every building, cost chips that turn red
@@ -476,7 +476,7 @@ function hxOpen(id) {
   ui.hxSel = null;
   if (typeof bwOpen === 'function' && (BW_NAME[id] || BW_ALIAS[id]) && id !== 'shop') { bwOpen(id); return; } // 2.78: page buildings open their simple window
   if (hxFree(id)) id = hxFree(id).open; // 2.75: a building's id or its page (the market and yard taps used to land on Today)
-  if (id === 'shop') { if (view !== 'islands' || (ui.isTab || 'personal') !== 'personal') { view = 'islands'; ui.isTab = 'personal'; } Object.assign(ui, { isPanel: 'market', mkTab: 'cosm', hxP: null }); }
+  if (id === 'shop' && typeof shopOpen === 'function') { shopOpen(); return; } // 2.155: the Market opens the one Shop page
   else if (id === 'cosm') { ui.youLook = true; ui.pfCat = 'shop'; ui.pfTry = null; view = 'profile'; }
   else view = id;
   window.scrollTo(0, 0); render();

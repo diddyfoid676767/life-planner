@@ -458,7 +458,7 @@ function render() {
   if (fresh) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); v.dataset.view = view; }
   else v.classList.remove('enter'); // staying on the same page: no entrance animation, only the parts that changed are updated
   // 2.132: every building is one page (rooms.js, profile.js); the old full pages behind them are gone
-  const page = { islands: () => '', bw: viewBw, todaycard: viewTodayCard, today: viewNotice, study: viewLibrary, training: viewTrainHall, friends: viewTavern, profile: viewProfile, settings: viewSettings };
+  const page = { islands: () => '', bw: viewBw, todaycard: viewTodayCard, today: viewNotice, study: viewLibrary, training: viewTrainHall, friends: viewTavern, profile: viewProfile, settings: viewSettings, shop: viewShop };
   if (!page[view]) view = 'today';
   // 2.57.3: a page that breaks shows what went wrong, never the last page you were on
   let html;

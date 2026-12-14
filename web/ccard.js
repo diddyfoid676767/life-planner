@@ -109,7 +109,7 @@ function ccBook() {
     <div class="ccb-h"><b>${got} of ${items.length}</b><span class="ccb-bar"><i style="width:${items.length ? Math.round(got / items.length * 100) : 0}%"></i></span>${byR}
       <label class="hnote htoggle"><input type="checkbox" data-cc="owned" ${only ? 'checked' : ''}> Only what I have</label></div>
     <div class="ccgrid">${shown.map(x => x.html()).join('') || '<p class="hnote">Nothing here yet.</p>'}</div>
-    <p class="hnote">Lit cards are yours; dark ones are still out there. Spells and moves come from the shop, gear drops from fights, looks are in the Looks shop.</p></div>`;
+    <p class="hnote">Lit cards are yours; dark ones are still out there. Spells, moves and looks come from the Shop (looks and gear also from packs), and gear drops from fights.</p></div>`;
 }
 const ccBookCount = () => { let n = 0, t = 0; for (const s of CC_BOOK) { const it = s.items(); t += it.length; n += it.filter(x => x.own).length; } return [n, t]; };
 
@@ -118,7 +118,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-cc]'); if (!el || el.tagName === 'INPUT' || e.target.closest('button:not([data-cc])')) return;
   const v = el.dataset;
   if (v.cc === 'tab') { ui.ccTab = v.v; render(); }
-  else if (v.cc === 'shop') { ui.hallShop = 1; ui.ftTab = ui.ccTab === 'move' ? 'move' : 'spell'; hallGo('skills'); }
+  else if (v.cc === 'shop') { if (typeof shopOpen === 'function') shopOpen(ui.ccTab === 'move' ? 'move' : 'spell'); } // 2.155: the Shop page
   else if (v.cc === 'look') { const c = cos(v.id); if (c) { ui.pfCat = cosInShop(c.id) ? 'shop' : c.cat; ui.pfTry = c.id; hallGo('looks'); } }
 });
 document.addEventListener('change', e => { const el = e.target; if (el.dataset?.cc === 'owned') { ui.ccOwned = el.checked; render(); } else if (el.dataset?.cc === 'calm') { D.settings.ccCalm = el.checked; save(); ccApplyCalm(); } });

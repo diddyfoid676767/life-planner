@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.155.0', notes: [
+    { t: 'New Shop: everything you can buy in one place. Packs, this week\'s deals, spells, moves, looks, gear and island things. Open it from the Market, the Menu or key 6', k: 'new' },
+    { t: 'Packs: open a Look pack or a Gear pack and flip the cards one at a time. A look you already have gives some Lumen or Ember back', k: 'new' },
+    { t: 'Pick-and-buy gear: choose the exact piece and rarity you want. It costs more than a pack, but there\'s no luck involved', k: 'new' },
+  ] },
   { v: '2.154.1', notes: [{ t: 'Fixed the squashed Graphics settings in the Steward', k: 'fix' }] },
   { v: '2.154.0', notes: [
     { t: 'Fixed: a phone or cloud sync could move the day your Lumen and Ember start counting, so older study stopped counting while what you spent stayed. Your earlier study counts again', k: 'fix' },

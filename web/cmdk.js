@@ -16,6 +16,8 @@
     out.push({ k: 'Page', t: 'You', sub: 'character, avatar, stats', run: goView('profile') });
     out.push({ k: 'Page', t: 'Steward (Settings)', sub: 'sign-in, account, graphics, updates', run: goView('settings') });
     out.push({ k: 'Page', t: 'Notice Board (Today)', sub: 'today, calendar and to-dos', run: goView('today') });
+    out.push({ k: 'Page', t: 'Shop: packs, spells, moves, looks and gear', sub: 'Market · 6', run: () => shopOpen() });
+    for (const [id, e, n] of SHOP_TABS) out.push({ k: 'Shop', t: `${e} ${n}`, sub: 'Shop', run: () => shopOpen(id) });
     out.push({ k: 'Page', t: 'Map', sub: 'travel between islands', run: () => typeof shellMap === 'function' && shellMap(true) });
     out.push({ k: 'Page', t: 'Your island (world)', sub: 'close every page', run: () => { view = 'islands'; render(); } });
     out.push({ k: 'Page', t: 'Your island', sub: 'Islands', run: () => { ui.isTab = 'personal'; goView('islands')(); } });
