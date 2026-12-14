@@ -1051,6 +1051,7 @@ details.overdue[open] summary { margin-bottom: 10px; }
 .lkface { display: block; width: 52px; height: 52px; }
 /* 2.120: hairstyle and facial hair pictures (hero/hairicons.jpg) */
 .hairic { display: block; flex: none; border-radius: 8px; background: url(hero/hairicons.jpg) no-repeat #1d2340; }
+.hairic.itemic { background-image: url(hero/itemicons.jpg); } /* 2.150: the real 3D shop looks */
 .lkopt.lkhair { width: 74px; padding: 4px 3px 5px; position: relative; }
 .lkopt.lkhair span { font-size: .68rem; line-height: 1.15; text-align: center; }
 .lkopt.lkhair.locked .hairic { opacity: .75; }

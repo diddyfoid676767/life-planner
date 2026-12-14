@@ -138,6 +138,25 @@ const COSMETICS = [
   { id: 'hat_astro', cat: 'hat', name: 'Astronaut helmet', rar: 'legendary', price: { l: 1800 }, as2d: 'hat_helmet' },
   { id: 'x_capeVoid', cat: 'extra', name: 'Void cape', rar: 'legendary', price: { l: 2000 }, as2d: 'x_cape' },
   { id: 'x_wingsDragon', cat: 'extra', name: 'Dragon wings', rar: 'legendary', price: { e: 2000 }, as2d: 'x_wings' },
+  // 2.150: real 3D models from free CC0 packs (Quaternius, KayKit; see hero/LICENSE.txt). Looks no pack has a model for were retired (HERO_GONE).
+  { id: 'hat_straw', cat: 'hat', name: 'Straw hat', rar: 'common', price: { l: 1 }, as2d: 'hat_bucket' },
+  { id: 'hat_hard', cat: 'hat', name: 'Hard hat', rar: 'common', price: { e: 1 }, as2d: 'hat_helmet' },
+  { id: 'hat_squire', cat: 'hat', name: 'Squire helm', rar: 'rare', price: { e: 1 }, as2d: 'hat_viking' },
+  { id: 'hat_visor', cat: 'hat', name: 'Visored helm', rar: 'rare', price: { e: 1 }, as2d: 'hat_viking' },
+  { id: 'hat_mage', cat: 'hat', name: 'Mage hat', rar: 'rare', price: { l: 1 }, as2d: 'hat_wizard' },
+  { id: 'hat_greathelm', cat: 'hat', name: 'Great helm', rar: 'epic', price: { e: 1 }, as2d: 'hat_viking' },
+  { id: 'hat_pelt', cat: 'hat', name: 'Bear pelt', rar: 'epic', price: { e: 1 }, as2d: 'hat_beanie' },
+  { id: 'hat_jewel', cat: 'hat', name: 'Jewelled crown', rar: 'legendary', price: { l: 1 }, as2d: 'hat_crown' },
+  { id: 'x_quiver', cat: 'extra', name: 'Quiver', rar: 'rare', price: { e: 1 }, as2d: 'x_none' },
+  { id: 'x_spellbook', cat: 'extra', name: 'Spellbook', rar: 'rare', price: { l: 1 }, as2d: 'x_books' },
+  { id: 'x_axe', cat: 'extra', name: 'Battle axe on your back', rar: 'rare', price: { e: 1 }, as2d: 'x_none' },
+  { id: 'x_spikeshield', cat: 'extra', name: 'Spiked shield', rar: 'epic', price: { e: 1 }, as2d: 'x_none' },
+  { id: 'x_goldsword', cat: 'extra', name: 'Golden greatsword', rar: 'legendary', price: { e: 1 }, as2d: 'x_none' },
+  { id: 'p_pug', cat: 'pet', name: 'Pug', e: '🐶', rar: 'common', price: { l: 1 } }, { id: 'p_slime', cat: 'pet', name: 'Slime', e: '🫧', rar: 'common', price: { l: 1 } },
+  { id: 'p_crab', cat: 'pet', name: 'Crab', e: '🦀', rar: 'common', price: { e: 1 } }, { id: 'p_clown', cat: 'pet', name: 'Clownfish', e: '🐠', rar: 'rare', price: { l: 1 } },
+  { id: 'p_bee', cat: 'pet', name: 'Bee', e: '🐝', rar: 'rare', price: { l: 1 } }, { id: 'p_bat', cat: 'pet', name: 'Bat', e: '🦇', rar: 'rare', price: { e: 1 } },
+  { id: 'p_puffer', cat: 'pet', name: 'Pufferfish', e: '🐡', rar: 'rare', price: { l: 1 } }, { id: 'p_husky', cat: 'pet', name: 'Husky', e: '🐕', rar: 'epic', price: { e: 1 } },
+  { id: 'p_wolf', cat: 'pet', name: 'Wolf pup', e: '🐺', rar: 'epic', price: { e: 1 } }, { id: 'p_raptor', cat: 'pet', name: 'Raptor', e: '🦖', rar: 'epic', price: { e: 1 } },
 ];
 const COS_RAR = { common: ['Common', '#868e96', 4], rare: ['Rare', '#1c7ed6', 3], epic: ['Epic', '#ae3ec9', 2], legendary: ['Legendary', '#f59f00', 1] };
 /* 2.59: most looks cost a little Lumen or Ember, by rarity (common 30-60,
@@ -466,6 +485,16 @@ const LOOK_HAIR3D = ['h_short', 'h_buzz', 'h_crop', 'h_bald', 'h_quiff', 'h_frin
 const LOOK_BEARD3D = [['none', 'None'], ['stubble', 'Stubble'], ['full', 'Beard'], ['rugged', 'Rugged'], ['wizard', 'Long beard'], ['moustache', 'Moustache']];
 // the pictures: one sprite of the knight's head in each style (made by tools/hair-icons.js), then each facial hair
 const HAIR_ICONS = [...LOOK_HAIR3D, ...LOOK_BEARD3D.map(([v]) => 'b_' + v)], HAIR_ICON_COLS = 9, HAIR_ICON_PX = 96;
+// 2.150: pictures of the looks that are real 3D models (hats, extras, pets), rendered from the game itself (tools/items/icons.js)
+const ITEM_ICONS = ['hat_crown', 'hat_cowboy', 'hat_wizard', 'hat_knight', 'hat_hood', 'hat_straw', 'hat_hard', 'hat_squire', 'hat_visor', 'hat_mage', 'hat_greathelm', 'hat_pelt', 'hat_jewel',
+  'x_medal', 'x_trophy', 'x_books', 'x_backpack', 'x_pauldrons', 'x_sword', 'x_shield', 'x_staff', 'x_quiver', 'x_spellbook', 'x_axe', 'x_spikeshield', 'x_goldsword',
+  'p_dog', 'p_cat', 'p_fox', 'p_dragon', 'p_frog', 'p_robot', 'p_ghost', 'p_dino', 'p_pug', 'p_slime', 'p_crab', 'p_clown', 'p_bee', 'p_bat', 'p_puffer', 'p_husky', 'p_wolf', 'p_raptor'];
+const ITEM_ICON_COLS = 9, ITEM_ICON_PX = 96;
+function itemIcon(id, size = 56) {
+  const i = ITEM_ICONS.indexOf(id); if (i < 0) return '';
+  const rows = Math.ceil(ITEM_ICONS.length / ITEM_ICON_COLS);
+  return `<i class="hairic itemic" style="width:${size}px;height:${size}px;background-size:${ITEM_ICON_COLS * size}px ${rows * size}px;background-position:${-(i % ITEM_ICON_COLS) * size}px ${-Math.floor(i / ITEM_ICON_COLS) * size}px"></i>`;
+}
 function hairIcon(id, size = 56) {
   const i = HAIR_ICONS.indexOf(id); if (i < 0) return '';
   const rows = Math.ceil(HAIR_ICONS.length / HAIR_ICON_COLS);

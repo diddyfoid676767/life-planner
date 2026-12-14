@@ -6,7 +6,7 @@
    and the old four-tab You page. Settings sits behind the gear button. */
 
 const PF = {};
-const PF_CATS = [['look', '🪞 Look like me'], ['shop', '🛒 Shop'], ['hair', '💇 Hair'], ['hairCol', '🎨 Hair colour'], ['face', '😀 Face'], ['hat', '🧢 Headwear'], ['eyes', '🕶️ Eyewear'], ['kit', '👕 Kit'], ['shoes', '👟 Shoes'], ['extra', '✨ Extras'], ['pet', '🐶 Pet'], ['bg', '🌄 Background'], ['skin', 'Skin tone']];
+const PF_CATS = [['look', '🪞 Look like me'], ['shop', '🛒 Shop'], ['hair', '💇 Hair'], ['hairCol', '🎨 Hair colour'], ['face', '😀 Face'], ['hat', '🧢 Headwear'], ['kit', '👕 Kit'], ['shoes', '👟 Shoes'], ['extra', '✨ Extras'], ['pet', '🐶 Pet'], ['bg', '🌄 Background'], ['skin', 'Skin tone']];
 const YOU_LEFT = ['head', 'chest', 'hand'], YOU_RIGHT = ['legs', 'feet', 'charm'];
 function pfSpec() {
   const av = myAv(), tryId = ui.pfTry && cos(ui.pfTry), cat = ui.pfCat || 'shop';
@@ -238,7 +238,7 @@ function pfShop(av) {
   return `<div class="pfshophead"><span>This week's deals: 30% off · ${days === 1 ? 'new deals tomorrow' : `new deals in ${days} days`}</span><span class="cd-l">${LUMEN} <b>${w.lumen.toLocaleString()}</b></span><span class="cd-e">${EMBER} <b>${w.ember.toLocaleString()}</b></span></div>
   <div class="pfgrid pfshop">${cosShop().map(c => {
     const R = COS_RAR[c.rar], own = ownsCos(c.id), on = av[c.cat] === c.id, trying = ui.pfTry === c.id, p = cosCost(c), can = p.l <= w.lumen && p.e <= w.ember;
-    return `<div class="pfitem shopitem ${on ? 'on' : ''} ${trying ? 'trying' : ''}" style="--rc:${R[1]}"><button type="button" class="shoppic" data-pf="pick" data-id="${c.id}" title="Try it on">${c.cat === 'hair' && hairIcon(c.id) ? `<span class="shopav">${hairIcon(c.id, 70)}</span>` : c.e || c.cat === 'bg' ? (c.e || `<i class="shopbg" style="background:${BG_CSS[c.id]}"></i>`) : `<span class="shopav">${avatarFull({ ...avatarSpec(av), hat: c.cat === 'hat' ? c.id : 'hat_none', eyes: c.cat === 'eyes' ? c.id : 'eye_none', [c.cat]: c.id, ...(c.cat === 'kit' ? { kitC: c.c } : {}) }, { size: 70 })}</span>`}</button>
+    return `<div class="pfitem shopitem ${on ? 'on' : ''} ${trying ? 'trying' : ''}" style="--rc:${R[1]}"><button type="button" class="shoppic" data-pf="pick" data-id="${c.id}" title="Try it on">${c.cat === 'hair' && hairIcon(c.id) ? `<span class="shopav">${hairIcon(c.id, 70)}</span>` : itemIcon(c.id) ? `<span class="shopav">${itemIcon(c.id, 70)}</span>` : c.e || c.cat === 'bg' ? (c.e || `<i class="shopbg" style="background:${BG_CSS[c.id]}"></i>`) : `<span class="shopav">${avatarFull({ ...avatarSpec(av), hat: c.cat === 'hat' ? c.id : 'hat_none', eyes: c.cat === 'eyes' ? c.id : 'eye_none', [c.cat]: c.id, ...(c.cat === 'kit' ? { kitC: c.c } : {}) }, { size: 70 })}</span>`}</button>
       <b>${esc(c.name)}</b><small style="color:${R[1]}">${R[0]} · ${PF_CATS.find(x => x[0] === c.cat)?.[1].replace(/^\S+ /, '') || ''}</small>
       ${own ? (on ? '<span class="tag green">Wearing</span>' : `<button class="btn small" data-act="wearCos" data-id="${c.id}">Wear</button>`) : `<button class="btn small ${can ? 'primary' : ''}" data-act="buyCos" data-id="${c.id}" ${can ? '' : 'title="Not enough yet"'}><s>${(c.price.l || c.price.e).toLocaleString()}</s> ${cosPrice(c)}</button>`}</div>`;
   }).join('')}</div>
@@ -255,6 +255,7 @@ function pfGrid(cat, av, spec) {
     const own = ownsCos(c.id), on = av[cat] === c.id, trying = ui.pfTry === c.id, r = cosReq(c), R = c.rar && COS_RAR[c.rar];
     const preview = { ...base, [cat]: c.id, ...(cat === 'kit' ? { kitC: c.id === 'kit_gear' ? avatarSpec({ ...av, kit: 'kit_gear' }).kitC : c.c } : {}) };
     const pic = cat === 'hair' && hairIcon(c.id) ? `<div class="wmini">${hairIcon(c.id, 84)}</div>` // 2.120: the knight wearing it, not the 2D cartoon
+      : itemIcon(c.id) ? `<div class="wmini">${itemIcon(c.id, 84)}</div>` // 2.150: the same for the real 3D hats, extras and pets
       : cat === 'bg' ? `<div class="wbg" style="background:${BG_CSS[c.id] || 'var(--panel2)'}"></div>` : cat === 'pet' ? `<div class="wbg dance">${c.e || '🚫'}</div>`
       : `<div class="wmini">${avatarFull(preview, { size: 92 })}</div>`;
     const tag = on ? '<span class="tag green">Wearing</span>' : own ? '<span class="tag">Owned</span>' : c.price ? `<span class="tag pfprice">${cosPrice(c)}${cosInShop(c.id) ? ' <small>deal</small>' : ''}</span>` : r ? `<span class="tag ${r.ok ? 'green' : ''}">🔒 ${esc(r.label)}</span>` : '';

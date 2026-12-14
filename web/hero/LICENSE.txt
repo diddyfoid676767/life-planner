@@ -31,3 +31,21 @@ Siege troops (2.136, web/hero/troops.glb, packed by tools/troops-pack.mjs):
     (Armabee: poly.pizza/m/42djT5zJnx, Dragon: poly.pizza/m/LlwD0QNUPj).
   - Wisp (2.139): Quaternius Ultimate Monsters (quaternius.com), CC0 1.0 Universal: Ghost, recoloured in the app,
     from the same npm package and with the same CC0 record (poly.pizza/m/Iip30bDHmu).
+
+Shop looks as real 3D models (2.150, web/hero/items.glb, web/hero/pets/*.glb, web/hero/itemicons.jpg; made by tools/items/):
+  all CC0 1.0 Universal (public domain), checked at download:
+  - Hats cut from the heads of Quaternius Ultimate Modular Men and Women (quaternius.com): King (crown), Farmer (straw and
+    cowboy hat), Worker (hard hat), Witch (wizard hat); from github.com/trebeljahr/quaternius-showcase (LICENSES.md: CC0-1.0).
+  - Quaternius Animated Knight Pack (Helmet1-3, ShoulderPads) and Ultimate RPG Pack (Crown2, Backpack, Sword_big_Golden,
+    Axe_Double, Book1/2/4_Closed, Chalice, Coin_Star), same repository and licence record.
+  - KayKit Adventurers Character Pack 1.0 by Kay Lousberg (www.kaylousberg.com): Knight_Helmet, Mage_Hat, Barbarian_Hat,
+    Round_Shield, Spike_Shield, 2H_Sword, 2H_Staff, quiver, spellbook_closed; from
+    github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 (LICENSE.txt: CC0).
+  - Pets: Quaternius models on Poly Pizza, each page marked Public Domain (CC0), from the CC0 copies in the npm package
+    @netforge/asset-library-files 0.2.0 (manifest in @netforge/asset-library 0.2.0): Shiba Inu (poly.pizza/m/y4wdQpg767),
+    Cat (qKICY6xla2), Fox (Bc97C66HKi), Frog (9Z2V8fpazF), Dragon whelp (3rUm1cN3yp), Ghost (Iip30bDHmu), T-Rex (UYtneO5FpF),
+    Flying robot (lF3jeRJwiH), Husky (wcWiuEqwzq), Pug (1gXKv15ik8), Wolf (XU7oNeKShV), Bee (6HsU6GQt3a), Crab (Gs3yfsV5lB),
+    Pink slime (AyP8sQmDLh), Velociraptor (cnlGH2UcDd), Bat (hNO9XvjlKa).
+  - Clownfish and Puffer: Quaternius Animated Cute Fish Pack (quaternius.com/packs/cutefish.html), from the
+    quaternius-showcase repository above (LICENSES.md: CC0-1.0).
+  web/hero/itemicons.jpg is rendered from the game itself (tools/items/icons.js).
