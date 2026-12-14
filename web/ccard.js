@@ -118,7 +118,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-cc]'); if (!el || el.tagName === 'INPUT' || e.target.closest('button:not([data-cc])')) return;
   const v = el.dataset;
   if (v.cc === 'tab') { ui.ccTab = v.v; render(); }
-  else if (v.cc === 'shop') { if (typeof shopOpen === 'function') shopOpen(ui.ccTab === 'move' ? 'move' : 'spell'); } // 2.153: the Shop page
+  else if (v.cc === 'shop') { if (typeof shopOpen === 'function') shopOpen(ui.ccTab === 'move' ? 'move' : 'spell'); } // 2.155: the Shop page
   else if (v.cc === 'look') { const c = cos(v.id); if (c) { ui.pfCat = cosInShop(c.id) ? 'shop' : c.cat; ui.pfTry = c.id; hallGo('looks'); } }
 });
 document.addEventListener('change', e => { const el = e.target; if (el.dataset?.cc === 'owned') { ui.ccOwned = el.checked; render(); } else if (el.dataset?.cc === 'calm') { D.settings.ccCalm = el.checked; save(); ccApplyCalm(); } });

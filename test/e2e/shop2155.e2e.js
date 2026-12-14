@@ -1,5 +1,5 @@
-// 2.153: the Shop page (shop.js): every purchase in one place, packs with card flips, pick-and-buy gear.
-// Usage: build the app into DIR/LifePlanner with a planner in DIR/data, then: node test/e2e/shop2153.e2e.js DIR [shots dir]
+// 2.155: the Shop page (shop.js): every purchase in one place, packs with card flips, pick-and-buy gear.
+// Usage: build the app into DIR/LifePlanner with a planner in DIR/data, then: node test/e2e/shop2155.e2e.js DIR [shots dir]
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs');
 const S = process.argv[2], SH = process.argv[3]; const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };

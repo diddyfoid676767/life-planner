@@ -143,7 +143,7 @@ function faIsle(f, low) {
     let hall = false;
     if (!low && f.boss && typeof biHall === 'function' && biHall(f.boss)) {
       if (typeof HERO !== 'undefined' && HERO.gltf) {
-        const keep = typeof BI_IDLE === 'object' ? { ...BI_IDLE } : null, marks = IS3.marks, W = new THREE.Group(), pg = new THREE.Group(); W.scale.setScalar(.36); g.add(W);
+        const keep = typeof BI_IDLE === 'object' ? { ...BI_IDLE } : null, marks = IS3.marks, W = new THREE.Group(), pg = new THREE.Group(); W.scale.setScalar(.55); g.add(W); // 2.153: bigger, so the boss is easy to see from afar
         try { hall = !!biHall(f.boss)(W, pg, 0, seeded('fab' + f.boss), !!f.dead); } catch (e) { hall = false; }
         if (!hall) g.remove(W);
         if (keep) Object.assign(BI_IDLE, keep); IS3.marks = marks;
@@ -154,6 +154,7 @@ function faIsle(f, low) {
     const rune = is3mesh(new THREE.TorusGeometry(1.9, .07, 4, 30), f.dead ? '#4ee6ff' : '#ff7a3d', 0, .2, 0, g, true); rune.rotation.x = Math.PI / 2;
     if (!f.dead) for (let i = 0; i < 6; i++) { const a = rnd() * 6.28, c = is3mesh(new THREE.BoxGeometry(.07, .04, .8 + rnd() * .8), '#ff922b', Math.cos(a) * 2.9, .02, Math.sin(a) * 2.9, g, true); c.rotation.y = a + (rnd() - .5); }
     }
+    if (hall && !low) { const L = new THREE.PointLight(f.dead ? '#9fd8ff' : '#ffb070', 2.2, 14, 1.4); L.position.set(0, 3.2, 1.6); g.add(L); } // 2.153: a warm light on the boss so it isn't a dark shape
     if (hall) { /* the hall is the arena */ }
     else if (!low && f.boss && typeof is3bossModel === 'function') { const m = new THREE.Group(); m.position.y = .2; m.scale.setScalar(.75); m.rotation.y = .6; try { is3bossModel(m, f.boss, f.dead ? 'dead' : 'live'); } catch (e) { } g.add(m); }
     else is3mesh(new THREE.IcosahedronGeometry(.9, 0), '#e03131', 0, 1.2, 0, g);
@@ -215,7 +216,8 @@ function faBuild() {
     let a, r = R, yy = y, s = 1;
     if (f.kind === 'mate') { const i = mates.indexOf(f), n = mates.length; a = -2.24 + (n > 1 ? (i / (n - 1) - .5) * 2.2 : 0) + .15; r = R * 1.55; yy = y + 4; s = .9; }
     else a = FA_ANG[f.id];
-    const isle = faIsle(f, low); isle.position.set(Math.cos(a) * r, yy, Math.sin(a) * r); isle.scale.setScalar(s); isle.rotation.y = -a; g.add(isle); FA.pick.push(isle);
+    if (f.kind === 'boss') r = R * .86; // 2.153: nearer and bigger, so it stays on screen
+    const isle = faIsle(f, low); isle.position.set(Math.cos(a) * r, yy, Math.sin(a) * r); isle.scale.setScalar(f.kind === 'boss' ? 1.3 : s); isle.rotation.y = -a; g.add(isle); FA.pick.push(isle);
   }
   // docks on your own island's shore, facing the house fortress and the boss island
   FA.docks = [];

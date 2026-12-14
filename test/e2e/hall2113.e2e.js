@@ -70,7 +70,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   // 5. spells shop and looks
   await p.click('.hall-nav [data-v="skills"]'); await sleep(700);
-  ok(await p.evaluate(() => !!document.querySelector('#hsec-skills [data-shop=tab][data-v=spell]')), '5. the spells section links to the Shop (2.153)');
+  ok(await p.evaluate(() => !!document.querySelector('#hsec-skills [data-shop=tab][data-v=spell]')), '5. the spells section links to the Shop (2.155)');
   await p.click('#hsec-skills [data-shop=tab][data-v=spell]'); await sleep(400);
   ok(await p.evaluate(() => view === 'shop' && document.querySelectorAll('.shop .ccshop .cc').length === 11), '5b. it opens the Shop on Spells');
   await p.evaluate(() => bwOpen('hall')); await sleep(800);
@@ -89,7 +89,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.evaluate(() => { view = 'islands'; render(); }); await sleep(300);
   await p.evaluate(() => bwOpen('market')); await sleep(800);
   const v6 = await p.evaluate(() => view + ' ' + document.querySelectorAll('.shop .shop-tabs button').length + ' ' + (document.querySelector('.pageerr')?.innerText || ''));
-  ok(/^shop 8/.test(v6), '6c. the Market opens the Shop (2.153) ' + v6);
+  ok(/^shop 8/.test(v6), '6c. the Market opens the Shop (2.155) ' + v6);
   await p.click('.hall-x'); await sleep(500);
   ok(await p.evaluate(() => view === 'islands' && !document.body.classList.contains('hall-on')), '6d. ✕ goes back to the island');
 

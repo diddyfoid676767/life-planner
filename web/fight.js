@@ -149,7 +149,7 @@ function ftRollGear(minR = 0) {
   if (ri === 3 && st.leg[cdTerm()]) ri = 2;
   return ftMakeGear(slot, Math.floor(Math.random() * 3), ri);
 }
-// 2.153: one piece of a chosen slot, type and rarity (the Shop's pick-and-buy uses it too)
+// 2.155: one piece of a chosen slot, type and rarity (the Shop's pick-and-buy uses it too)
 function ftMakeGear(slot, ti, ri) {
   const st = ftState(), tpl = FT_GEAR[slot][ti], R = FT_RAR[ri], b = {};
   tpl[2].forEach((k, i) => { const [base] = FT_BUFF[k], v = base * R[2] * (i ? .5 : 1) * (.85 + Math.random() * .3); b[k] = k === 'hp' || k === 'rg' ? Math.max(1, Math.round(v)) : Math.round(v * 100) / 100; });

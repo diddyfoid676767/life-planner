@@ -1,5 +1,5 @@
 'use strict';
-/* 2.153: the Shop. One full-screen page (the Market stall opens it, key 6, the Menu ring, Ctrl+K) where
+/* 2.155: the Shop. One full-screen page (the Market stall opens it, key 6, the Menu ring, Ctrl+K) where
    everything you can buy lives together, as cards:
      📦 Packs (looks and gear, opened one card at a time), ⭐ This week's deals, 🧠 Spells, 💪 Moves,
      🪞 Looks (every look by type), 🛡️ Gear (packs and forging), 🏝️ Island (looks, building, decorations)
@@ -89,7 +89,7 @@ function shopLooks() {
     <p class="hnote">Pick any look here, or try your luck with a Look pack (cheaper per look, but random). Click a card's picture to try it on your knight in the Hall first. <button type="button" class="ylink" data-shop="hall" data-v="looks">Open Look like me and your wardrobe ›</button></p>`;
 }
 
-// 2.153 (Eli): gear can also be picked exactly, for more than a pack costs per piece
+// 2.155 (Eli): gear can also be picked exactly, for more than a pack costs per piece
 const SHOP_GEAR_COST = { common: 150, rare: 400, epic: 1000, legendary: 2500 }; // this much Lumen AND this much Ember
 function shopGear() {
   const st = ftState(), worn = Object.keys(st.wear).length, w = cdWallet(), lv = solisLevel(w).n;

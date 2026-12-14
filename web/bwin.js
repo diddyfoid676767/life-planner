@@ -19,7 +19,7 @@ function bwOpen(id, tab) {
   if ((id === 'settings' || id === 'steward' || id === 'lodge') && typeof shellSettings === 'function') { shellSettings(); return; } // 2.83: settings are the corner gear now
   if ((id === 'board' || id === 'rankings') && !tab) tab = 'rank';
   id = BW_ALIAS[id] || id;
-  if (id === 'market' || id === 'shop') { if (typeof shopOpen === 'function') shopOpen(tab); return; } // 2.153: the Market opens the Shop page
+  if (id === 'market' || id === 'shop') { if (typeof shopOpen === 'function') shopOpen(tab); return; } // 2.155: the Market opens the Shop page
   if (!BW_NAME[id]) return;
   // 2.113: the Hall is one full-screen page now (profile.js), not a window
   if (id === 'hall') { if (typeof shellRing === 'function') shellRing(false); ui.bw = null; const sec = { tal: 'tal', gear: 'gear', forge: 'gear', look: 'looks' }[tab]; if (sec && typeof hallGo === 'function') { hallGo(sec); return; } view = 'profile'; window.scrollTo(0, 0); render(); return; }

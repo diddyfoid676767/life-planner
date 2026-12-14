@@ -24,7 +24,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   });
   await p.evaluate(() => { ui.hallSec = { skills: 1, looks: 1, book: 1 }; ui.hallShop = 1; ui.pfCat = 'shop'; bwOpen('hall'); }); await sleep(2500);
   try {
-    // 1. the spells shop is cards (2.153: on the Shop page)
+    // 1. the spells shop is cards (2.155: on the Shop page)
     await p.evaluate(() => shopOpen('spell')); await sleep(600);
     const sh = await p.evaluate(() => { const g = document.querySelector('.shop .ccshop'); return { n: g?.querySelectorAll('.cc').length, buy: g?.querySelectorAll('.cc [data-ft=buy]').length, eqd: g?.querySelectorAll('.cc .cc-got').length, rar: !!g?.querySelector('.cc.r-legendary') }; });
     ok(sh.n === 11 && sh.buy > 0 && sh.eqd === 2 && sh.rar, `1. spells shop shows 11 cards with Buy buttons and 2 equipped (${JSON.stringify(sh)})`);

@@ -476,7 +476,7 @@ function hxOpen(id) {
   ui.hxSel = null;
   if (typeof bwOpen === 'function' && (BW_NAME[id] || BW_ALIAS[id]) && id !== 'shop') { bwOpen(id); return; } // 2.78: page buildings open their simple window
   if (hxFree(id)) id = hxFree(id).open; // 2.75: a building's id or its page (the market and yard taps used to land on Today)
-  if (id === 'shop' && typeof shopOpen === 'function') { shopOpen(); return; } // 2.153: the Market opens the one Shop page
+  if (id === 'shop' && typeof shopOpen === 'function') { shopOpen(); return; } // 2.155: the Market opens the one Shop page
   else if (id === 'cosm') { ui.youLook = true; ui.pfCat = 'shop'; ui.pfTry = null; view = 'profile'; }
   else view = id;
   window.scrollTo(0, 0); render();
