@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.151.0', notes: [
+    { t: 'Spells, moves and looks in the shops are collectible cards now, with a frame in their rarity colour, their stats and the price on the bottom', k: 'new' },
+    { t: 'New collection book in the Hall: every spell, move, piece of gear and look, with the ones you have lit up and how many of each rarity you have', k: 'new' },
+    { t: 'Gear you get goes in the book for good, even if you scrap it later', k: 'new' },
+    { t: 'New setting under Graphics: Reduce card effects, for slow or school computers', k: 'tweak' },
+  ] },
   { v: '2.150.0', notes: [
     { t: 'Hats, extras and pets are real 3D models now, from free model packs, so they fit your knight properly', k: 'new' },
     { t: 'New in the shop: straw hat, hard hat, three knight helms, a mage hat, a bear pelt, a jewelled crown, a quiver, a spellbook, a battle axe, a spiked shield and a golden greatsword', k: 'new' },

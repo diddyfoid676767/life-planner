@@ -24,7 +24,7 @@ import (
 	"time"
 )
 
-const version = "2.150.0"
+const version = "2.151.0"
 
 var (
 	selfHashOnce sync.Once

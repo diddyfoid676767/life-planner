@@ -91,7 +91,7 @@ const menuCfg = () => { const m = D.settings.menu = D.settings.menu || {}; m.car
 let menuSig = '';
 function applyMenu() {
   if (typeof D !== 'object' || !D || !D.settings) return;
-  const m = menuCfg(), sig = JSON.stringify([m.cards, m.dense, m.accent, D.settings.lowQuality, D.settings.gfxMed]);
+  const m = menuCfg(), sig = JSON.stringify([m.cards, m.dense, m.accent, D.settings.lowQuality, D.settings.gfxMed, D.settings.ccCalm]);
   if (sig === menuSig) return; menuSig = sig;
   const cl = document.body.classList;
   for (const [k] of MENU_CARDS) cl.toggle('mh-' + k, m.cards[k] === false);
@@ -99,6 +99,7 @@ function applyMenu() {
   if (m.accent) document.documentElement.style.setProperty('--accent', m.accent);
   else applyTheme();
   if (typeof applyQuality === 'function') applyQuality();
+  if (typeof ccApplyCalm === 'function') ccApplyCalm();
 }
 // open the start page once, when Solis opens (2.78: by default the island with nothing open)
 let menuStarted = false;
@@ -113,7 +114,7 @@ function menuStart() {
 function gfxPick() {
   const v = D.settings.lowQuality ? 'low' : D.settings.gfxMed ? 'medium' : 'high';
   return `<label class="row">Graphics <select data-mn="gfx">${[['high', 'High: real sun, shadows and reflections'], ['medium', 'Medium: simpler sun and water'], ['low', 'Low: no shadows, sun or weather']].map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-  <label class="row">Boss fights <select data-mn="fightq">${[['auto', 'Auto: smooths itself on slow computers'], ['full', 'Full quality'], ['fast', 'Fast: for school computers']].map(([k, t]) => `<option value="${k}" ${(D.settings.fightQ || 'auto') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  <label class="row">Boss fights <select data-mn="fightq">${[['auto', 'Auto: smooths itself on slow computers'], ['full', 'Full quality'], ['fast', 'Fast: for school computers']].map(([k, t]) => `<option value="${k}" ${(D.settings.fightQ || 'auto') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${typeof ccCalmPick === 'function' ? ccCalmPick() : ''}`;
 }
 // 2.103: which key rolls (roll.js has the list)
 function rollPick() {

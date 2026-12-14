@@ -209,15 +209,17 @@ function ftBuildHtml(noGear) {
 function ftShopHtml() {
   const st = ftState(), w = cdWallet(), tab = ui.ftTab || 'spell', lvN = solisLevel(w).n;
   const shop = FT_SKILLS.filter(s => s.k === tab).sort((a, b) => ftSkillLv(a) - ftSkillLv(b) || a.c - b.c).map(s => {
-    const need = ftSkillLv(s);
-    if (lvN < need && !st.own.includes(s.id)) return `<div class="ftitem locked"><span class="fti-e">🔒</span><div><b>???</b><div class="muted small-text">A ${s.k === 'spell' ? 'Mind spell' : 'Body move'}${s.r ? ' · ' + ftRar(s.r)[1] : ''}. What it does stays hidden until you unlock it.</div></div><span class="tag">Level ${need}</span></div>`;
-    const own = st.own.includes(s.id), on = st.eq[s.k].includes(s.id), cur = s.k === 'spell' ? LUMEN : EMBER, bal = s.k === 'spell' ? w.lumen : w.ember, R = ftRar(s.r);
+    const need = ftSkillLv(s), own = st.own.includes(s.id);
+    if (lvN < need && !own) return ccSkill(s, { lock: true, sil: true, foot: `<span class="cc-how">🔒 Unlocks at level ${need}</span>` }); // 2.151: shop items are cards
+    const on = st.eq[s.k].includes(s.id), cur = s.k === 'spell' ? 'l' : 'e', bal = s.k === 'spell' ? w.lumen : w.ember;
     const legGone = s.r === 'legendary' && !own && st.leg[cdTerm()];
-    return `<div class="ftitem ${own ? 'own' : ''}" style="--rc:${R[3]}"><span class="fti-e">${s.e}</span><div><b>${esc(s.n)}</b>${s.r ? ` <span class="ftrar">${R[1]}</span>` : ''}<div class="muted small-text">${CD_STAT[s.st][1]} · ${s.pw ? `power ${s.pw}${s.hits ? '×' + s.hits : ''}` : ''}${s.cd ? ` · cooldown ${s.cd}` : ''}${s.t ? ` · ${s.t}` : ''}</div><div class="small-text">${esc(s.d)}</div></div>
-      ${own ? (on ? '<span class="tag">Equipped</span>' : `<button class="btn small" data-ft="equip" data-id="${s.id}">Equip</button>`) : legGone ? `<span class="muted small-text">Legendary taken this term (${esc(st.leg[cdTerm()])})</span>` : `<button class="btn small ${bal >= s.c ? 'primary' : ''}" data-ft="buy" data-id="${s.id}" ${bal >= s.c ? '' : 'disabled'}>${cur} ${s.c}</button>`}</div>`;
+    const foot = own ? (on ? '<span class="cc-got">✓ Equipped</span>' : `<button class="btn small" data-ft="equip" data-id="${s.id}">Equip</button>`)
+      : legGone ? `<span class="cc-how" title="One legendary per term">Taken this term (${esc(st.leg[cdTerm()])})</span>`
+      : `${ccPrice({ [cur]: s.c }, bal >= s.c)}<button class="btn small ${bal >= s.c ? 'primary' : ''}" data-ft="buy" data-id="${s.id}" ${bal >= s.c ? '' : 'disabled title="Not enough yet"'}>Buy</button>`;
+    return ccSkill(s, { own, foot, tag: own ? 'Owned' : '' });
   }).join('');
   return `<div class="seg"><button class="${tab === 'spell' ? 'on' : ''}" data-ft="tab" data-v="spell">Spells (${LUMEN} Lumen)</button><button class="${tab === 'move' ? 'on' : ''}" data-ft="tab" data-v="move">Moves (${EMBER} Ember)</button></div>
-    <div class="ftshop">${shop}</div>`;
+    <div class="ccgrid ccshop">${shop}</div>`;
 }
 const ftScrap = p => ([10, 25, 60, 150][FT_RAR.findIndex(x => x[0] === p.r)] || 10) + (typeof knForgeRefund === 'function' ? knForgeRefund(p) : 0); // 2.112: plus part of what forging it cost
 // the boss panel on the House page
