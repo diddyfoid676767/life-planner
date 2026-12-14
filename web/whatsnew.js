@@ -10,6 +10,10 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.156.0', notes: [
+    { t: 'Start studying now lists each of your subjects once, with no old duplicates', k: 'fix' },
+    { t: 'Pick the exact minutes to count down from: type it or use the +/- buttons, and see the Lumen you will earn', k: 'new' },
+  ] },
   { v: '2.155.0', notes: [
     { t: 'New Shop: everything you can buy in one place. Packs, this week\'s deals, spells, moves, looks, gear and island things. Open it from the Market, the Menu or key 6', k: 'new' },
     { t: 'Packs: open a Look pack or a Gear pack and flip the cards one at a time. A look you already have gives some Lumen or Ember back', k: 'new' },
