@@ -1,122 +1,176 @@
 'use strict';
 /* 2.155: the Shop. One full-screen page (the Market stall opens it, key 6, the Menu ring, Ctrl+K) where
-   everything you can buy lives together, as cards:
-     📦 Packs (looks and gear, opened one card at a time), ⭐ This week's deals, 🧠 Spells, 💪 Moves,
-     🪞 Looks (every look by type), 🛡️ Gear (packs and forging), 🏝️ Island (looks, building, decorations)
-     and 📖 the Collection book.
-   Before this, spells and moves were folded away in the Hall, the deals sat under Hall > Looks and the
-   Market only had buttons leading to those. Trying a look on still happens in the Hall (it needs your
-   3D knight), and island previews happen on the island, so those buttons lead there.
-   Pack opening is cards-update stage B: pay, the pack shakes (longer and louder for a better best card),
-   bursts, and the cards lie face down; click each to flip it (rare and up glow through the back).
+   everything you can buy lives together, as cards.
+   2.157 (Eli): no tabs any more. It is one long page you scroll, like an item shop, and the stock rotates:
+     🔥 Best deals (new every day: a pack, a look and a gear piece, each cheaper, once each)
+     📦 Packs (five always in, plus a big pack that swaps every Monday)
+     ⭐ Featured looks (6 weekly deals at 30% off) and 🕐 today's looks (6 new each day, avatar.js cosDaily)
+     🛡️ Gear rack (6 pieces this week, one of each), 🧠 Spells and 💪 Moves (always in: they are your build),
+     🏝️ Island, 📖 Collection (folded, only drawn when opened).
+   Rarities are Fortnite-style since 2.157: Common, Uncommon, Rare, Epic, Legendary (ccard.js CC_RAR).
+   Pack opening: pay, the pack shakes (longer, louder and brighter for a better best card), bursts, and the
+   cards lie face down; click each to flip it (rare and up glow through the back).
    Everything is DOM and CSS. "Reduce card effects" (or Low graphics) skips the shake and the flips. */
 
-const SHOP_TABS = [['packs', '📦', 'Packs'], ['deals', '⭐', 'This week'], ['spell', '🧠', 'Spells'], ['move', '💪', 'Moves'], ['looks', '🪞', 'Looks'], ['gear', '🛡️', 'Gear'], ['island', '🏝️', 'Island'], ['book', '📖', 'Collection']];
-// packs: n cards, a price you can pay in either currency (or both at once)
-const SHOP_PACKS = {
-  look: { e: '🪞', n: 'Look pack', d: '3 random looks for your knight: hats, hair, kits, extras, pets and more. The third card is always rare or better.', cards: 3, pay: [{ l: 200 }, { e: 200 }], col: '#20c997' },
-  gear: { e: '🛡️', n: 'Gear pack', d: '2 random gear pieces at the same odds as fight drops. Still only one legendary a term.', cards: 2, pay: [{ l: 150, e: 150 }], col: '#94d82d' },
+// the sections, top to bottom (ids kept from the old tabs, so shopOpen('spell') etc. still jump there)
+const SHOP_TABS = [['deals', '🔥', 'Best deals'], ['packs', '📦', 'Packs'], ['looks', '⭐', 'Looks'], ['gear', '🛡️', 'Gear'], ['spell', '🧠', 'Spells'], ['move', '💪', 'Moves'], ['island', '🏝️', 'Island'], ['book', '📖', 'Collection']];
+// odds per card: std for the everyday packs, plus for Champion, legend for Legend (no commons)
+const SHOP_ODDS = {
+  std: [['common', .45], ['uncommon', .30], ['rare', .17], ['epic', .065], ['legendary', .015]],
+  plus: [['common', .20], ['uncommon', .35], ['rare', .28], ['epic', .13], ['legendary', .04]],
+  legend: [['common', 0], ['uncommon', .30], ['rare', .40], ['epic', .23], ['legendary', .07]],
 };
-const SHOP_ODDS = [['common', .62], ['rare', .28], ['epic', .09], ['legendary', .01]];
-const SHOP_DUP = .4; // a look you already have gives this share of its price back
+/* packs: slots are the cards in order, [kind, lowest rarity]; kind is look, gear, spell, move or skill
+   (a spell or a move). pay is a list of prices, any one of which opens it. week: only in the Shop on
+   even (0) or odd (1) weeks. Prices: about 1 Lumen per study minute and 1 Ember per workout minute, so
+   a Scout pack is under two hours of either and a Legend pack is a couple of weeks of both. */
+const SHOP_PACKS = {
+  scout: { e: '🎒', n: 'Scout pack', d: '2 random looks. The cheapest way to fill your wardrobe.', slots: [['look'], ['look']], odds: 'std', pay: [{ l: 100 }, { e: 100 }], col: '#868e96' },
+  look: { e: '🪞', n: 'Look pack', d: '3 random looks: hats, hair, kits, extras, pets and more. The last card is always rare or better.', slots: [['look'], ['look'], ['look', 'rare']], odds: 'std', pay: [{ l: 200 }, { e: 200 }], col: '#20c997' },
+  gear: { e: '🛡️', n: 'Gear pack', d: '2 random gear pieces. Still only one legendary a term.', slots: [['gear'], ['gear']], odds: 'std', pay: [{ l: 150, e: 150 }], col: '#94d82d' },
+  mind: { e: '🧠', n: 'Mind pack', d: '2 looks and a spell you don\'t have yet, uncommon or better (only ones your level has unlocked).', slots: [['look'], ['look'], ['spell', 'uncommon']], odds: 'std', pay: [{ l: 350 }], col: '#748ffc' },
+  body: { e: '💪', n: 'Body pack', d: '2 looks and a move you don\'t have yet, uncommon or better (only ones your level has unlocked).', slots: [['look'], ['look'], ['move', 'uncommon']], odds: 'std', pay: [{ e: 350 }], col: '#ff922b' },
+  champion: { e: '⚔️', n: 'Champion pack', d: 'A look, a gear piece, a spell or move, and a last look that is rare or better. Better odds than the everyday packs.', slots: [['look'], ['gear'], ['skill'], ['look', 'rare']], odds: 'plus', pay: [{ l: 450, e: 450 }], col: '#1c7ed6', week: 0 },
+  legend: { e: '👑', n: 'Legend pack', d: '5 cards at the best odds, no commons: 2 looks, a spell or move, and 2 gear pieces, the last one epic or better.', slots: [['look'], ['look'], ['skill'], ['gear'], ['gear', 'epic']], odds: 'legend', pay: [{ l: 1000, e: 1000 }], col: '#f59f00', week: 1 },
+};
+const SHOP_DUP = .4; // a look, spell or move you already have gives this share of its price back
+const SHOP_PACK_OFF = .75, SHOP_GEAR_OFF = .7; // the daily pack and gear deals
+const SHOP_GEAR_COST = { common: 150, uncommon: 250, rare: 400, epic: 1000, legendary: 2500 }; // this much Lumen AND this much Ember
+const SHOP_RACK_W = [['common', 3], ['uncommon', 3], ['rare', 2.2], ['epic', 1.2], ['legendary', .5]];
+
+const shopSt = () => { const c = cdState(); c.packs = c.packs || { n: 0 }; return c.packs; };
+const shopWeekN = (wk = mondayOf(today())) => Math.round(parseYmd(wk).getTime() / 6048e5);
+const shopPackIn = id => SHOP_PACKS[id] && (SHOP_PACKS[id].week === undefined || shopWeekN() % 2 === SHOP_PACKS[id].week);
+const shopPick = (rnd, list, w) => { const tot = list.reduce((a, x) => a + w(x), 0); let r = rnd() * tot, i = 0; for (; i < list.length - 1; i++) { r -= w(list[i]); if (r < 0) break; } return list[i]; };
+// today's deals (the same for everyone): which everyday pack is 25% off, and one gear piece at 30% off
+function shopDay(day = today()) {
+  const rnd = cosRnd('solis-deal-' + day), packs = Object.keys(SHOP_PACKS).filter(id => SHOP_PACKS[id].week === undefined);
+  const pack = packs[Math.floor(rnd() * packs.length)], slot = FT_GEAR_SLOTS[Math.floor(rnd() * FT_GEAR_SLOTS.length)][0];
+  return { pack, gear: { slot, ti: Math.floor(rnd() * 3), r: shopPick(rnd, SHOP_RACK_W.slice(1, 4), x => x[1])[0] } };
+}
+// what's left of today's deals for you (each can be used once)
+const shopDealUsed = k => { const s = shopSt(); return s.dd?.day === today() && !!s.dd[k]; };
+function shopUseDeal(k) { const s = shopSt(); if (s.dd?.day !== today()) s.dd = { day: today() }; s.dd[k] = 1; }
+// a pack's prices right now (25% off once a day if it's the pack of the day)
+function shopPackPay(id) {
+  const P = SHOP_PACKS[id], deal = shopDay().pack === id && !shopDealUsed('pack'), k = deal ? SHOP_PACK_OFF : 1;
+  return { deal, pay: P.pay.map(p => ({ l: Math.round((p.l || 0) * k / 5) * 5, e: Math.round((p.e || 0) * k / 5) * 5 })) };
+}
+// this week's gear rack: 6 pieces, one of each, the same for everyone
+function shopRack(wk = mondayOf(today())) {
+  const rnd = cosRnd('solis-rack-' + wk), out = [], seen = new Set();
+  for (let n = 0; out.length < 6 && n < 40; n++) {
+    const slot = FT_GEAR_SLOTS[Math.floor(rnd() * FT_GEAR_SLOTS.length)][0], ti = Math.floor(rnd() * 3), r = shopPick(rnd, SHOP_RACK_W, x => x[1])[0];
+    if (seen.has(slot + ti)) continue; seen.add(slot + ti); out.push({ slot, ti, r });
+  }
+  return out.sort((a, b) => CC_RAR_ORDER.indexOf(a.r) - CC_RAR_ORDER.indexOf(b.r));
+}
+const shopRackSold = i => { const s = shopSt(); return s.rack?.wk === mondayOf(today()) && (s.rack.b || []).includes(i); };
 
 function shopOpen(tab) {
-  if (tab && SHOP_TABS.some(t => t[0] === tab)) ui.shopTab = tab;
   if (typeof shellRing === 'function') shellRing(false);
   Object.assign(ui, { bw: null, isPanel: null, hxSel: null });
-  const same = view === 'shop'; view = 'shop'; window.scrollTo(0, 0); render();
+  const same = view === 'shop'; view = 'shop'; ui.shopTab = tab && SHOP_TABS.some(t => t[0] === tab) ? tab : null;
+  if (!same) window.scrollTo(0, 0);
+  render(); if (ui.shopTab) shopJump(ui.shopTab, !same);
   if (!same && typeof sfx === 'function') try { sfx('open'); } catch (e) { }
 }
+function shopJump(id, instant) {
+  setTimeout(() => { const el = document.getElementById('shop-' + id), b = document.querySelector('.shop-b'); if (el && b) b.scrollTo({ top: el.offsetTop - b.offsetTop - 8, behavior: instant || document.body.classList.contains('cc-calm') ? 'auto' : 'smooth' }); }, 0);
+}
+const shopLeft = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const mins = Math.max(1, Math.round((m - n) / 6e4)); return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`; };
 
 // ---------- the page ----------
 function viewShop() {
-  const tab = SHOP_TABS.find(t => t[0] === ui.shopTab) ? ui.shopTab : 'packs', w = cdWallet();
-  let body = '';
-  try { body = SHOP_BODY[tab](); } catch (e) { console.error(e); if (typeof lpReportError === 'function') lpReportError('shop ' + tab + ': ' + (e && e.message), e); body = '<p class="hnote">This part of the shop hit a problem. The other tabs still work.</p>'; }
-  const days = 7 - ((new Date(today() + 'T12:00').getDay() + 6) % 7);
+  const w = cdWallet(), days = 7 - ((new Date(today() + 'T12:00').getDay() + 6) % 7);
+  const secs = { deals: shopDeals, packs: shopPacks, looks: shopLooks, gear: shopGear, spell: () => `${shopHead('🧠 Spells', `Bought with ${LUMEN} Lumen · used with your Mind stats · always in stock`)}${ftShopHtml('spell')}`,
+    move: () => `${shopHead('💪 Moves', `Bought with ${EMBER} Ember · used with your Body stats · always in stock`)}${ftShopHtml('move')}${shopBuildBtn()}`, island: shopIsland, book: shopBookSec };
+  const body = SHOP_TABS.map(([id]) => { let h = ''; try { h = secs[id](); } catch (e) { console.error(e); if (typeof lpReportError === 'function') lpReportError('shop ' + id + ': ' + (e && e.message), e); h = '<p class="hnote">This part of the shop hit a problem. The rest still works.</p>'; } return `<section class="shop-sec" id="shop-${id}">${h}</section>`; }).join('');
   return `<div class="hall room room-shop shop" style="--rmc:#51cf66">
     <header class="hall-top">
-      <div class="rm-tt"><span class="rm-ic">🛒</span><div><b>Shop</b><small>Packs, spells, moves, looks, gear and island things</small></div></div>
-      <div class="hall-todo"><button type="button" class="hall-chip" data-shop="tab" data-v="deals">⭐ New deals ${days === 1 ? 'tomorrow' : `in ${days} days`}</button></div>
+      <div class="rm-tt"><span class="rm-ic">🛒</span><div><b>Shop</b><small>New deals and looks every day · ${days === 1 ? 'new week tomorrow' : `new week in ${days} days`}</small></div></div>
       <span class="hsp"></span>
       <span class="ychip big cd-l" title="Lumen, from study">${LUMEN} <b>${w.lumen.toLocaleString()}</b></span><span class="ychip big cd-e" title="Ember, from training">${EMBER} <b>${w.ember.toLocaleString()}</b></span>
       <button type="button" class="ychip big" data-act="goto" data-v="settings" title="Settings">⚙</button><button type="button" class="ychip big hall-x" data-shell="home" title="Back to your island (Esc)" aria-label="Close">✕</button>
     </header>
-    <nav class="shop-tabs" role="tablist">${SHOP_TABS.map(([id, e, n]) => `<button type="button" role="tab" data-shop="tab" data-v="${id}" class="${id === tab ? 'on' : ''}" aria-selected="${id === tab}"><i>${e}</i>${n}</button>`).join('')}</nav>
-    <div class="shop-b" data-ks="shop-${tab}">${body}</div>
+    <nav class="shop-tabs shop-jump" aria-label="Jump to">${SHOP_TABS.map(([id, e, n]) => `<button type="button" data-shop="jump" data-v="${id}"><i>${e}</i>${n}</button>`).join('')}</nav>
+    <div class="shop-b" data-ks="shop">${body}</div>
   </div>`;
 }
-const shopNote = t => `<p class="hnote">${t}</p>`;
 const shopHead = (t, sub) => `<div class="shop-h"><h3>${t}</h3>${sub ? `<span class="hnote">${sub}</span>` : ''}</div>`;
-
-const SHOP_BODY = {
-  packs: () => `${shopHead('📦 Packs', 'Open a pack and flip the cards one at a time')}
-    <div class="shop-packs">${Object.entries(SHOP_PACKS).map(([id, P]) => shopPackCard(id, P)).join('')}</div>
-    <p class="hnote">Odds for each card: ${SHOP_ODDS.map(([r, x]) => `${r} ${Math.round(x * 100)}%`).join(", ")}. A look you already have gives ${Math.round(SHOP_DUP * 100)}% of its price back. You've opened ${shopSt().n || 0} pack${shopSt().n === 1 ? '' : 's'} so far.</p>`,
-  deals: () => `${shopHead('⭐ This week\'s deals', '30% off, new looks every Monday')}${pfShop(myAv())}`,
-  spell: () => `${shopHead('🧠 Spells', `Bought with ${LUMEN} Lumen · used with your Mind stats`)}${ftShopHtml('spell')}${shopBuildBtn()}`,
-  move: () => `${shopHead('💪 Moves', `Bought with ${EMBER} Ember · used with your Body stats`)}${ftShopHtml('move')}${shopBuildBtn()}`,
-  looks: shopLooks,
-  gear: shopGear,
-  island: shopIsland,
-  book: () => `${shopHead('📖 Collection', 'Everything you can collect')}${ccBook()}`,
-};
-const shopBuildBtn = () => `<p class="hnote">Every spell and move is picked and bought here (there are too few to put in packs). New ones go straight into an empty slot. <button type="button" class="ylink" data-shop="hall" data-v="skills">Change your build in the Hall ›</button></p>`;
-
-function shopPackCard(id, P) {
-  const w = cdWallet();
-  const btns = P.pay.map((p, i) => { const can = w.lumen >= (p.l || 0) && w.ember >= (p.e || 0); return `<button type="button" class="btn ${can ? 'primary' : ''}" data-shop="open" data-v="${id}" data-i="${i}" ${can ? '' : 'disabled title="Not enough yet"'}>Open · ${ccPrice(p, can)}</button>`; }).join('');
-  const extra = id === 'gear' ? (() => { const g = ftState().gear.length; return g >= 36 ? `<small class="shop-warn">Your bag has ${g} of 40. When it's full, the oldest piece you aren't wearing makes room.</small>` : ''; })() : '';
-  return `<div class="shop-pack" style="--pc:${P.col}"><div class="shop-pk-art"><span class="shop-pk"><i>${P.e}</i><b>${P.cards}</b></span></div>
-    <div class="shop-pk-i"><b>${P.n}</b><span class="hnote">${P.d}</span>${extra}<div class="shop-pk-btns">${btns}</div></div></div>`;
+const shopBuildBtn = () => `<p class="hnote">Spells and moves are your fighting build, so they are always in the Shop, and Mind, Body, Champion and Legend packs can give them too. New ones go straight into an empty slot. <button type="button" class="ylink" data-shop="hall" data-v="skills">Change your build in the Hall ›</button></p>`;
+const shopRarRow = odds => `<span class="shop-odds">${SHOP_ODDS[odds].filter(x => x[1]).map(([r, x]) => `<span style="--rc:${CC_RAR[r][1]}"><i></i>${CC_RAR[r][0]} ${Math.round(x * 1000) / 10}%</span>`).join('')}</span>`;
+// a look as a shop card (k = price multiplier, for the deal tag)
+function shopLookCard(c, tag) {
+  const w = cdWallet(), av = myAv(), has = ownsCos(c.id), on = av[c.cat] === c.id, p = cosCost(c), can = p && p.l <= w.lumen && p.e <= w.ember, full = c.price.l || c.price.e, now = p.l || p.e;
+  const foot = has ? (on ? '<span class="cc-got">✓ Wearing</span>' : `<button class="btn small" data-act="wearCos" data-id="${c.id}">Wear</button>`)
+    : `<span class="cc-price ${can ? '' : 'short'}">${now < full ? `<s>${full.toLocaleString()}</s>` : ''}${ccPrice(p, can)}</span><button class="btn small ${can ? 'primary' : ''}" data-act="buyCos" data-id="${c.id}" ${can ? '' : 'disabled title="Not enough yet"'}>Buy</button>`;
+  return ccLook(c, { own: has, foot, tag: on ? 'Wearing' : has ? 'Owned' : tag || '', artAttrs: `data-shop="try" data-id="${c.id}" title="Try it on in the Hall" role="button" tabindex="0"`, cls: 'pick' });
+}
+function shopGearCard({ slot, ti, r }, { price, foot: f, tag, attrs = '' }) {
+  const tpl = FT_GEAR[slot][ti], R = ftRar(r), [, sn, se] = FT_GEAR_SLOTS.find(s => s[0] === slot), w = cdWallet(), can = w.lumen >= price && w.ember >= price;
+  const lv = solisLevel(w).n, need = FT_GEAR_LV[r], legGone = r === 'legendary' && ftState().leg[cdTerm()];
+  const foot = f || (legGone ? `<span class="cc-how" title="One legendary per term">Taken this term</span>` : lv < need ? `<span class="cc-how">🔒 Level ${need}</span>`
+    : `${ccPrice({ l: price, e: price }, can)}<button class="btn small ${can ? 'primary' : ''}" ${attrs} ${can ? '' : 'disabled title="Not enough yet"'}>Buy</button>`);
+  return ccCard({ e: tpl[1], n: `${r === 'common' ? '' : R[1] + ' '}${tpl[0]}`, r, kind: `${se} ${sn}`, kc: '#94d82d', tag,
+    stats: tpl[2].map((k, i) => [(CC_BUFF[k] || ['⭐'])[0], FT_BUFF[k][2](k === 'hp' || k === 'rg' ? Math.max(1, Math.round(FT_BUFF[k][0] * R[2] * (i ? .5 : 1))) : Math.round(FT_BUFF[k][0] * R[2] * (i ? .5 : 1) * 100) / 100), FT_BUFF[k][1]]), foot });
 }
 
+// 🔥 today's best deals
+function shopDeals() {
+  const d = shopDay(), look = cosDayDeal(), g = d.gear, gp = Math.round(SHOP_GEAR_COST[g.r] * SHOP_GEAR_OFF / 5) * 5, gUsed = shopDealUsed('gear');
+  return `${shopHead('🔥 Best deals', `Today only · new deals in ${shopLeft()}`)}
+    <div class="shop-deals">
+      ${shopPackCard(d.pack, { big: true })}
+      ${look ? `<div class="shop-deal"><em class="shop-off">-${Math.round((1 - COS_DAY_OFF) * 100)}%</em>${shopLookCard(look, 'Look of the day')}</div>` : ''}
+      <div class="shop-deal"><em class="shop-off">-${Math.round((1 - SHOP_GEAR_OFF) * 100)}%</em>${shopGearCard(g, { price: gp, tag: gUsed ? 'Sold out' : 'Gear of the day', attrs: 'data-shop="dgear"', foot: gUsed ? '<span class="cc-how">Sold out · back tomorrow</span>' : '' })}</div>
+    </div>`;
+}
+// 📦 packs
+function shopPacks() {
+  const ids = Object.keys(SHOP_PACKS).filter(shopPackIn), wk = ids.filter(id => SHOP_PACKS[id].week !== undefined), days = 7 - ((new Date(today() + 'T12:00').getDay() + 6) % 7);
+  return `${shopHead('📦 Packs', 'Open a pack and flip the cards one at a time. Packs are the cheapest way to collect, and can give anything.')}
+    ${wk.length ? `<div class="shop-packs shop-feat">${wk.map(id => shopPackCard(id, { big: true, note: `This week only · back in ${days + 7} days` })).join('')}</div>` : ''}
+    <div class="shop-packs">${ids.filter(id => !wk.includes(id)).map(id => shopPackCard(id)).join('')}</div>
+    <p class="hnote">A look, spell or move you already have gives ${Math.round(SHOP_DUP * 100)}% of its price back. You've opened ${shopSt().n || 0} pack${shopSt().n === 1 ? '' : 's'} so far. Champion and Legend packs take turns, a week each.</p>`;
+}
+function shopPackCard(id, { big, note } = {}) {
+  const P = SHOP_PACKS[id], w = cdWallet(), { deal, pay } = shopPackPay(id);
+  const btns = pay.map((p, i) => { const can = w.lumen >= p.l && w.ember >= p.e; return `<button type="button" class="btn ${can ? 'primary' : ''}" data-shop="open" data-v="${id}" data-i="${i}" ${can ? '' : 'disabled title="Not enough yet"'}>Open · ${deal ? `<s>${(P.pay[i].l || P.pay[i].e).toLocaleString()}</s>` : ''}${ccPrice(p, can)}</button>`; }).join('');
+  const extra = P.slots.some(s => s[0] === 'gear') ? (() => { const g = ftState().gear.length; return g >= 36 ? `<small class="shop-warn">Your bag has ${g} of 40. When it's full, the oldest piece you aren't wearing makes room.</small>` : ''; })() : '';
+  return `<div class="shop-pack ${big ? 'big' : ''} ${deal ? 'deal' : ''} pt-${P.odds}" style="--pc:${P.col}">${deal ? `<em class="shop-off">-${Math.round((1 - SHOP_PACK_OFF) * 100)}% today</em>` : ''}<div class="shop-pk-art"><span class="shop-pk"><i>${P.e}</i><b>${P.slots.length}</b></span></div>
+    <div class="shop-pk-i"><b>${P.n}</b>${note ? `<small class="shop-wk">⏳ ${note}</small>` : ''}<span class="hnote">${P.d}</span>${shopRarRow(P.odds)}${extra}<div class="shop-pk-btns">${btns}</div></div></div>`;
+}
+// ⭐ looks: the weekly deals and today's looks
 function shopLooks() {
-  const cats = PF_CATS.filter(([k]) => k !== 'look' && k !== 'shop' && k !== 'skin'), cat = cats.find(c => c[0] === ui.shopCat)?.[0] || cats[0][0];
-  const w = cdWallet(), av = myAv(), gone = typeof heroGone === 'function' ? heroGone : () => false;
-  const items = COSMETICS.filter(c => c.cat === cat && !gone(c.id) && !/_none$/.test(c.id)).sort((a, b) => CC_RAR_ORDER.indexOf(ccRar(a.rar)) - CC_RAR_ORDER.indexOf(ccRar(b.rar)) || (a.price?.l || a.price?.e || 0) - (b.price?.l || b.price?.e || 0));
-  const own = items.filter(c => ownsCos(c.id)).length;
-  const cards = items.map(c => {
-    const has = ownsCos(c.id), on = av[c.cat] === c.id, p = cosCost(c), can = p && p.l <= w.lumen && p.e <= w.ember, r = cosReq(c);
-    const foot = has ? (on ? '<span class="cc-got">✓ Wearing</span>' : `<button class="btn small" data-act="wearCos" data-id="${c.id}">Wear</button>`)
-      : p ? `${ccPrice(p, can)}<button class="btn small ${can ? 'primary' : ''}" data-act="buyCos" data-id="${c.id}" ${can ? '' : 'disabled title="Not enough yet"'}>Buy</button>`
-      : r ? `<span class="cc-how">🔒 ${esc(r.label)}</span>` : '';
-    return ccLook(c, { own: has, foot, tag: on ? 'Wearing' : cosInShop(c.id) && !has ? '-30%' : '', artAttrs: `data-shop="try" data-id="${c.id}" title="Try it on in the Hall" role="button" tabindex="0"`, cls: 'pick' });
-  }).join('');
-  return `${shopHead('🪞 Looks', `${own} of ${items.length} ${esc(PF_CATS.find(c => c[0] === cat)[1].replace(/^\S+ /, '').toLowerCase())} unlocked`)}
-    <div class="pfcats hcats">${cats.map(([k, l]) => `<button type="button" class="${k === cat ? 'on' : ''}" data-shop="cat" data-v="${k}">${l}</button>`).join('')}</div>
-    <div class="ccgrid ccshop">${cards}</div>
-    <p class="hnote">Pick any look here, or try your luck with a Look pack (cheaper per look, but random). Click a card's picture to try it on your knight in the Hall first. <button type="button" class="ylink" data-shop="hall" data-v="looks">Open Look like me and your wardrobe ›</button></p>`;
+  const wk = cosShop(), day = cosDaily(), days = 7 - ((new Date(today() + 'T12:00').getDay() + 6) % 7);
+  return `${shopHead('⭐ Featured looks', `30% off all week · new ones ${days === 1 ? 'tomorrow' : `in ${days} days`}`)}
+    <div class="ccgrid ccshop">${wk.map(c => shopLookCard(c, '-30%')).join('')}</div>
+    ${shopHead('🕐 Today\'s looks', `New ones in ${shopLeft()}`)}
+    <div class="ccgrid ccshop">${day.map(c => shopLookCard(c, '')).join('')}</div>
+    <p class="hnote">Only these looks (and the Look of the day) can be bought right now, so check back tomorrow, or open a pack: packs can give any look. Click a card's picture to try it on your knight in the Hall first. <button type="button" class="ylink" data-shop="hall" data-v="looks">Open your wardrobe ›</button></p>`;
 }
-
-// 2.155 (Eli): gear can also be picked exactly, for more than a pack costs per piece
-const SHOP_GEAR_COST = { common: 150, rare: 400, epic: 1000, legendary: 2500 }; // this much Lumen AND this much Ember
+// 🛡️ gear: the weekly rack, the gear pack and the forge
 function shopGear() {
-  const st = ftState(), worn = Object.keys(st.wear).length, w = cdWallet(), lv = solisLevel(w).n;
-  const r = CC_RAR_ORDER.includes(ui.shopGr) ? ui.shopGr : 'common', ri = CC_RAR_ORDER.indexOf(r), R = FT_RAR[ri], c = SHOP_GEAR_COST[r], can = w.lumen >= c && w.ember >= c;
-  const legGone = r === 'legendary' && st.leg[cdTerm()], need = FT_GEAR_LV[r];
-  const cards = FT_GEAR_SLOTS.flatMap(([slot, sn, se]) => FT_GEAR[slot].map(([base, e, buffs], ti) => {
-    const foot = legGone ? `<span class="cc-how" title="One legendary per term">Taken this term</span>` : lv < need ? `<span class="cc-how">🔒 Level ${need}</span>`
-      : `${ccPrice({ l: c, e: c }, can)}<button class="btn small ${can ? 'primary' : ''}" data-shop="gear" data-v="${slot}" data-i="${ti}" ${can ? '' : 'disabled title="Not enough yet"'}>Buy</button>`;
-    return ccCard({ e, n: `${ri ? R[1] + ' ' : ''}${base}`, r, kind: `${se} ${sn}`, kc: '#94d82d', lock: false,
-      stats: buffs.map((k, i) => [(CC_BUFF[k] || ['⭐'])[0], FT_BUFF[k][2](k === 'hp' || k === 'rg' ? Math.max(1, Math.round(FT_BUFF[k][0] * R[2] * (i ? .5 : 1))) : Math.round(FT_BUFF[k][0] * R[2] * (i ? .5 : 1) * 100) / 100), FT_BUFF[k][1]]), foot });
-  })).join('');
-  return `${shopHead('🛡️ Gear', 'Gear also drops from boss fights, spars, duels and raids')}
-    <div class="shop-packs">${shopPackCard('gear', SHOP_PACKS.gear)}</div>
-    ${shopHead('🎯 Pick a piece', `Choose exactly what you want. Dearer than a pack, but no luck needed. Buffs can land up to 15% either side.`)}
-    <div class="pfcats hcats">${CC_RAR_ORDER.map(k => `<button type="button" class="${k === r ? 'on' : ''}" data-shop="gr" data-v="${k}" style="--rc:${CC_RAR[k][1]}">${CC_RAR[k][0]} · ${LUMEN}${SHOP_GEAR_COST[k].toLocaleString()} + ${EMBER}${SHOP_GEAR_COST[k].toLocaleString()}</button>`).join('')}</div>
+  const st = ftState(), worn = Object.keys(st.wear).length, days = 7 - ((new Date(today() + 'T12:00').getDay() + 6) % 7);
+  const cards = shopRack().map((g, i) => shopRackSold(i) ? shopGearCard(g, { price: SHOP_GEAR_COST[g.r], tag: 'Sold out', foot: '<span class="cc-how">Sold out · new rack Monday</span>' })
+    : shopGearCard(g, { price: SHOP_GEAR_COST[g.r], attrs: `data-shop="gear" data-i="${i}"` })).join('');
+  return `${shopHead('🛡️ Gear rack', `6 pieces this week, one of each · new rack ${days === 1 ? 'tomorrow' : `in ${days} days`}`)}
     <div class="ccgrid ccshop">${cards}</div>
+    <p class="hnote">Picking costs more than a pack, but there's no luck. Buffs can land up to 15% either side. Gear also drops from boss fights, spars, duels and raids.</p>
     <div class="shop-row"><div><b>🔨 Forge</b><span class="hnote">Make a piece up to +10 stronger, 10% a step. You have ${st.gear.length} piece${st.gear.length === 1 ? '' : 's'} and wear ${worn}.</span></div><button type="button" class="btn" data-shop="hall" data-v="gear">Forge and wear gear ›</button></div>`;
 }
-function shopBuyGear(slot, ti) {
-  const st = ftState(), r = CC_RAR_ORDER.includes(ui.shopGr) ? ui.shopGr : 'common', ri = CC_RAR_ORDER.indexOf(r), c = SHOP_GEAR_COST[r], w = cdWallet(), tpl = FT_GEAR[slot]?.[ti];
-  if (!tpl || w.lumen < c || w.ember < c || solisLevel(w).n < FT_GEAR_LV[r] || (r === 'legendary' && st.leg[cdTerm()])) return;
-  const n = `${ri ? FT_RAR[ri][1] + ' ' : ''}${tpl[0]}`;
+function shopBuyGear(g, c, done) {
+  const st = ftState(), w = cdWallet(), tpl = FT_GEAR[g.slot]?.[g.ti];
+  if (!tpl || w.lumen < c || w.ember < c || solisLevel(w).n < FT_GEAR_LV[g.r] || (g.r === 'legendary' && st.leg[cdTerm()])) return;
+  const n = `${g.r === 'common' ? '' : ftRar(g.r)[1] + ' '}${tpl[0]}`;
   if (!confirm(`Buy ${n} for ${c} Lumen and ${c} Ember?${st.gear.length >= 40 ? ' Your bag is full, so the oldest piece you aren\'t wearing makes room.' : ''}`)) return;
-  ftTake(c, c); const p = ftMakeGear(slot, ti, ri); if (typeof ccNoteGear === 'function') ccNoteGear(p);
-  save(); render(); if (typeof sfx === 'function') try { sfx('coin'); } catch (e) { }
+  ftTake(c, c); const p = ftMakeGear(g.slot, g.ti, CC_RAR_ORDER.indexOf(g.r)); if (typeof ccNoteGear === 'function') ccNoteGear(p);
+  done(); save(); render(); if (typeof sfx === 'function') try { sfx('coin'); } catch (e) { }
   toast(`${p.e} ${p.n} is yours`, `${ftBuffText(p.b)}. Wear it from the Hall, or the Wear button in your bag.`);
 }
+// 📖 the collection book is big, so it's only drawn once you open it
+const shopBookSec = () => `<details class="shop-book" ${ui.shopBook ? 'open' : ''}><summary>${shopHead('📖 Collection', 'Everything you can collect, and how much of it you have')}</summary>${ui.shopBook ? ccBook() : ''}</details>`;
 
 function shopIsland() {
   const st = hxState(), own = st.themes || [], cur = HX_THEMES[st.theme] ? st.theme : 'natural';
@@ -124,7 +178,7 @@ function shopIsland() {
     const has = own.includes(id), on = id === cur, can = hxCan(t.l, t.x);
     const foot = on ? '<span class="cc-got">✓ In use</span>' : has ? `<button class="btn small" data-sky="theme" data-v="${id}">Use</button>`
       : `${ccPrice({ l: t.l, e: t.x }, can)}<button class="btn small ${can ? 'primary' : ''}" data-sky="theme" data-v="${id}" ${can ? '' : 'disabled title="Not enough yet"'}>Buy</button>`;
-    return ccCard({ e: t.e, n: t.n, r: t.l + t.x >= 1500 ? 'epic' : t.l + t.x >= 700 ? 'rare' : 'common', own: has, kind: '🏝️ Island look', kc: '#51cf66', foot, tag: on ? 'In use' : '' });
+    return ccCard({ e: t.e, n: t.n, r: t.l + t.x >= 1500 ? 'epic' : t.l + t.x >= 700 ? 'rare' : t.l + t.x >= 400 ? 'uncommon' : 'common', own: has, kind: '🏝️ Island look', kc: '#51cf66', foot, tag: on ? 'In use' : '' });
   }).join('');
   return `${shopHead('🏝️ Island', 'Buildings, decorations and looks for your island')}
     <div class="shop-row"><div><b>🏗️ Buildings</b><span class="hnote">Farms, mines, defences and perk buildings, placed on your island.</span></div><button type="button" class="btn primary" data-shop="isle" data-v="build">Build on your island ›</button></div>
@@ -135,62 +189,94 @@ function shopIsland() {
 }
 
 // ---------- packs ----------
-const shopSt = () => { const c = cdState(); c.packs = c.packs || { n: 0 }; return c.packs; };
-function shopRollR(minR = 0) { const x = Math.random(); let acc = 0, i = 0; for (; i < SHOP_ODDS.length - 1; i++) { acc += SHOP_ODDS[i][1]; if (x < acc) break; } return SHOP_ODDS[Math.max(i, minR)][0]; }
-// what a look pack gives: new looks first, a duplicate (with some back) only when a rarity is all yours
-function shopRollLooks(n) {
+function shopRollR(odds = 'std', min = 'common') {
+  const O = SHOP_ODDS[odds] || SHOP_ODDS.std, x = Math.random(); let acc = 0, i = 0;
+  for (; i < O.length - 1; i++) { acc += O[i][1]; if (x < acc) break; }
+  return CC_RAR_ORDER[Math.max(CC_RAR_ORDER.indexOf(O[i][0]), CC_RAR_ORDER.indexOf(min))];
+}
+// search order for a rarity: itself, then lower ones, then higher ones
+const shopNear = r => { const i = CC_RAR_ORDER.indexOf(r); return [...CC_RAR_ORDER.slice(0, i + 1).reverse(), ...CC_RAR_ORDER.slice(i + 1)]; };
+// one look of about rarity r: new looks first, a duplicate (with some back) only when that rarity is all yours
+function shopRollLook(r, took) {
   const gone = typeof heroGone === 'function' ? heroGone : () => false;
-  const pool = COSMETICS.filter(c => c.price && c.cat !== 'skin' && !gone(c.id)), out = [], took = new Set();
-  for (let i = 0; i < n; i++) {
-    let ri = CC_RAR_ORDER.indexOf(shopRollR(i === n - 1 ? 1 : 0)), list = [];
-    for (; ri >= 0 && !list.length; ri--) list = pool.filter(c => ccRar(c.rar) === CC_RAR_ORDER[ri] && !took.has(c.id));
-    if (!list.length) break;
+  const pool = COSMETICS.filter(c => c.price && c.cat !== 'skin' && !gone(c.id) && !took.has(c.id));
+  for (const rr of shopNear(r)) {
+    const list = pool.filter(c => ccRar(c.rar) === rr); if (!list.length) continue;
     const fresh = list.filter(c => !ownsCos(c.id)), from = fresh.length ? fresh : list, c = from[Math.floor(Math.random() * from.length)];
-    took.add(c.id); out.push(c);
+    took.add(c.id); return c;
   }
-  return out;
+  return null;
+}
+// kept for tests and older callers: n looks at the everyday odds, the last rare or better
+function shopRollLooks(n, odds = 'std') { const took = new Set(), out = []; for (let i = 0; i < n; i++) { const c = shopRollLook(shopRollR(odds, i === n - 1 ? 'rare' : 'common'), took); if (c) out.push(c); } return out; }
+// a spell or move: one you don't own and your level has unlocked, near rarity r. null when you have them all.
+function shopRollSkill(k, r, took) {
+  const st = ftState(), lv = solisLevel().n, legGone = !!st.leg[cdTerm()];
+  const pool = FT_SKILLS.filter(s => s.k === k && s.c > 0 && !st.own.includes(s.id) && !took.has(s.id) && ftSkillLv(s) <= lv && !(s.r === 'legendary' && legGone));
+  for (const rr of shopNear(r)) { const list = pool.filter(s => ccRar(s.r) === rr); if (list.length) { const s = list[Math.floor(Math.random() * list.length)]; took.add(s.id); return s; } }
+  return null;
 }
 function shopBuyPack(id, i) {
-  const P = SHOP_PACKS[id], p = P && P.pay[+i || 0]; if (!p) return;
-  const w = cdWallet(), l = p.l || 0, e = p.e || 0;
-  if (w.lumen < l || w.ember < e) { toast('Not enough yet', `A ${P.n.toLowerCase()} costs ${hxCost(l, e)}.`); return; }
+  const P = SHOP_PACKS[id]; if (!P || !shopPackIn(id)) return;
+  const { deal, pay } = shopPackPay(id), p = pay[+i || 0]; if (!p) return;
+  const w = cdWallet(), l = p.l, e = p.e;
+  if (w.lumen < l || w.ember < e) { toast('Not enough yet', `A ${P.n} costs ${hxCost(l, e)}.`); return; }
   if (!confirm(`Open a ${P.n} for ${[l && l + ' Lumen', e && e + ' Ember'].filter(Boolean).join(' and ')}?`)) return;
-  ftTake(l, e);
-  const cards = [];
-  if (id === 'look') {
-    const owned = D.arena.owned = { ...(D.arena.owned || {}) };
-    for (const c of shopRollLooks(P.cards)) {
+  ftTake(l, e); if (deal) shopUseDeal('pack');
+  const cards = [], took = new Set(), st = ftState();
+  const owned = D.arena.owned = { ...(D.arena.owned || {}) };
+  for (const [kind, min] of P.slots) {
+    const r = shopRollR(P.odds, min || 'common');
+    let k = kind === 'skill' ? (Math.random() < .5 ? 'spell' : 'move') : kind;
+    if (k === 'look') {
+      const c = shopRollLook(r, took); if (!c) continue;
       const dup = ownsCos(c.id), back = dup ? Math.round((c.price.l || c.price.e) * SHOP_DUP / 5) * 5 : 0;
       if (dup) ftAddCurrency(c.price.l ? back : 0, c.price.l ? 0 : back); else owned[c.id] = new Date().toISOString();
       cards.push({ r: ccRar(c.rar), html: ccLook(c, { own: true, tag: dup ? 'Duplicate' : 'New!', foot: dup ? `<span class="cc-how">+${c.price.l ? LUMEN : EMBER} ${back} back</span>` : `<button class="btn small" data-act="wearCos" data-id="${c.id}">Wear</button>` }) });
-    }
-  } else {
-    for (let k = 0; k < P.cards; k++) {
-      const g = ftRollGear(0), R = ftRar(g.r);
+    } else if (k === 'gear') {
+      let ri = CC_RAR_ORDER.indexOf(r); if (CC_RAR_ORDER[ri] === 'legendary' && st.leg[cdTerm()]) ri--;
+      const g = ftMakeGear(FT_GEAR_SLOTS[Math.floor(Math.random() * FT_GEAR_SLOTS.length)][0], Math.floor(Math.random() * 3), ri), R = ftRar(g.r);
+      if (typeof ccNoteGear === 'function') ccNoteGear(g);
       cards.push({ r: g.r, html: ccCard({ e: g.e, n: g.n, r: g.r, own: true, kind: `${(FT_GEAR_SLOTS.find(s => s[0] === g.slot) || [])[2] || '🛡️'} ${(FT_GEAR_SLOTS.find(s => s[0] === g.slot) || [])[1] || ''}`, kc: '#94d82d', tag: 'New!',
         stats: Object.entries(g.b).map(([k2, v]) => [(CC_BUFF[k2] || ['⭐'])[0], FT_BUFF[k2] ? FT_BUFF[k2][2](v) : v, FT_BUFF[k2]?.[1] || k2]),
         foot: solisLevel().n < ftGearLv(g) ? `<span class="cc-how">🔒 Wear at Lv ${ftGearLv(g)}</span>` : `<button class="btn small" data-ft="wear" data-id="${g.id}">Wear</button>`, attrs: `title="${esc(R[1])}"` }) });
+    } else {
+      let s = shopRollSkill(k, r, took);
+      if (!s && kind === 'skill') { k = k === 'spell' ? 'move' : 'spell'; s = shopRollSkill(k, r, took); }
+      if (s) {
+        st.own.push(s.id); if (s.r === 'legendary') st.leg[cdTerm()] = s.n;
+        const slot = st.eq[s.k].length < (s.k === 'spell' ? FT_SPELLS : FT_MOVES); if (slot) st.eq[s.k].push(s.id);
+        cards.push({ r: ccRar(s.r), html: ccSkill(s, { own: true, tag: 'New!', foot: `<span class="cc-got">${slot ? '✓ In your build' : 'Owned · swap it in at the Hall'}</span>` }) });
+      } else {
+        // you have every one your level allows: a duplicate of one you own, with some back
+        const have = FT_SKILLS.filter(x => x.k === k && x.c > 0 && st.own.includes(x.id) && x.r !== 'legendary'), d = have.length ? have[Math.floor(Math.random() * have.length)] : FT_SKILLS.find(x => x.k === k && x.c > 0);
+        const back = Math.round(d.c * SHOP_DUP / 5) * 5; ftAddCurrency(k === 'spell' ? back : 0, k === 'move' ? back : 0);
+        cards.push({ r: ccRar(d.r), html: ccSkill(d, { own: true, tag: 'Duplicate', foot: `<span class="cc-how">+${k === 'spell' ? LUMEN : EMBER} ${back} back</span>` }) });
+      }
     }
   }
   const s = shopSt(); s.n = (s.n || 0) + 1; s[id] = (s[id] || 0) + 1;
   save(); render();
   shopReveal(id, cards);
 }
-// the opening: the pack shakes, bursts, and the cards lie face down until you flip them
+// the opening: the pack shakes, bursts, and the cards lie face down until you flip them.
+// tier is the best card (0 common to 4 legendary): it sets the shake time, the glow and the sound.
 function shopReveal(id, cards) {
   document.getElementById('packov')?.remove();
   const P = SHOP_PACKS[id], tier = Math.max(0, ...cards.map(c => CC_RAR_ORDER.indexOf(c.r))), calm = document.body.classList.contains('cc-calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ov = document.createElement('div'); ov.id = 'packov'; ov.className = `packov t${tier}`; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', P.n);
+  ov.style.setProperty('--tc', CC_RAR[CC_RAR_ORDER[tier]][1]);
+  const again = shopPackIn(id) ? shopPackPay(id).pay : [];
   ov.innerHTML = `<div class="pk-stage"><div class="pk-pack" style="--pc:${P.col}"><i>${P.e}</i><b>${P.n}</b></div>
     <div class="pk-cards">${cards.map((c, i) => `<div class="pk-c ${calm ? 'up' : ''} r-${c.r}" data-pk="flip" data-i="${i}" style="--rc:${CC_RAR[c.r][1]};--d:${i * 90}ms" role="button" tabindex="0" aria-label="Flip card ${i + 1}"><div class="pk-in"><div class="pk-back"><span>☀️</span></div><div class="pk-front">${c.html}</div></div></div>`).join('')}</div>
-    <div class="pk-acts"><span class="hnote pk-hint">Click a card to flip it</span><button type="button" class="btn" data-pk="all">Flip all</button><button type="button" class="btn primary" data-pk="done">Done</button>${P.pay.map((p, i) => `<button type="button" class="btn pk-again" data-shop="open" data-v="${id}" data-i="${i}">Open another · ${ccPrice(p)}</button>`).join('')}</div></div>`;
+    <div class="pk-acts"><span class="hnote pk-hint">Click a card to flip it</span><button type="button" class="btn" data-pk="all">Flip all</button><button type="button" class="btn primary" data-pk="done">Done</button>${again.map((p, i) => `<button type="button" class="btn pk-again" data-shop="open" data-v="${id}" data-i="${i}">Open another · ${ccPrice(p)}</button>`).join('')}</div></div>`;
   document.body.appendChild(ov);
-  const secs = calm ? 0 : .7 + tier * .45;
-  if (!calm && typeof boxBuildSfx === 'function') boxBuildSfx(tier, secs);
+  const secs = calm ? 0 : .6 + tier * .4, snd = Math.max(0, tier - 1);
+  if (!calm && typeof boxBuildSfx === 'function') boxBuildSfx(snd, secs);
   ov.classList.add(calm ? 'open' : 'shake'); ov.style.setProperty('--shk', secs + 's');
-  setTimeout(() => { ov.classList.remove('shake'); ov.classList.add('open'); if (!calm && typeof boxBurstSfx === 'function') boxBurstSfx(tier); shopPkDone(ov); }, secs * 1000);
+  setTimeout(() => { ov.classList.remove('shake'); ov.classList.add('open'); if (!calm && typeof boxBurstSfx === 'function') boxBurstSfx(snd); shopPkDone(ov); }, secs * 1000);
 }
-function shopPkFlip(c) { if (!c || c.classList.contains('up')) return; c.classList.add('up'); const r = CC_RAR_ORDER.indexOf([...c.classList].find(x => x.startsWith('r-'))?.slice(2)); if (r >= 2 && typeof boxBurstSfx === 'function') boxBurstSfx(Math.min(3, r)); else if (typeof sfx === 'function') try { sfx('select'); } catch (e) { } shopPkDone(c.closest('#packov')); }
+function shopPkFlip(c) { if (!c || c.classList.contains('up')) return; c.classList.add('up'); const r = CC_RAR_ORDER.indexOf([...c.classList].find(x => x.startsWith('r-'))?.slice(2)); if (r >= 3 && typeof boxBurstSfx === 'function') boxBurstSfx(r - 1); else if (typeof sfx === 'function') try { sfx('select'); } catch (e) { } shopPkDone(c.closest('#packov')); }
 function shopPkDone(ov) { if (ov && ![...ov.querySelectorAll('.pk-c')].some(c => !c.classList.contains('up'))) ov.classList.add('all'); }
 function shopPkClose() { document.getElementById('packov')?.remove(); }
 
@@ -207,12 +293,12 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-shop]'); if (!el) return;
   const v = el.dataset.v; e.preventDefault();
   switch (el.dataset.shop) {
-    case 'tab': ui.shopTab = v; if (view !== 'shop') shopOpen(v); else render(); break;
-    case 'cat': ui.shopCat = v; render(); break;
-    case 'gr': ui.shopGr = v; render(); break;
-    case 'gear': shopBuyGear(v, +el.dataset.i); break;
+    case 'tab': case 'jump': shopOpen(v); break;
+    case 'gear': { const i = +el.dataset.i, g = shopRack()[i]; if (g && !shopRackSold(i)) shopBuyGear(g, SHOP_GEAR_COST[g.r], () => { const s = shopSt(), wk = mondayOf(today()); if (s.rack?.wk !== wk) s.rack = { wk, b: [] }; s.rack.b.push(i); }); break; }
+    case 'dgear': { const g = shopDay().gear; if (!shopDealUsed('gear')) shopBuyGear(g, Math.round(SHOP_GEAR_COST[g.r] * SHOP_GEAR_OFF / 5) * 5, () => shopUseDeal('gear')); break; }
     case 'open': if (el.closest('#packov')) shopPkClose(); shopBuyPack(v, el.dataset.i); break;
     case 'try': { const c = cos(el.dataset.id); if (!c) return; if (ownsCos(c.id)) { wearCos(c.id); return; } ui.pfCat = c.cat; ui.pfTry = c.id; hallGo('looks'); break; }
+    case 'book': break;
     case 'hall': if (v === 'looks') { ui.pfCat = 'look'; ui.pfTry = null; } hallGo(v); break;
     case 'isle':
       if (v === 'build') { view = 'islands'; ui.isTab = 'personal'; Object.assign(ui, { isPanel: 'shop', hxSel: null }); render(); }
@@ -226,9 +312,5 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); shopPkClose(); }
   else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.pk-c')) { e.preventDefault(); shopPkFlip(e.target.closest('.pk-c')); }
 }, true);
-// the deals tab reuses the Hall's weekly-deal cards: there, clicking a picture tries the look on in the Hall
-document.addEventListener('click', e => {
-  if (view !== 'shop') return; const el = e.target.closest('.shop [data-pf="pick"]'); if (!el) return;
-  e.stopImmediatePropagation(); e.preventDefault(); const c = cos(el.dataset.id); if (!c) return;
-  if (ownsCos(c.id)) { wearCos(c.id); return; } ui.pfCat = 'shop'; ui.pfTry = c.id; hallGo('looks');
-}, true);
+// 2.157: the Collection is drawn only once it's opened (it's the biggest part of the page)
+document.addEventListener('toggle', e => { if (view === 'shop' && e.target.matches?.('.shop-book')) { const o = e.target.open; if (!!ui.shopBook !== o) { ui.shopBook = o; render(); } } }, true);

@@ -72,7 +72,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.click('.hall-nav [data-v="skills"]'); await sleep(700);
   ok(await p.evaluate(() => !!document.querySelector('#hsec-skills [data-shop=tab][data-v=spell]')), '5. the spells section links to the Shop (2.155)');
   await p.click('#hsec-skills [data-shop=tab][data-v=spell]'); await sleep(400);
-  ok(await p.evaluate(() => view === 'shop' && document.querySelectorAll('.shop .ccshop .cc').length === 11), '5b. it opens the Shop on Spells');
+  ok(await p.evaluate(() => view === 'shop' && document.querySelectorAll('#shop-spell .ccshop .cc').length === 11), '5b. it opens the Shop on Spells');
   await p.evaluate(() => bwOpen('hall')); await sleep(800);
   await p.click('.hall-lbtn [data-v="looks"]'); await sleep(800);
   await p.click('#hsec-looks [data-pf="cat"][data-v="hair"]'); await sleep(400);

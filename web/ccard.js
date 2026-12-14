@@ -5,14 +5,14 @@
    a price or a button. No canvas, no per-card scripts. Shimmer only plays on hover, or on the first
    owned legendary in a grid, and "Reduce card effects" in Settings (or Low graphics) turns it all off.
 
-   ccCard(o): o.e emoji or o.art html · o.n name · o.r rarity (common|rare|epic|legendary)
+   ccCard(o): o.e emoji or o.art html · o.n name · o.r rarity (common|uncommon|rare|epic|legendary, Fortnite-style since 2.157)
      o.kind small label on top (e.g. '🧠 Spell') · o.kc kind colour · o.stats [[icon, value, title]]
      o.foot footer html · o.own / o.sil (an unowned silhouette) / o.lock (hidden: shows ???)
      o.attrs extra attributes for the outer element (data-*, title) · o.artAttrs the same for the picture
      o.cls extra classes · o.tag a small corner badge (e.g. 'Equipped') · o.sub a line under the name
    The collection book (ccBook) shows every set in CC_BOOK; later stages add theirs with ccBookAdd. */
-const CC_RAR = { common: ['Common', '#868e96'], rare: ['Rare', '#1c7ed6'], epic: ['Epic', '#ae3ec9'], legendary: ['Legendary', '#f59f00'] };
-const CC_RAR_ORDER = ['common', 'rare', 'epic', 'legendary'];
+const CC_RAR = { common: ['Common', '#868e96'], uncommon: ['Uncommon', '#5cb82e'], rare: ['Rare', '#1c7ed6'], epic: ['Epic', '#ae3ec9'], legendary: ['Legendary', '#f59f00'] };
+const CC_RAR_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 const ccRar = r => CC_RAR[r] ? r : 'common';
 
 function ccCard(o) {

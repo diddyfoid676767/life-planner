@@ -10,6 +10,11 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.157.0', notes: [
+    { t: 'The Shop is now one page you scroll, with Best deals and looks that change every day, and a gear rack that changes every week', k: 'new' },
+    { t: 'Seven packs: Scout, Look, Gear, Mind, Body, plus a Champion or Legend pack that swaps each week. Bigger packs cost more and have better odds', k: 'new' },
+    { t: 'Fortnite-style rarities: Common, Uncommon, Rare, Epic and Legendary. Rarer pulls glow brighter when you open a pack', k: 'new' },
+  ] },
   { v: '2.156.0', notes: [
     { t: 'Start studying now lists each of your subjects once, with no old duplicates', k: 'fix' },
     { t: 'Pick the exact minutes to count down from: type it or use the +/- buttons, and see the Lumen you will earn', k: 'new' },

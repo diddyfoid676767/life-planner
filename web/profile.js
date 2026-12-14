@@ -229,6 +229,7 @@ function viewProfile() {
 function pfBuyBtn(c) {
   if (!c) return '';
   if (ownsCos(c.id)) return `<button class="btn small primary" data-act="wearCos" data-id="${c.id}">Wear it</button>`;
+  if (c.price && !cosInStock(c.id)) return `<span class="tag" title="Looks rotate in the Shop every day. Packs can give any look.">🔄 Not in the Shop today</span>`; // 2.157
   if (c.price) { const w = cdWallet(), p = cosCost(c), can = p.l <= w.lumen && p.e <= w.ember; return `<button class="btn small ${can ? 'primary' : ''}" data-act="buyCos" data-id="${c.id}" ${can ? '' : 'title="Not enough yet"'}>Buy for ${cosPrice(c)}</button>`; }
   const r = cosReq(c); return r ? `<span class="tag">🔒 ${esc(r.label)}</span>` : '';
 }
@@ -243,7 +244,7 @@ function pfShop(av) {
       : `<span class="cc-price ${can ? '' : 'short'}"><s>${(c.price.l || c.price.e).toLocaleString()}</s>${ccPrice(p, can)}</span><button class="btn small ${can ? 'primary' : ''}" data-act="buyCos" data-id="${c.id}" ${can ? '' : 'title="Not enough yet"'}>Buy</button>`;
     return ccLook(c, { own, foot, tag: trying ? 'Trying on' : own ? '' : '-30%', artAttrs: `data-pf="pick" data-id="${c.id}" title="Try it on" role="button" tabindex="0"`, cls: 'pick' + (trying ? ' trying' : '') });
   }).join('')}</div>
-  <p class="muted small-text">Click a card's picture to try it on your 3D self first. Bought looks are yours for good, and every other look can be bought any time from its own tab. Lumen comes from study, Ember from training.</p>`;
+  <p class="muted small-text">Click a card's picture to try it on your 3D self first. Bought looks are yours for good. Other looks rotate through the Shop every day, and packs can give any look. Lumen comes from study, Ember from training.</p>`;
 }
 function pfGrid(cat, av, spec) {
   if (cat === 'shop') return pfShop(av);
@@ -259,7 +260,7 @@ function pfGrid(cat, av, spec) {
       : itemIcon(c.id) ? `<div class="wmini">${itemIcon(c.id, 84)}</div>` // 2.150: the same for the real 3D hats, extras and pets
       : cat === 'bg' ? `<div class="wbg" style="background:${BG_CSS[c.id] || 'var(--panel2)'}"></div>` : cat === 'pet' ? `<div class="wbg dance">${c.e || '🚫'}</div>`
       : `<div class="wmini">${avatarFull(preview, { size: 92 })}</div>`;
-    const tag = on ? '<span class="tag green">Wearing</span>' : own ? '<span class="tag">Owned</span>' : c.price ? `<span class="tag pfprice">${cosPrice(c)}${cosInShop(c.id) ? ' <small>deal</small>' : ''}</span>` : r ? `<span class="tag ${r.ok ? 'green' : ''}">🔒 ${esc(r.label)}</span>` : '';
+    const tag = on ? '<span class="tag green">Wearing</span>' : own ? '<span class="tag">Owned</span>' : c.price && !cosInStock(c.id) ? '<span class="tag" title="Not in the Shop today">🔄</span>' : c.price ? `<span class="tag pfprice">${cosPrice(c)}${cosInShop(c.id) || cosDayDeal()?.id === c.id ? ' <small>deal</small>' : ''}</span>` : r ? `<span class="tag ${r.ok ? 'green' : ''}">🔒 ${esc(r.label)}</span>` : '';
     return `<button class="pfitem ${on ? 'on' : ''} ${own ? 'own' : 'locked'} ${trying ? 'trying' : ''}" data-pf="pick" data-id="${c.id}" ${R ? `style="--rc:${R[1]}" data-rar="${c.rar}"` : ''}>${pic}<b>${esc(c.name)}</b>${R && !own ? `<small class="pfrar">${R[0]}</small>` : ''}${tag}</button>`;
   }).join('')}</div>
   <p class="muted small-text">Click anything you own to wear it. Locked looks cost a little Lumen or Ember: click one to try it on first, then buy it from the bar under your avatar.</p>`;

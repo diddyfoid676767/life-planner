@@ -158,8 +158,8 @@ const COSMETICS = [
   { id: 'p_puffer', cat: 'pet', name: 'Pufferfish', e: '🐡', rar: 'rare', price: { l: 1 } }, { id: 'p_husky', cat: 'pet', name: 'Husky', e: '🐕', rar: 'epic', price: { e: 1 } },
   { id: 'p_wolf', cat: 'pet', name: 'Wolf pup', e: '🐺', rar: 'epic', price: { e: 1 } }, { id: 'p_raptor', cat: 'pet', name: 'Raptor', e: '🦖', rar: 'epic', price: { e: 1 } },
 ];
-const COS_RAR = { common: ['Common', '#868e96', 4], rare: ['Rare', '#1c7ed6', 3], epic: ['Epic', '#ae3ec9', 2], legendary: ['Legendary', '#f59f00', 1] };
-/* 2.59: most looks cost a little Lumen or Ember, by rarity (common 30-60,
+const COS_RAR = { common: ['Common', '#868e96', 4], uncommon: ['Uncommon', '#5cb82e', 3.5], rare: ['Rare', '#1c7ed6', 3], epic: ['Epic', '#ae3ec9', 2], legendary: ['Legendary', '#f59f00', 1] };
+/* 2.59: most looks cost a little Lumen or Ember, by rarity (common 30-60, uncommon 70-100 since 2.157,
    rare 100-160, epic 250-350, legendary 600-800). Skin tones, "none" picks and
    a decent starter set of commons are free from the start. Any look you were
    already wearing or had unlocked stays yours (cosGrandfather). Everything can
@@ -167,14 +167,15 @@ const COS_RAR = { common: ['Common', '#868e96', 4], rare: ['Rare', '#1c7ed6', 3]
 const COS_START = new Set(['h_straight', 'h_band', 'h_shoulder', 'h_hooded', 'h_short', 'h_buzz', 'h_long', 'h_curly', 'h_side', 'h_fringe', 'h_wavy', 'h_afro', 'h_pony', 'h_bald', 'h_crop', 'h_bob', 'h_braids', 'h_cornrows', 'h_locs', 'h_twists', 'h_topknot', 'h_hero',
   'hc_brown', 'hc_black', 'hc_blonde', 'hc_ginger', 'f_smile', 'f_focus', 'hat_band', 'hat_cap', 'hat_beanie', 'hat_hood', 'eye_nerd', 'eye_sport', 'eye_patch',
   'kit_gear', 'kit_navy', 'kit_red', 'kit_green', 'kit_black', 'kit_white', 'sh_white', 'sh_black', 'x_scarf', 'x_backpack', 'bg_sunset']);
-const COS_BAND = { common: [30, 60], rare: [100, 160], epic: [250, 350], legendary: [600, 800] };
+const COS_BAND = { common: [30, 60], uncommon: [70, 100], rare: [110, 160], epic: [250, 350], legendary: [600, 800] };
 (() => {
   for (const c of COSMETICS) {
     if (c.cat === 'skin' || COS_START.has(c.id) || c.req?.badge || /_none$/.test(c.id)) { delete c.price; delete c.rar; continue; }
     const v = c.coins || c.grit || (c.price ? 0 : c.drop ? 400 : 300);
-    const rar = c.rar || (v <= 100 ? 'common' : v <= 250 ? 'rare' : v <= 600 ? 'epic' : 'legendary');
+    let rar = c.rar || (v <= 100 ? 'common' : v <= 250 ? 'rare' : v <= 600 ? 'epic' : 'legendary');
     const cur = c.price ? (c.price.e ? 'e' : 'l') : c.grit || c.drop ? 'e' : 'l';
     let h = 0; for (const ch of c.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    if (rar === 'rare' && (h >> 3) % 2) rar = 'uncommon'; // 2.157: Fortnite-style rarities, about half the old rares are now uncommon
     const [lo, hi] = COS_BAND[rar], amt = lo + Math.round((h % (hi - lo + 1)) / 5) * 5;
     c.rar = rar; c.price = { [cur]: Math.min(hi, amt) };
   }
@@ -183,7 +184,7 @@ const COS_DEAL = .7;
 // what a look costs right now (30% off while it's in this week's shop)
 function cosCost(c) {
   if (!c?.price) return null;
-  const k = cosInShop(c.id) ? COS_DEAL : 1;
+  const k = cosDayDeal()?.id === c.id ? COS_DAY_OFF : cosInShop(c.id) ? COS_DEAL : 1;
   return c.price.l ? { l: Math.round(c.price.l * k / 5) * 5, e: 0 } : { l: 0, e: Math.round(c.price.e * k / 5) * 5 };
 }
 const cosPrice = c => { const p = cosCost(c); return p ? (p.l ? `${LUMEN} ${p.l.toLocaleString()}` : `${EMBER} ${p.e.toLocaleString()}`) : ''; };
@@ -211,6 +212,26 @@ function cosShop(wk = mondayOf(today())) {
   return out.slice();
 }
 const cosInShop = id => cosShop().some(c => c.id === id);
+/* 2.157 (Eli: "dont always have the same stuff available"): looks rotate like an item shop. Each day 6 looks
+   are on sale at full price plus one rare-or-better Look of the day at 40% off, on top of the 6 weekly deals.
+   Only those can be bought directly; any look can still come out of a pack. The same for everyone. */
+const COS_DAY_OFF = .6;
+const cosRnd = key => { let seed = 0; for (const ch of key) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0; return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; };
+let COS_DAY_MEMO = ['', [], null];
+function cosDaily(day = today()) {
+  if (COS_DAY_MEMO[0] !== day) {
+    const rnd = cosRnd('solis-day-' + day), wk = new Set(cosShop(mondayOf(day)).map(c => c.id));
+    const pool = COSMETICS.filter(c => c.price && c.cat !== 'skin' && !wk.has(c.id) && !(typeof heroGone === 'function' && heroGone(c.id)));
+    const pick = list => { const tot = list.reduce((a, c) => a + COS_RAR[c.rar][2], 0); let r = rnd() * tot, i = 0; for (; i < list.length - 1; i++) { r -= COS_RAR[list[i].rar][2]; if (r < 0) break; } return list[i]; };
+    const rare = pool.filter(c => ['rare', 'epic', 'legendary'].includes(c.rar)), deal = rare.length ? pick(rare) : null, out = [], left = pool.filter(c => c !== deal);
+    while (out.length < 6 && left.length) { const c = pick(left); out.push(c); left.splice(left.indexOf(c), 1); }
+    out.sort((a, b) => COS_RAR[b.rar][2] - COS_RAR[a.rar][2]);
+    COS_DAY_MEMO = [day, out, deal];
+  }
+  return COS_DAY_MEMO[1].slice();
+}
+const cosDayDeal = () => { cosDaily(); return COS_DAY_MEMO[2]; };
+const cosInStock = id => cosInShop(id) || cosDayDeal()?.id === id || cosDaily().some(c => c.id === id);
 // unlocked by doing things: a level, a study streak, or a badge
 function cosReq(c) {
   const r = c?.req; if (!r) return null;
@@ -229,6 +250,7 @@ function buyCos(id) {
   const c = cos(id); if (!c) return;
   if (ownsCos(id)) return wearCos(id);
   if (!c.price) return;
+  if (!cosInStock(id)) { toast('🔄 Not in the Shop today', `${c.name} isn't for sale right now. The Shop has new looks every day and new deals every Monday, and any look can come out of a pack.`); return; }
   const w = cdWallet(), { l, e } = cosCost(c);
   if (w.lumen < l || w.ember < e) { toast('Not enough yet', `${c.name} costs ${cosPrice(c)}. You have ${LUMEN} ${w.lumen.toLocaleString()} and ${EMBER} ${w.ember.toLocaleString()}.`); return; }
   ftTake(l, e);

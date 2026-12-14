@@ -121,7 +121,7 @@ function soCanBonus() { const w = cdWallet(), a = ftAttempts(); return soGolemWe
 // how hard you hit: level and gear matter a lot (a level 1 with no gear does a small fraction of a geared one)
 function soPower() {
   const lv = typeof solisLevel === 'function' ? solisLevel().n : 1, st = ftState();
-  const gp = Object.values(st.wear || {}).reduce((a, id) => { const p = st.gear.find(x => x.id === id); return a + (p ? [1, 2, 3.5, 5][FT_RAR.findIndex(r => r[0] === p.r)] || 1 : 0); }, 0);
+  const gp = Object.values(st.wear || {}).reduce((a, id) => { const p = st.gear.find(x => x.id === id); return a + (p ? [1, 1.5, 2, 3.5, 5][FT_RAR.findIndex(r => r[0] === p.r)] || 1 : 0); }, 0);
   return (1 + .12 * (lv - 1)) * (1 + .05 * gp);
 }
 
