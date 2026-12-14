@@ -45,7 +45,14 @@ const HERO_BEARD = { full: 'Beard', goatee: 'Beard', stubble: 'Beard', moustache
 // looks the character can't show, or that now share a piece with another name (hidden from the pickers; see heroRefund)
 const HERO_GONE = ['h_mullet', 'h_frosted', 'h_spacebuns', 'h_pigtails', 'f_focus', 'f_grin', 'f_fierce',
   'h_slick', 'h_hero', 'h_curly', 'h_afro', 'h_cornrows', 'h_hightop', 'h_twists', 'h_locs', 'h_braids', 'h_bun',
-  'x_cape', 'x_capeRoyal', 'x_capeVoid']; // 2.146: capes are gone
+  'x_cape', 'x_capeRoyal', 'x_capeVoid', // 2.146: capes are gone
+  // 2.150: shop looks no free 3D pack has a model for (Eli picked "packs only, refund the rest")
+  'hat_band', 'hat_cap', 'hat_beanie', 'hat_backcap', 'hat_phones', 'hat_bucket', 'hat_party', 'hat_viking', 'hat_halo', 'hat_horns', 'hat_snap', 'hat_durag',
+  'hat_bandana', 'hat_beret', 'hat_flowers', 'hat_helmet', 'hat_goat', 'hat_tophat', 'hat_beta', 'hat_catears', 'hat_antlers', 'hat_ninja', 'hat_samurai', 'hat_astro', 'hat_jester',
+  'eye_sport', 'eye_aviator', 'eye_paint', 'eye_goggles', 'eye_nerd', 'eye_star', 'eye_laser', 'eye_3d', 'eye_mono', 'eye_ski', 'eye_heart', 'eye_titan', 'eye_visor', 'eye_vr',
+  'eye_patch', 'eye_cyber', 'eye_mask',
+  'x_chain', 'x_wings', 'x_aura', 'x_ball', 'x_sparkle', 'x_belt', 'x_guitar', 'x_skate', 'x_jetpack', 'x_laptop', 'x_scarf', 'x_wingsLight', 'x_orbs', 'x_wingsDragon',
+  'p_roo', 'p_koala', 'p_penguin', 'p_owl', 'p_unicorn', 'p_eagle', 'p_bunny', 'p_panda', 'p_lion', 'p_turtle', 'p_octo'];
 const heroGone = id => HERO_GONE.includes(id);
 // what you wear instead of a look that's gone (all free looks; the same piece where that one is free too)
 const HERO_SWAP = { h_mullet: 'h_long', h_frosted: 'h_short', h_spacebuns: 'h_topknot', h_pigtails: 'h_topknot', f_focus: 'f_smile', f_grin: 'f_smile', f_fierce: 'f_smile',
@@ -53,9 +60,10 @@ const HERO_SWAP = { h_mullet: 'h_long', h_frosted: 'h_short', h_spacebuns: 'h_to
 // 2.84: once, give back what you paid for those looks and switch to the nearest free one
 // 2.120: again for the styles retired when every style got its own piece (heroRefund 2)
 // 2.146: again for the shop capes, now that characters have no capes (heroRefund 3)
+// 2.150: again for the looks no 3D pack has a model for (heroRefund 4)
 function heroRefund() {
-  if (!D?.arena || (D.arena.heroRefund || 0) >= 3) return;
-  D.arena.heroRefund = 3;
+  if (!D?.arena || (D.arena.heroRefund || 0) >= 4) return;
+  D.arena.heroRefund = 4;
   const own = D.arena.owned || {}, back = { l: 0, e: 0 }, names = [];
   for (const id of HERO_GONE) {
     const c = cos(id); if (!c || !own[id]) continue;
@@ -64,11 +72,11 @@ function heroRefund() {
   }
   const av = myAv(); let swapped = false;
   if (heroGone(av.hair) && !D.arena.look?.body) D.arena.look = { ...(D.arena.look || {}), body: heroBody({ ...myLook(), _hair: av.hair }) }; // keep the body the old style guessed
-  for (const k of ['hair', 'face', 'extra']) if (heroGone(av[k])) { av[k] = HERO_SWAP[av[k]] || AV_DEFAULT[k]; swapped = true; }
+  for (const k of ['hair', 'face', 'hat', 'eyes', 'extra', 'pet']) if (heroGone(av[k])) { av[k] = HERO_SWAP[av[k]] || AV_DEFAULT[k]; swapped = true; }
   if (swapped) D.arena.av = av;
   if (back.l || back.e) { const s = cdState(); s.got = s.got || { l: 0, e: 0 }; s.got.l = (s.got.l || 0) + back.l; s.got.e = (s.got.e || 0) + back.e; }
   save();
-  if (names.length) toast('💸 Looks refunded', `${names.join(', ')} ${names.length > 1 ? 'were' : 'was'} retired from the character, so you got back ${[back.l && LUMEN + ' ' + back.l, back.e && EMBER + ' ' + back.e].filter(Boolean).join(' and ')}.`);
+  if (names.length) toast('💸 Looks refunded', `${names.length > 5 ? names.slice(0, 4).join(', ') + ` and ${names.length - 4} more` : names.join(', ')} ${names.length > 1 ? 'were' : 'was'} retired from the character, so you got back ${[back.l && LUMEN + ' ' + back.l, back.e && EMBER + ' ' + back.e].filter(Boolean).join(' and ')}.`);
 }
 // old animation names -> Universal Animation Library clips
 const HERO_CLIP = {
@@ -151,7 +159,10 @@ function heroLoad() {
   const model = new Promise((ok, no) => new THREE.GLTFLoader().load('hero/qhero.glb', ok, undefined, no));
   // 2.120: the extra hair and beard pieces (hero/hair2.glb); the character still loads without them
   const hair2 = new Promise(ok => new THREE.GLTFLoader().load('hero/hair2.glb', ok, undefined, e => { console.warn('hair2', e); ok(null); }));
-  HERO.loading = Promise.all([model, hair2, ...HERO_TEXS.map(heroTexLoad)]).then(([g, h2]) => {
+  // 2.150: the shop looks' real models (hero/items.glb); without them those looks just don't show
+  const items = new Promise(ok => new THREE.GLTFLoader().load('hero/items.glb', ok, undefined, e => { console.warn('items', e); ok(null); }));
+  HERO.loading = Promise.all([model, hair2, items, ...HERO_TEXS.map(heroTexLoad)]).then(([g, h2, it]) => {
+    if (it) { HERO.items = {}; it.scene.updateMatrixWorld(true); it.scene.traverse(m => { if (m.isMesh) { const n = m.name.startsWith('I_') ? m : m.parent; HERO.items[n.name.slice(2)] = { geo: heroItemFloat(m), ...(n.userData || {}) }; } }); }
     if (h2) { HERO.hair2 = {}; h2.scene.traverse(m => { if (m.isMesh) { const k = (m.parent?.name?.startsWith('H_') ? m.parent.name : m.name).replace(/^H_/, '').replace(/_\d+$/, ''); (HERO.hair2[k] = HERO.hair2[k] || []).push(m); } }); }
     // play every clip in place: the hips may bob and lean but never wander off
     for (const a of g.animations) for (const t of a.tracks) if (/^pelvis\.position/.test(t.name)) { const v = t.values, x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0 + (v[i] - x0) * .25; } }
@@ -296,6 +307,66 @@ function heroHair2(key, body, K, skin) {
   }
   G.userData.mats = mats; return G;
 }
+// ---------- 2.150: shop looks as real 3D models (made by tools/items: Quaternius and KayKit packs, CC0) ----------
+// hats, extras and the Medal charm come from hero/items.glb, each one mesh coloured per vertex, placed as tools/items/fit.js
+// baked it: head pieces in head-box units (like the hair pieces), hand pieces in the hand bone's own frame, the rest in the
+// rig's axes at their bone. Pets are their own small animated files, hero/pets/<key>.glb, loaded when someone wears one.
+const heroItem = id => (id && HERO.items?.[id]) || null;
+// the packed meshes are quantized (small whole numbers plus a node scale): back to plain floats in the model's own units
+function heroItemFloat(m) {
+  const src = m.geometry, g = new THREE.BufferGeometry(), P = src.attributes.position, C = src.attributes.color, p = new Float32Array(P.count * 3), c = new Float32Array(P.count * 3), v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); p[i * 3] = v.x; p[i * 3 + 1] = v.y; p[i * 3 + 2] = v.z; if (C) { c[i * 3] = C.getX(i); c[i * 3 + 1] = C.getY(i); c[i * 3 + 2] = C.getZ(i); } }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(C ? c : c.fill(1), 3)); g.setIndex(src.index); return g;
+}
+const HERO_IGEO = new Map();
+function heroItemGeo(it, body) {
+  const key = it.geo.uuid + body; let g = HERO_IGEO.get(key); if (g) return g;
+  g = it.geo.clone();
+  if (it.head) { const B = HERO_HEADBOX[body] || HERO_HEADBOX.m, s = HERO_STYLE.bones.Head, zc = (B.z0 + B.z1) / 2, hz = (B.z1 - B.z0) / 2, P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) * B.hx * s, P.getY(i) * B.top * s, (zc + P.getZ(i) * hz) * s); }
+  g.computeVertexNormals(); g.computeBoundingSphere(); HERO_IGEO.set(key, g); return g;
+}
+function heroItemMesh(it, body) {
+  const geo = heroItemGeo(it, body), lowQ = typeof D === 'object' && D?.settings?.lowQuality, G = new THREE.Group();
+  const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: heroGrad() });
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <output_fragment>', HERO_RIM + '#include <output_fragment>'); };
+  m.customProgramCacheKey = () => 'qitem';
+  const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; G.add(mesh);
+  if (!lowQ) { const ink = new THREE.Mesh(geo, heroInkThin()); ink.userData.ink = 1; G.add(ink); }
+  G.userData.mats = [m]; return G;
+}
+// cosmetic pet -> [file, height, float above the ground] (heights in hero heights; 0 float walks on the ground)
+const HERO_PETS = {
+  p_dog: ['shiba', .35], p_cat: ['cat', .30], p_fox: ['fox', .35], p_frog: ['frog', .19], p_dragon: ['whelp', .30, .5], p_ghost: ['ghost', .30, .45],
+  p_dino: ['trex', .41], p_robot: ['robot', .30, .4], p_husky: ['husky', .38], p_pug: ['pug', .27], p_wolf: ['wolf', .35], p_bee: ['bee', .20, .6],
+  p_crab: ['crab', .18], p_clown: ['clown', .16, .6], p_puffer: ['puffer', .19, .6], p_slime: ['slime', .22], p_raptor: ['raptor', .41], p_bat: ['bat', .19, .65],
+};
+const HERO_PETG = {};
+function heroPetLoad(key) {
+  return HERO_PETG[key] || (HERO_PETG[key] = new Promise(ok => new THREE.GLTFLoader().load(`hero/pets/${key}.glb`, g => {
+    // its posed height, measured once (skinned meshes: the bind box can be far off)
+    g.scene.updateMatrixWorld(true); const bb = new THREE.Box3(), v = new THREE.Vector3();
+    g.scene.traverse(o => { if (!o.isMesh) return; const P = o.geometry.attributes.position; if (o.isSkinnedMesh) o.skeleton.update(); for (let i = 0; i < P.count; i += 3) { v.fromBufferAttribute(P, i); if (o.isSkinnedMesh) o.boneTransform(i, v); v.applyMatrix4(o.matrixWorld); bb.expandByPoint(v); } });
+    g.box = bb; ok(g);
+  }, undefined, e => { console.warn('pet', key, e); ok(null); })));
+}
+// the pet beside you: an empty spot until its file arrives
+function heroPet(id, root, rig, headY, mats) {
+  const P = HERO_PETS[id]; if (!P) return null;
+  const [key, hk, fly = 0] = P, spot = new THREE.Group(), pet = { spot, mixer: null, fly: fly * headY, gone: false };
+  spot.position.set(-.48 * headY, pet.fly, .22 * headY); spot.rotation.y = .35; root.add(spot);
+  heroPetLoad(key).then(g => {
+    if (!g || pet.gone) return;
+    try {
+    const c = THREE.SkeletonUtils.clone(g.scene), bb = g.box, sz = bb.getSize(new THREE.Vector3()), k = hk * headY / (sz.y || 1);
+    const lowQ = typeof D === 'object' && D?.settings?.lowQuality;
+    c.traverse(o => { if (!o.isMesh) return; const s = o.material; o.material = new THREE.MeshToonMaterial({ color: s.color, map: s.map || null, gradientMap: heroGrad(), vertexColors: !!s.vertexColors }); mats.push(o.material); o.castShadow = !lowQ; o.frustumCulled = false; });
+    c.scale.setScalar(k); c.position.set(-(bb.min.x + bb.max.x) / 2 * k, -bb.min.y * k, -(bb.min.z + bb.max.z) / 2 * k); spot.add(c);
+    pet.mixer = new THREE.AnimationMixer(c); const a = g.animations.find(x => x.name === 'idle') || g.animations[0]; if (a) pet.mixer.clipAction(a).play();
+    } catch (e) { console.error('pet', key, e); }
+  });
+  return pet;
+}
 // put g on a bone, in the rig's own axes at the bone (the pieces were measured that way, in the rest pose)
 function heroOnBone(rig, b, g) {
   if (!b) return;
@@ -317,6 +388,9 @@ function heroMake(o = {}) {
   const shoeOn = (spec.shoes && spec.shoes !== 'sh_white') || tint.shoe;
   const K = { kitK: (spec.kit && spec.kit !== 'kit_gear') || tint.kit ? 1 : o.cls ? .45 : 0, skin: heroSkin(K0.skin), kit: kitC, shoe: tint.shoe || K0.shoe, hair: K0.hair, eye: K0.eye, pat: K0.pattern ? av3pattern(K0.pattern, kitC) : null };
   const hood = spec.hat === 'hat_hood' && !Object.keys(gear).some(b => ['Study Cap', 'Helm', 'Headband'].includes(b));
+  // 2.150: shop looks with a real model (a picked hat drops head gear, as in av3figure); helmets and hats that cover the head hide the hair
+  const hatM = heroItem(spec.hat), extraM = heroItem(spec.extra), petM = HERO_PETS[spec.pet] ? spec.pet : '';
+  const capped = hood || !!hatM?.noHair;
   let hairPiece = HERO_HAIR[spec.hair] === undefined ? 'SimpleParted' : HERO_HAIR[spec.hair];
   if (hairPiece?.[0] === '+' && !HERO.hair2?.[hairPiece.slice(1)]) hairPiece = 'SimpleParted'; // the extra pieces didn't load
   const hair2 = hairPiece?.[0] === '+' ? hairPiece.slice(1) : '';
@@ -329,7 +403,7 @@ function heroMake(o = {}) {
   for (const p of kit.parts) partName(kit.o, p).forEach(n => want.add(n));
   for (const m of kit.more || []) { const [out, p] = m.split('_'), rest = m.slice(out.length + 1); partName(out, rest).forEach(n => want.add(n)); }
   if (hood) partName('Ranger', 'Hood').forEach(n => want.add(n));
-  if (hairName && !hood) want.add('Hair_' + hairName);
+  if (hairName && !capped) want.add('Hair_' + hairName);
   if (beard) want.add('Hair_Beard');
 
   const root = new THREE.Group(), rig = THREE.SkeletonUtils.clone(G.scene);
@@ -351,7 +425,7 @@ function heroMake(o = {}) {
   const bone = n => rig.getObjectByName(n);
   rig.updateMatrixWorld(true);
   // 2.120: the extra hair and beard pieces sit on the head bone (they move with it like the skinned ones)
-  for (const k of [!hood && hair2, beard2]) if (k) { const g = heroHair2(k, body, K, K0.skin); if (g) { heroOnBone(rig, bone('Head'), g); mats.push(...g.userData.mats); } }
+  for (const k of [!capped && hair2, beard2]) if (k) { const g = heroHair2(k, body, K, K0.skin); if (g) { heroOnBone(rig, bone('Head'), g); mats.push(...g.userData.mats); } }
 
   // weapons: copies of the loose prop meshes, in your hands
   const weapons = {};
@@ -367,7 +441,8 @@ function heroMake(o = {}) {
   if (o.props) { if (kit.r) prop(kit.r, 'hand_r', 'r'); if (kit.l) prop(kit.l, 'hand_l', 'l'); }
 
   // the toon cosmetics: headwear, eyewear, extras, charm and pet, without a toon head or body
-  const fig = av3figure({ ...spec, extra: /^x_cape/.test(spec.extra || '') ? 'x_none' : spec.extra, force: '', bare: true, hat: hood ? 'hat_none' : spec.hat, hairPiece: !!hairName || !!hair2 || beard || !!beard2, heroHead: HERO_HEAD[body] }, gear, o.cls || ''), P = fig.userData.P;
+  const skip = { hat: !!hatM || heroGone(spec.hat), eyes: heroGone(spec.eyes), extra: !!extraM || heroGone(spec.extra), pet: !!petM || heroGone(spec.pet) };
+  const fig = av3figure({ ...spec, skip, extra: /^x_cape/.test(spec.extra || '') ? 'x_none' : spec.extra, force: '', bare: true, hat: hood ? 'hat_none' : spec.hat, hairPiece: !!hairName || !!hair2 || beard || !!beard2, heroHead: HERO_HEAD[body] }, gear, o.cls || ''), P = fig.userData.P;
   for (const m of P.base) m.parent?.remove(m);
   fig.scale.set(1, 1, 1); fig.updateMatrixWorld(true);
   const rootInv = new THREE.Matrix4().copy(rig.matrixWorld).invert(), wp = n => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(rootInv, bone(n).matrixWorld));
@@ -390,6 +465,15 @@ function heroMake(o = {}) {
   root.traverse(m => { if (m.isMesh) m.castShadow = true; });
   // 2.105: the Sun Knight look. A slightly bigger head and hands, an ink outline, and (for players) a tabard (2.146: no more cape)
   for (const [b, k] of Object.entries(HERO_STYLE.bones)) bone(b)?.scale.setScalar(k);
+  // 2.150: the real hat and extra (still in the rest pose, as they were fitted), and the pet beside you
+  root.updateMatrixWorld(true);
+  for (const it of [hatM, extraM]) {
+    const b = it && bone(it.bone); if (!b) continue;
+    const g = heroItemMesh(it, body); mats.push(...g.userData.mats);
+    if (it.local) b.add(g); else heroOnBone(rig, b, g);
+  }
+  const headY = new THREE.Vector3().setFromMatrixPosition(bone('Head').matrixWorld).applyMatrix4(new THREE.Matrix4().copy(root.matrixWorld).invert()).y;
+  const pet = petM ? heroPet(petM, root, rig, headY, mats) : null;
   const lowQ = typeof D === 'object' && D?.settings?.lowQuality;
   const outline = lowQ ? null : heroOutline(rig);
   const knight = o.knight === false ? null : heroKnight(root, rig, bone, { kit: K.kit, house: o.house !== undefined ? o.house : (typeof hsState === 'function' && D ? hsState().id : ''),
@@ -454,9 +538,10 @@ function heroMake(o = {}) {
       mixer.update(dt);
       if (P.charm) { P.charm.position.y = F.charm[1] / (F.chest * 1.15) + Math.sin(t * 1.6) * .06; P.charm.rotation.y = t; }
       if (P.pet) P.pet.position.y = .28 + Math.abs(Math.sin(t * 3)) * .1;
+      if (pet) { pet.mixer?.update(dt); if (pet.fly) pet.spot.position.y = pet.fly + Math.sin(t * 2.2) * pet.fly * .12; }
       if (knight) knight.sway(dt, t);
     },
-    dispose() { root.parent?.remove(root); mixer.stopAllAction(); mats.forEach(m => m.dispose()); if (K.pat) K.pat.dispose(); knight?.dispose(); outline?.dispose(); },
+    dispose() { if (pet) pet.gone = true; root.parent?.remove(root); mixer.stopAllAction(); mats.forEach(m => m.dispose()); if (K.pat) K.pat.dispose(); knight?.dispose(); outline?.dispose(); },
   };
   H.knight = knight; H.outline = outline;
   H.play(HERO_CLIP[o.idle] || o.idle || 'Idle_Loop');

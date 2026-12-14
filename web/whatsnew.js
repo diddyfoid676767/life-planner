@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.150.0', notes: [
+    { t: 'Hats, extras and pets are real 3D models now, from free model packs, so they fit your knight properly', k: 'new' },
+    { t: 'New in the shop: straw hat, hard hat, three knight helms, a mage hat, a bear pelt, a jewelled crown, a quiver, a spellbook, a battle axe, a spiked shield and a golden greatsword', k: 'new' },
+    { t: 'Pets follow you as animated 3D animals, with 10 new ones: pug, husky, wolf pup, raptor, crab, slime, bee, bat, clownfish and pufferfish', k: 'new' },
+    { t: 'Looks with no real model (most hats, all eyewear, wings, effects and some pets) were retired, and you got back what you paid for them', k: 'tweak' },
+  ] },
   { v: '2.149.0', notes: [
     { t: 'The boss island you see when hovering from another island now shows this week\'s boss in its own hall, not the old model', k: 'fix' },
     { t: 'Boss names on the house cards now use the new names (Grothmar, Morrow and the rest)', k: 'fix' },

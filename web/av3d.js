@@ -422,13 +422,14 @@ function av3figure(spec, gear, clsCol) {
   drop(['Pen of Power'], ['x_trophy', 'x_staff'].includes(spec.extra));
   // headwear: head gear (when no hat is picked, or while previewing it) replaces the hat
   const headGear = ['Study Cap', 'Helm', 'Headband'].some(b => gear[b]);
-  const hatId = as3('hat', spec.hat), hatF = !headGear && AV3_HAT[hatId];
+  const sk = spec.skip || {}; // 2.150: looks drawn elsewhere (real models on the hero) or retired
+  const hatId = as3('hat', spec.hat), hatF = !headGear && !sk.hat && AV3_HAT[hatId];
   h.hat = !!hatF || gear['Study Cap'] || gear.Helm;
   h.band = gear.Headband || ['hat_band', 'hat_ninja'].includes(hatId) && !!hatF; // the hair sits tight so a band can go round it
   if (spec.bare) { if (spec.hairPiece && !gear.Helm) h.capR = R * 1.08; }
   else if (!K.bald && !gear.Helm) { const f = AV3_HAIR[AV3_HAIR_OF[spec.hair] || 'short']; try { f(h); } catch (e) { console.error(e); } }
   if (hatF) try { hatF(h); } catch (e) { console.error(e); }
-  const eyF = AV3_EYE[as3('eyes', spec.eyes)]; if (eyF) try { eyF(h); } catch (e) { console.error(e); }
+  const eyF = !sk.eyes && AV3_EYE[as3('eyes', spec.eyes)]; if (eyF) try { eyF(h); } catch (e) { console.error(e); }
   if (spec.bare && spec.heroHead) { Object.assign(h, spec.heroHead); try { av3glasses(h, K.L.glasses, spec); av3earrings(h, K.L.earrings); } catch (e) { console.error(e); } }
   P.glow = h.glow;
   // charm floats beside you
@@ -436,9 +437,9 @@ function av3figure(spec, gear, clsCol) {
   // gear, then extras
   h.ringR = y => { const b = Math.max(h.capR || 0, R * sx); return Math.sqrt(Math.max(.01, b * b - (y - .02) ** 2)) + .022; };
   for (const [base, c] of Object.entries(gear)) { const f = AV3_GEAR[base]; if (!f) continue; const leg = c === '#f59f00', gl = leg ? { e: c, ei: .45 } : {}; try { f(P, c, av3mat(av3mix(c, '#9aa3ad', leg ? .3 : .5), leg ? { e: c, ei: .15 } : {}), gl, h); } catch (e) { console.error(e); } }
-  const xF = AV3_EXTRA[as3('extra', spec.extra)]; if (xF) try { xF(P, K); } catch (e) { console.error(e); }
+  const xF = !sk.extra && AV3_EXTRA[as3('extra', spec.extra)]; if (xF) try { xF(P, K); } catch (e) { console.error(e); }
   // pet: its emoji as a little sticker that hops beside you
-  const pet = C(spec.pet).e;
+  const pet = !sk.pet && C(spec.pet).e;
   if (pet) { const t = av3canvas(128, 128, (x, w, hh) => { x.font = '100px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(pet, w / 2, hh / 2 + 6); }); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true })); sp.scale.set(.5, .5, .5); sp.position.set(-.78, .28, .3); fig.add(sp); P.pet = sp; }
   fig.userData.P = P;
   return fig;
