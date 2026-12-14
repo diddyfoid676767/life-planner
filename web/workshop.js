@@ -78,7 +78,7 @@ function faList() {
   if (here !== 'boss') {
     let b = null, left = 0, dead = false, rest = false;
     try { const wk = mondayOf(today()); b = hsBoss(wk); left = 7 - diffDays(wk, today()); rest = typeof bossWeek === 'function' && bossWeek(wk) === 'rest'; dead = !!(hs.id && hsFight(hs.id)?.dead); } catch (e) { }
-    out.push({ id: 'boss', kind: 'boss', e: b ? b.e : '💀', n: b ? `Boss island: ${b.n}` : 'Boss island', boss: b?.n, dead, hint: rest ? 'Resting for the holidays' : dead ? 'Beaten this week 🎉 · click to fly there' : `Fight ends in ${left} day${left === 1 ? '' : 's'} · click to fly there`, ac: '#ff6b3d' });
+    out.push({ id: 'boss', kind: 'boss', e: b ? b.e : '💀', n: b ? `Boss island: ${typeof hsBossName === 'function' ? hsBossName(b) : b.n}` : 'Boss island', boss: b?.n, dead, hint: rest ? 'Resting for the holidays' : dead ? 'Beaten this week 🎉 · click to fly there' : `Fight ends in ${left} day${left === 1 ? '' : 's'} · click to fly there`, ac: '#ff6b3d' });
   }
   if (here !== 'plaza') out.push({ id: 'plaza', kind: 'plaza', e: '🏛️', n: 'The Plaza', hint: 'Everyone in Solis: statues, rankings, duels, portals · click to fly there', ac: '#ffd43b' });
   // housemates' islands, further out (only what's already been fetched; the Tavern's House tab fetches the list)
@@ -139,10 +139,23 @@ function faIsle(f, low) {
     if (fort && kit) for (let i = 0; i < 7; i++) { const a = rnd() * 6.28, e = r * (.3 + rnd() * .45); M(['rock_single_A', 'rock_single_C', 'rock_single_E'][i % 3], null, Math.cos(a) * e, Math.sin(a) * e, .9 + rnd() * .6, rnd() * 6); }
   } else if (boss) {
     // the arena ring and this week's boss, with dark clouds over it, and the rock cracked with fire
+    // 2.149: the boss's own hall and rig, as on the real boss island (the old low-poly model is only the fallback)
+    let hall = false;
+    if (!low && f.boss && typeof biHall === 'function' && biHall(f.boss)) {
+      if (typeof HERO !== 'undefined' && HERO.gltf) {
+        const keep = typeof BI_IDLE === 'object' ? { ...BI_IDLE } : null, marks = IS3.marks, W = new THREE.Group(), pg = new THREE.Group(); W.scale.setScalar(.36); g.add(W);
+        try { hall = !!biHall(f.boss)(W, pg, 0, seeded('fab' + f.boss), !!f.dead); } catch (e) { hall = false; }
+        if (!hall) g.remove(W);
+        if (keep) Object.assign(BI_IDLE, keep); IS3.marks = marks;
+      } else if (typeof heroLoad === 'function' && !HERO.fail && !FA.wait) { FA.wait = 1; heroLoad().then(() => { FA.wait = 0; if (HERO.gltf) { FA.sig = ''; if (typeof faMount === 'function') faMount(); } }); }
+    }
+    if (!hall) {
     is3mesh(new THREE.CylinderGeometry(2.4, 2.5, .18, 16), '#8a8199', 0, .09, 0, g);
     const rune = is3mesh(new THREE.TorusGeometry(1.9, .07, 4, 30), f.dead ? '#4ee6ff' : '#ff7a3d', 0, .2, 0, g, true); rune.rotation.x = Math.PI / 2;
     if (!f.dead) for (let i = 0; i < 6; i++) { const a = rnd() * 6.28, c = is3mesh(new THREE.BoxGeometry(.07, .04, .8 + rnd() * .8), '#ff922b', Math.cos(a) * 2.9, .02, Math.sin(a) * 2.9, g, true); c.rotation.y = a + (rnd() - .5); }
-    if (!low && f.boss && typeof is3bossModel === 'function') { const m = new THREE.Group(); m.position.y = .2; m.scale.setScalar(.75); m.rotation.y = .6; try { is3bossModel(m, f.boss, f.dead ? 'dead' : 'live'); } catch (e) { } g.add(m); }
+    }
+    if (hall) { /* the hall is the arena */ }
+    else if (!low && f.boss && typeof is3bossModel === 'function') { const m = new THREE.Group(); m.position.y = .2; m.scale.setScalar(.75); m.rotation.y = .6; try { is3bossModel(m, f.boss, f.dead ? 'dead' : 'live'); } catch (e) { } g.add(m); }
     else is3mesh(new THREE.IcosahedronGeometry(.9, 0), '#e03131', 0, 1.2, 0, g);
     if (!low) { const cm = new THREE.MeshStandardMaterial({ color: '#3a3346', roughness: 1, transparent: true, opacity: .85, depthWrite: false });
       for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1 + rnd() * .9, 1), cm); c.position.set((rnd() - .5) * 6, 6.5 + rnd() * 1.2, (rnd() - .5) * 4); c.scale.y = .55; g.add(c); } }
