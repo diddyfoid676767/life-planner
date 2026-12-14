@@ -10,6 +10,9 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.153.0', notes: [
+    { t: 'The boss island you see from your own island is bigger and lit up now, so the boss is easy to spot', k: 'tweak' },
+  ] },
   { v: '2.152.0', notes: [
     { t: 'Gym log: save a workout as a preset from the Gym page, then start it any time. It remembers your last weights and you can change them each time', k: 'new' },
     { t: '40 new dumbbell exercises: incline, decline, fly, pullover, rows, lunges, split squats, RDLs, hip thrusts, curls, triceps and more. Search "dumbbell" to find them', k: 'new' },
