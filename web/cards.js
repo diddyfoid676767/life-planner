@@ -105,7 +105,16 @@ const CD_SPORTS = [
 const CD_INT = { Easy: .8, Moderate: 1, Hard: 1.3 };
 const CD_CAP_STUDY = 360, CD_CAP_TRAIN = 180, CD_MIN = 15, CD_LOCK_RATE = .3;
 
-const cdState = () => { const c = D.cards = Object.assign({ since: '', cls: '', scores: {} }, D.cards || {}); if (!c.since) c.since = today(); return c; };
+const cdState = () => { const c = D.cards = Object.assign({ since: '', cls: '', scores: {} }, D.cards || {}); if (!c.since) c.since = today(); cdFixSince(c); return c; };
+// 2.154: a sync with another copy once moved the start date later (to the day that copy first opened), which dropped
+// every Lumen and Ember earned before it while what was spent stayed. Earnings count from the earliest day the
+// wallet was already in use: the house island start or the old island refund.
+function cdFixSince(c) {
+  const ok = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d);
+  let m = c.since;
+  for (const d of [c.hi?.from, c.isl?.refunded]) if (ok(d) && d < m) m = d;
+  if (m !== c.since) c.since = m;
+}
 const cdTerm = (d = today()) => typeof termOf === 'function' ? termOf(d).key : `${d.slice(0, 4)}-T${Math.ceil(+d.slice(5, 7) / 3)}`; // 2.63: real school terms
 const cdTermName = t => `Term ${t.slice(-1)} ${t.slice(0, 4)}`;
 const cdRate = f => Math.round(5 + 94 * Math.max(0, Math.min(1, f)));

@@ -10,6 +10,9 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.154.0', notes: [
+    { t: 'Fixed: a phone or cloud sync could move the day your Lumen and Ember start counting, so older study stopped counting while what you spent stayed. Your earlier study counts again', k: 'fix' },
+  ] },
   { v: '2.153.0', notes: [
     { t: 'The boss island you see from your own island is bigger and lit up now, so the boss is easy to spot', k: 'tweak' },
   ] },
