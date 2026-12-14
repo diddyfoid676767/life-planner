@@ -65,8 +65,8 @@ function youRecords() {
    stands on the left, and everything else is one scrolling column of plain sections on the right,
    with a bar along the top to jump to any of them. The everyday sections are open; Records, Grades
    and Account start folded. Folding or opening a section is remembered while Solis is open. */
-const HALL_SECS = [['gear', '🛡️', 'Gear'], ['stats', '📊', 'Stats'], ['tal', '🌟', 'Talents'], ['skills', '⚔️', 'Spells & moves', 'Spells'], ['looks', '🪞', 'Looks'], ['class', '🎭', 'Class'], ['rec', '🏆', 'Records & scores', 'Records'], ['grades', '🗓️', 'Season'], ['acct', '👤', 'Account']];
-const HALL_FOLDED = ['rec', 'grades', 'acct'];
+const HALL_SECS = [['gear', '🛡️', 'Gear'], ['stats', '📊', 'Stats'], ['tal', '🌟', 'Talents'], ['skills', '⚔️', 'Spells & moves', 'Spells'], ['looks', '🪞', 'Looks'], ['book', '📖', 'Collection book', 'Book'], ['class', '🎭', 'Class'], ['rec', '🏆', 'Records & scores', 'Records'], ['grades', '🗓️', 'Season'], ['acct', '👤', 'Account']];
+const HALL_FOLDED = ['book', 'rec', 'grades', 'acct']; // 2.151: the collection book starts folded (it's big)
 const hallIsOpen = id => { const o = (ui.hallSec || {})[id]; return o == null ? !HALL_FOLDED.includes(id) : !!o; };
 // open a section and scroll to it (after the next render)
 function hallGo(id) {
@@ -195,6 +195,7 @@ function viewProfile() {
     hallSec('tal', pts ? `<span class="hhot">${pts} point${pts === 1 ? '' : 's'} to spend</span>` : `${typeof knSpent === 'function' ? knSpent() : 0} points spent · one more every level`, () => typeof knTalHtml === 'function' ? knTalHtml() : '', 'wide'),
     hallSec('skills', `${st.eq.spell.length} spell${st.eq.spell.length === 1 ? '' : 's'} and ${st.eq.move.length} move${st.eq.move.length === 1 ? '' : 's'} equipped`, hallSkills, 'wide'),
     hallSec('looks', `Hair, kit, pets and more · showing ${esc(lookCat.replace(/^\S+ /, ''))}`, () => hallLooks(spec), 'wide'),
+    hallSec('book', (() => { const [n, t] = typeof ccBookCount === 'function' ? ccBookCount() : [0, 0]; return `${n} of ${t} cards collected`; })(), () => typeof ccBook === 'function' ? ccBook() : '', 'wide'),
     hallSec('class', cls ? `${cls.e} ${cls.n} · ${esc(cls.title)}` : solisHas(CD_CLASS_LV) ? '<span class="hhot">Ready to choose</span>' : `Unlocks at level ${CD_CLASS_LV}`, youClassCard, 'wide'),
     hallSec('rec', 'Your bests and SAC averages', youRecords, 'wide'),
     hallSec('grades', 'This term\'s season with your friends', () => typeof seasonCard === 'function' ? seasonCard() : '', 'wide'),
@@ -236,13 +237,13 @@ const PF_SHOP_IC = { hair: '💇', hairCol: '🎨', hat: '🎩', eyes: '🕶️'
 function pfShop(av) {
   const w = cdWallet(), days = 7 - ((new Date(today() + 'T12:00').getDay() + 6) % 7);
   return `<div class="pfshophead"><span>This week's deals: 30% off · ${days === 1 ? 'new deals tomorrow' : `new deals in ${days} days`}</span><span class="cd-l">${LUMEN} <b>${w.lumen.toLocaleString()}</b></span><span class="cd-e">${EMBER} <b>${w.ember.toLocaleString()}</b></span></div>
-  <div class="pfgrid pfshop">${cosShop().map(c => {
-    const R = COS_RAR[c.rar], own = ownsCos(c.id), on = av[c.cat] === c.id, trying = ui.pfTry === c.id, p = cosCost(c), can = p.l <= w.lumen && p.e <= w.ember;
-    return `<div class="pfitem shopitem ${on ? 'on' : ''} ${trying ? 'trying' : ''}" style="--rc:${R[1]}"><button type="button" class="shoppic" data-pf="pick" data-id="${c.id}" title="Try it on">${c.cat === 'hair' && hairIcon(c.id) ? `<span class="shopav">${hairIcon(c.id, 70)}</span>` : itemIcon(c.id) ? `<span class="shopav">${itemIcon(c.id, 70)}</span>` : c.e || c.cat === 'bg' ? (c.e || `<i class="shopbg" style="background:${BG_CSS[c.id]}"></i>`) : `<span class="shopav">${avatarFull({ ...avatarSpec(av), hat: c.cat === 'hat' ? c.id : 'hat_none', eyes: c.cat === 'eyes' ? c.id : 'eye_none', [c.cat]: c.id, ...(c.cat === 'kit' ? { kitC: c.c } : {}) }, { size: 70 })}</span>`}</button>
-      <b>${esc(c.name)}</b><small style="color:${R[1]}">${R[0]} · ${PF_CATS.find(x => x[0] === c.cat)?.[1].replace(/^\S+ /, '') || ''}</small>
-      ${own ? (on ? '<span class="tag green">Wearing</span>' : `<button class="btn small" data-act="wearCos" data-id="${c.id}">Wear</button>`) : `<button class="btn small ${can ? 'primary' : ''}" data-act="buyCos" data-id="${c.id}" ${can ? '' : 'title="Not enough yet"'}><s>${(c.price.l || c.price.e).toLocaleString()}</s> ${cosPrice(c)}</button>`}</div>`;
+  <div class="ccgrid ccshop">${cosShop().map(c => { // 2.151: the weekly deals are cards
+    const own = ownsCos(c.id), on = av[c.cat] === c.id, trying = ui.pfTry === c.id, p = cosCost(c), can = p.l <= w.lumen && p.e <= w.ember;
+    const foot = own ? (on ? '<span class="cc-got">✓ Wearing</span>' : `<button class="btn small" data-act="wearCos" data-id="${c.id}">Wear</button>`)
+      : `<span class="cc-price ${can ? '' : 'short'}"><s>${(c.price.l || c.price.e).toLocaleString()}</s>${ccPrice(p, can)}</span><button class="btn small ${can ? 'primary' : ''}" data-act="buyCos" data-id="${c.id}" ${can ? '' : 'title="Not enough yet"'}>Buy</button>`;
+    return ccLook(c, { own, foot, tag: trying ? 'Trying on' : own ? '' : '-30%', artAttrs: `data-pf="pick" data-id="${c.id}" title="Try it on" role="button" tabindex="0"`, cls: 'pick' + (trying ? ' trying' : '') });
   }).join('')}</div>
-  <p class="muted small-text">Click a look to try it on your 3D self first. Bought looks are yours for good, and every other look can be bought any time from its own tab. Lumen comes from study, Ember from training.</p>`;
+  <p class="muted small-text">Click a card's picture to try it on your 3D self first. Bought looks are yours for good, and every other look can be bought any time from its own tab. Lumen comes from study, Ember from training.</p>`;
 }
 function pfGrid(cat, av, spec) {
   if (cat === 'shop') return pfShop(av);

@@ -4808,3 +4808,64 @@ body.hfx-d-gear.hfx-d-head .gs[data-k=head], body.hfx-d-gear.hfx-d-chest .gs[dat
 @media (prefers-reduced-motion: reduce) { .sk.r-epic::after, .sk.r-legendary::after, .gs.r-epic::after, .gs.r-legendary::after { display: none; } }
 .sktray.pick-spell .sk.mini.move, .sktray.pick-move .sk.mini.spell { opacity: .3; }
 .sk.mini small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- 2.151 collectible cards (ccard.js): one card look for the shops and the collection book ---------- */
+.ccgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 12px; margin: 10px 0; }
+.cc { --rc: #868e96; --kc: #fcc419; position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-height: 216px; padding: 8px 8px 9px; border-radius: 14px; overflow: hidden; color: #eef0f8;
+  border: 2px solid color-mix(in srgb, var(--rc) 75%, #fff 5%);
+  background: radial-gradient(120% 70% at 50% 28%, color-mix(in srgb, var(--kc) 26%, transparent), transparent 70%), linear-gradient(170deg, color-mix(in srgb, var(--rc) 30%, #1a1d2e), #141625 70%);
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .25), inset 0 0 0 4px color-mix(in srgb, var(--rc) 35%, transparent), 0 3px 10px rgba(0, 0, 0, .25);
+  transition: transform .14s, box-shadow .14s; }
+.cc:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .25), inset 0 0 0 4px color-mix(in srgb, var(--rc) 50%, transparent), 0 8px 20px color-mix(in srgb, var(--rc) 40%, rgba(0, 0, 0, .3)); }
+.cc-top { align-self: stretch; display: flex; align-items: center; gap: 5px; font-size: .66rem; color: rgba(255, 255, 255, .7); font-weight: 700; min-height: 16px; }
+.cc-gem { width: 10px; height: 10px; transform: rotate(45deg); border-radius: 2px; background: var(--rc); box-shadow: 0 0 6px var(--rc); flex: none; }
+.cc-tag { margin-left: auto; font-style: normal; font-size: .6rem; font-weight: 800; padding: 1px 6px; border-radius: 99px; background: color-mix(in srgb, var(--rc) 55%, #000); color: #fff; }
+.cc-art { width: 100%; height: 78px; display: grid; place-items: center; margin: 2px 0 4px; border-radius: 10px; background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, .1), transparent 65%), rgba(0, 0, 0, .18); }
+.cc-art[data-pf] { cursor: pointer; }
+.cc-e { font-size: 2.6rem; line-height: 1; transition: transform .2s; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .4)); }
+.cc:hover .cc-e { transform: scale(1.1) rotate(-5deg); }
+.cc-pic { display: grid; place-items: center; width: 70px; height: 70px; overflow: hidden; border-radius: 8px; }
+.cc-pic > * { max-width: 70px; max-height: 70px; }
+.cc-bg { display: block; width: 64px; height: 64px; border-radius: 8px; }
+.cc-dot { display: block; width: 46px; height: 46px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .5); }
+.cc-n { font-size: .86rem; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-r { font-size: .64rem; color: color-mix(in srgb, var(--rc) 55%, #fff); font-weight: 700; }
+.cc-st { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+.cc-st span { display: inline-flex; align-items: center; gap: 2px; font-size: .68rem; font-weight: 800; padding: 1px 5px; border-radius: 6px; background: rgba(255, 255, 255, .08); }
+.cc-st i { font-style: normal; font-size: .7rem; }
+.cc-ft { margin-top: auto; padding-top: 6px; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; font-size: .7rem; }
+.cc-ft .btn.small { padding: 3px 10px; font-size: .74rem; }
+.cc-price { display: inline-flex; gap: 4px; align-items: center; font-weight: 800; font-size: .76rem; }
+.cc-price s { opacity: .5; font-size: .66rem; font-weight: 600; }
+.cc-price.short { opacity: .65; }
+.cc-got { color: #8ce99a; font-weight: 800; }
+.cc-how { color: rgba(255, 255, 255, .6); font-weight: 700; }
+.cc.trying { box-shadow: 0 0 0 3px #ffd43b, 0 0 16px rgba(255, 212, 59, .4); }
+/* rare and up: a brighter frame; epic and legendary shimmer only on hover, and the first owned legendary in a grid shines on its own */
+.cc.r-epic, .cc.r-legendary { border-width: 2.5px; }
+.cc.r-legendary { background: radial-gradient(120% 70% at 50% 28%, rgba(255, 212, 59, .22), transparent 70%), linear-gradient(170deg, color-mix(in srgb, var(--rc) 40%, #1a1d2e), #1b1726 70%); }
+.cc.r-epic::after, .cc.r-legendary::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .22) 50%, transparent 65%); transform: translateX(-100%); }
+.cc.r-legendary::after { background: linear-gradient(105deg, transparent 35%, rgba(255, 236, 153, .38) 50%, transparent 65%); }
+.cc.r-epic:hover::after, .cc.r-legendary:hover::after { animation: ccSheen 1.1s ease-out; }
+.ccgrid > .cc.r-legendary:not(.sil):not(.ccgrid > .cc.r-legendary:not(.sil) ~ .cc)::after { animation: ccSheen 3.2s ease-in-out infinite; }
+@keyframes ccSheen { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+/* not yours yet: a dark silhouette */
+.cc.sil { filter: saturate(.25); border-color: rgba(255, 255, 255, .14); background: linear-gradient(170deg, #1d2030, #13141f); box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .25); }
+.cc.sil .cc-e, .cc.sil .cc-pic { filter: brightness(0) drop-shadow(0 0 1px rgba(255, 255, 255, .35)); opacity: .7; }
+.cc.sil .cc-n { color: rgba(255, 255, 255, .55); }
+.cc.sil:hover { filter: saturate(.6); }
+.cc.lock .cc-e { filter: none; opacity: .45; }
+.cc[data-cc] { cursor: pointer; }
+.cc-calm .cc, .cc-calm .cc .cc-e { transition: none; }
+.cc-calm .cc:hover { transform: none; }
+.cc-calm .cc::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .cc::after { display: none; } .cc, .cc-e { transition: none; } }
+/* the collection book */
+.ccb-tabs button small { opacity: .7; font-weight: 600; }
+.ccb-h { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: .82rem; }
+.ccb-bar { flex: 0 1 160px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.ccb-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f59f00, #ffd43b); border-radius: 4px; }
+.ccb-r { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+.ccb-r i { width: 8px; height: 8px; transform: rotate(45deg); border-radius: 2px; background: var(--rc); }
+.ccb-r b { color: var(--text); }
+.ccb-h .htoggle { margin-left: auto; }
