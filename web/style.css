@@ -4869,3 +4869,5 @@ body.hfx-d-gear.hfx-d-head .gs[data-k=head], body.hfx-d-gear.hfx-d-chest .gs[dat
 .ccb-r i { width: 8px; height: 8px; transform: rotate(45deg); border-radius: 2px; background: var(--rc); }
 .ccb-r b { color: var(--text); }
 .ccb-h .htoggle { margin-left: auto; }
+.gymstart .presets { flex-basis: 100%; border-top: 1px solid var(--line, #8883); padding-top: 8px; }
+.gymstart .presets h3 { margin: 0 0 4px; font-size: 14px; }

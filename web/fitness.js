@@ -142,6 +142,43 @@ const EXERCISES = [
   ['sacablecurl', 'Single-arm cable curl', 'Arms', ['biceps'], 0, [.08, .3]],
   ['sapushdown', 'Single-arm tricep pushdown', 'Arms', ['triceps'], 0, [.12, .45]],
   ['seatohext', 'Seated overhead tricep extension', 'Arms', ['triceps'], 0, [.2, .7]],
+  // 2.152: dumbbell versions of the barbell and machine lifts (weights are per hand unless it says total load)
+  ['dbincline', 'Incline dumbbell press (per hand)', 'Chest', ['chest', 'delts', 'triceps'], 0, [.17, .65]],
+  ['dbdecline', 'Decline dumbbell press (per hand)', 'Chest', ['chest', 'triceps', 'delts'], 0, [.2, .75]],
+  ['dbfly', 'Dumbbell fly (per hand)', 'Chest', ['chest'], 0, [.08, .35]],
+  ['dbpullover', 'Dumbbell pullover', 'Chest', ['chest', 'lats', 'triceps'], 0, [.2, .7]],
+  ['dbcgpress', 'Close-grip dumbbell press (per hand)', 'Chest', ['triceps', 'chest', 'delts'], 0, [.18, .65]],
+  ['dbfront', 'Dumbbell front raise (per hand)', 'Shoulders', ['delts'], 0, [.05, .22]],
+  ['dbrear', 'Dumbbell rear delt fly (per hand)', 'Shoulders', ['delts', 'upperback'], 0, [.05, .25]],
+  ['dbuprow', 'Dumbbell upright row (per hand)', 'Shoulders', ['delts', 'traps', 'biceps'], 0, [.1, .4]],
+  ['dbshrug', 'Dumbbell shrug (per hand)', 'Back', ['traps', 'forearms'], 0, [.4, 1.3]],
+  ['dbbentrow', 'Bent-over dumbbell row (per hand)', 'Back', ['upperback', 'lats', 'biceps'], 0, [.22, .75]],
+  ['dbchestrow', 'Chest-supported dumbbell row (per hand)', 'Back', ['upperback', 'lats', 'biceps'], 0, [.2, .7]],
+  ['dbconc', 'Concentration curl (per hand)', 'Arms', ['biceps'], 0, [.08, .3]],
+  ['dbcurlpress', 'Dumbbell curl to press (per hand)', 'Arms', ['biceps', 'delts', 'triceps'], 0, [.08, .3]],
+  ['dbskull', 'Dumbbell skull crusher (per hand)', 'Arms', ['triceps'], 0, [.1, .38]],
+  ['dbohext', 'Overhead dumbbell tricep extension (one dumbbell)', 'Arms', ['triceps'], 0, [.15, .55]],
+  ['dbkick', 'Dumbbell tricep kickback (per hand)', 'Arms', ['triceps'], 0, [.04, .2]],
+  ['dbsquat', 'Dumbbell squat (per hand)', 'Legs', ['quads', 'glutes', 'hams'], 0, [.2, .8]],
+  ['dbbss', 'Dumbbell Bulgarian split squat (per hand)', 'Legs', ['quads', 'glutes'], 0, [.12, .5]],
+  ['dblunge', 'Dumbbell lunge (per hand)', 'Legs', ['quads', 'glutes', 'hams'], 0, [.15, .6]],
+  ['dbrevlunge', 'Dumbbell reverse lunge (per hand)', 'Legs', ['quads', 'glutes', 'hams'], 0, [.15, .6]],
+  ['dbstepup', 'Dumbbell step-up (per hand)', 'Legs', ['quads', 'glutes'], 0, [.1, .5]],
+  ['dbrdl', 'Dumbbell Romanian deadlift (per hand)', 'Legs', ['hams', 'glutes', 'lowerback'], 0, [.3, 1.1]],
+  ['dbdl', 'Dumbbell deadlift (per hand)', 'Legs', ['hams', 'glutes', 'lowerback', 'forearms'], 0, [.4, 1.3]],
+  ['dbslrdl', 'Single-leg dumbbell RDL (per hand)', 'Legs', ['hams', 'glutes', 'lowerback'], 0, [.1, .5]],
+  ['dbhipthrust', 'Dumbbell hip thrust', 'Legs', ['glutes', 'hams'], 0, [.4, 1.5]],
+  ['dbglutebridge', 'Dumbbell glute bridge', 'Legs', ['glutes', 'hams'], 0, [.3, 1.2]],
+  ['dbcalf', 'Dumbbell calf raise (per hand)', 'Legs', ['calves'], 0, [.3, 1.1]],
+  ['dbsumo', 'Dumbbell sumo squat (one dumbbell)', 'Legs', ['quads', 'glutes', 'hams'], 0, [.3, 1]],
+  ['dbclean', 'Dumbbell power clean (per hand)', 'Power', ['quads', 'glutes', 'traps', 'hams', 'delts'], 0, [.15, .6]],
+  ['dbsnatch', 'Single-arm dumbbell snatch', 'Power', ['delts', 'traps', 'quads', 'glutes'], 0, [.15, .55]],
+  ['dbswing', 'Dumbbell swing', 'Power', ['glutes', 'hams', 'lowerback'], 0, [.2, .7]],
+  ['dbpushpress', 'Dumbbell push press (per hand)', 'Power', ['delts', 'triceps', 'quads'], 0, [.15, .55]],
+  ['dbthruster', 'Dumbbell thruster (per hand)', 'Power', ['quads', 'glutes', 'delts', 'triceps'], 0, [.12, .5]],
+  ['dbsidebend', 'Dumbbell side bend (per hand)', 'Core', ['obliques', 'abs'], 0, [.1, .4]],
+  ['dbsuitcase', 'Suitcase carry (one dumbbell)', 'Core', ['obliques', 'forearms', 'traps'], 0, [.3, 1]],
+  ['dbwoodchop', 'Dumbbell woodchop', 'Core', ['obliques', 'abs'], 0, [.08, .35]],
   ['slpogo', 'Single-leg pogo hops', 'Plyos', ['calves'], 1, null],
   ['slboxjump', 'Single-leg box jump', 'Plyos', ['quads', 'glutes', 'calves'], 1, null],
 ];
@@ -283,6 +320,22 @@ function startGym(copyId) {
   const g = { id: uid(), date: today(), name: src ? src.name : 'Gym session', mins: src?.mins || 60, ex: src ? src.ex.map(it => ({ x: it.x, sets: it.sets.map(s => ({ w: s.w, r: s.r, warm: s.warm })) })) : [] };
   F.gym.push(g); ui.gymEdit = g.id; ui.bodyPage = 'gym'; save(); render();
 }
+// presets: a saved list of exercises and sets. Starting one fills in the weights from the last time, and you can change them
+const presetOf = id => (fitCfg().presets || []).find(p => p.id === id);
+const presetEx = ex => ex.filter(it => it.sets.length).map(it => ({ x: it.x, sets: it.sets.filter(s => !s.warm).map(s => ({ w: s.w, r: s.r })) })).filter(it => it.sets.length);
+function savePreset(g) {
+  const ex = presetEx(g.ex); if (!ex.length) { toast('Nothing to save yet', 'Add an exercise first.'); return; }
+  const name = (prompt('Name this preset', g.name || 'My workout') || '').trim().slice(0, 40); if (!name) return;
+  const F = fitCfg(); F.presets = F.presets || [];
+  const old = F.presets.find(p => p.name.toLowerCase() === name.toLowerCase());
+  if (old) { if (!confirm(`Replace the preset "${old.name}"?`)) return; old.ex = ex; } else F.presets.push({ id: uid(), name, ex });
+  g.pre = (old || F.presets[F.presets.length - 1]).id; save(); render(); toast('💾 Preset saved', `${name}: start it any time from the Gym page.`);
+}
+function startPreset(id) {
+  const p = presetOf(id); if (!p) return;
+  const g = { id: uid(), date: today(), name: p.name, mins: 60, pre: p.id, ex: p.ex.map(it => ({ x: it.x, sets: it.sets.map(s => ({ w: s.w, r: s.r })) })) };
+  fitCfg().gym.push(g); ui.gymEdit = g.id; ui.bodyPage = 'gym'; save(); render(); window.scrollTo(0, 0);
+}
 function finishGym() {
   const g = gymSession(ui.gymEdit); if (!g) return;
   if (typeof wmodeClose === 'function') wmodeClose(true);
@@ -300,6 +353,7 @@ function finishGym() {
   if (w && !g.wid) { wv.time = w.time; wv.eventId = w.eventId; if (w.notes) wv.notes += '\n\nPlan: ' + w.notes; }
   if (w) { Object.assign(w, wv); g.wid = w.id; } else { g.wid = uid(); D.workouts.push({ id: g.wid, ...wv }); }
   delete g.pw;
+  const pr = g.pre && presetOf(g.pre); if (pr) pr.ex = pr.ex.map(it => { const d = g.ex.find(e => e.x === it.x), ws = d ? d.sets.filter(s => !s.warm && +s.w > 0) : []; return ws.length ? { x: it.x, sets: it.sets.map((s, k) => ({ w: (ws[Math.min(k, ws.length - 1)]).w, r: s.r })) } : it; }); // the preset remembers the weights you used
   ui.gymEdit = null; save(); render();
   if (prs.length) celebrate({ icon: '<span class="critbig">🏆</span>', color: '#f59f00', kicker: `${prs.length} new PR${prs.length === 1 ? '' : 's'}!`, title: esc(prs.slice(0, 3).join(' · ')), text: 'Estimated one-rep maxes, from your best set of each lift.' });
   else toast('💪 Session saved', `${g.ex.length} exercise${g.ex.length === 1 ? '' : 's'}, ${g.ex.reduce((a, it) => a + it.sets.length, 0)} sets.`);
@@ -350,7 +404,7 @@ function gymEditor() {
   return `<div class="card gymedit" id="gymEdit"><div class="card-head"><h2>🏋️ Logging</h2><span id="restT" class="resttimer" hidden></span><span style="flex:1"></span><button class="btn small primary" data-fit="wmode" title="One set at a time, with big buttons and a rest timer">▶ Workout mode</button></div>
     <div class="frow gmeta"><div class="field"><label>Name</label><input data-gm="name" value="${esc(g.name)}"></div><div class="field"><label>Date</label><input data-gm="date" type="date" value="${g.date}"></div><div class="field"><label>Minutes</label><input data-gm="mins" type="number" min="5" value="${g.mins || 60}"></div></div>
     ${rows || '<p class="muted">Add your first exercise below. Each new set copies the one before it.</p>'}
-    ${exSearchBox()}<div class="row gadd">${exPicker()}<span style="flex:1"></span><button class="btn" data-fit="gymCancel">Discard</button><button class="btn primary" data-fit="gymFinish">Finish session</button></div></div>`;
+    ${exSearchBox()}<div class="row gadd">${exPicker()}<span style="flex:1"></span><button class="btn" data-fit="preSave" title="Save these exercises as a preset to start again later">💾 Save as preset</button><button class="btn" data-fit="gymCancel">Discard</button><button class="btn primary" data-fit="gymFinish">Finish session</button></div></div>`;
 }
 function gymPage(part) {
   if (!ui.gymEdit && fitCfg().live && gymSession(fitCfg().live)) ui.gymEdit = fitCfg().live; // a workout that's still going
@@ -363,7 +417,8 @@ function gymPage(part) {
     return `<button class="prrow ${id === sel ? 'on' : ''}" data-fit="gymEx" data-v="${id}"><span class="main"><b>${esc(exInfo(id).name)}</b><small>${exInfo(id).bwf ? `most reps ${p.r}${p.w ? ` · heaviest +${r1(p.w)} kg` : ''}` : `heaviest ${r1(p.w)} kg · most reps ${p.r} · best volume ${Math.round(p.bestVol).toLocaleString()} kg`}</small></span><span class="prv">${r1(p.e)}<small>kg 1RM</small></span>${rankTag(rk)}</button>`; }).join('')}</div>` : '<p class="muted">Your PRs appear here once you log a session: best estimated 1RM, heaviest weight, most reps and best volume for every lift.</p>';
   const hist = sel ? Object.entries(P[sel].hist).sort().map(([x, y]) => ({ x, y })) : [];
   const start = `${ui.gymEdit ? gymEditor() : `<div class="card gymstart"><div><h2>🏋️ Gym log</h2><p class="muted small-text">Log weight × reps for each set. You get an estimated 1RM for every set and a PR flag the moment you beat your best.</p></div>
-      <div class="row"><button class="btn primary" data-fit="wmodeNew" title="Track your sets as you go, one at a time">▶ Start a workout</button><button class="btn" data-fit="gymStart">+ Log a session</button>${recent[0] ? `<button class="btn" data-fit="gymStart" data-id="${recent[0].id}">↻ Repeat "${esc(recent[0].name)}"</button>` : ''}</div></div>`}`;
+      <div class="row"><button class="btn primary" data-fit="wmodeNew" title="Track your sets as you go, one at a time">▶ Start a workout</button><button class="btn" data-fit="gymStart">+ Log a session</button>${recent[0] ? `<button class="btn" data-fit="gymStart" data-id="${recent[0].id}">↻ Repeat "${esc(recent[0].name)}"</button>` : ''}</div>
+      ${(F.presets || []).length ? `<div class="presets"><h3>💾 Presets</h3>${F.presets.map(p => `<div class="item"><div class="main"><div class="title">${esc(p.name)}</div><div class="meta">${p.ex.map(it => esc(exInfo(it.x).name)).join(', ')}</div></div><button class="btn small primary" data-fit="preStart" data-id="${p.id}" title="Start it with your last weights, which you can change">Start</button><button class="iconbtn" data-fit="preDel" data-id="${p.id}" title="Delete this preset">✕</button></div>`).join('')}</div>` : ''}</div>`}`;
   const prs = `
     <div class="fit-grid one"><div class="card"><div class="card-head"><h2>🏆 Lift PRs</h2><span class="muted small-text">est. 1RM = weight × (1 + reps ÷ 30)</span></div>${prTable}</div></div>`;
   const charts = `
@@ -372,7 +427,7 @@ function gymPage(part) {
       <div class="card"><div class="card-head"><h2>📊 Weekly volume</h2><span class="muted small-text">kg lifted (weight × reps)</span></div>${barChart(wvol, { fmt: v => `${v.toLocaleString()} kg` })}</div></div>`;
   const sess = `
     ${recent.length ? `<div class="card"><div class="card-head"><h2>Sessions</h2><span class="muted small-text">${recent.length}</span></div><ul class="list">${recent.slice(0, ui.gymAll ? 999 : 8).map(g => `<li class="item"><span class="dot" style="background:#e03131"></span><div class="main"><div class="title">${esc(g.name)}</div><div class="meta">${fmtDate(g.date)} · ${g.ex.map(it => esc(exInfo(it.x).name)).join(', ')}</div></div>
-      <button class="btn small" data-fit="gymStart" data-id="${g.id}" title="Start a new session with the same exercises">Repeat</button><button class="btn small" data-fit="gymOpen" data-id="${g.id}">Edit</button><button class="iconbtn" data-fit="gymDel" data-id="${g.id}" title="Delete">✕</button></li>`).join('')}</ul>
+      <button class="btn small" data-fit="gymStart" data-id="${g.id}" title="Start a new session with the same exercises">Repeat</button><button class="btn small" data-fit="preSave" data-id="${g.id}" title="Save these exercises as a preset">💾 Preset</button><button class="btn small" data-fit="gymOpen" data-id="${g.id}">Edit</button><button class="iconbtn" data-fit="gymDel" data-id="${g.id}" title="Delete">✕</button></li>`).join('')}</ul>
       ${recent.length > 8 && !ui.gymAll ? '<button class="btn small" data-fit="gymAll">Show all</button>' : ''}</div>` : ''}`;
   return part === 'progress' ? prs + charts : start + sess;
 }
@@ -444,6 +499,9 @@ document.addEventListener('click', e => {
     case 'gymStart': if (ui.gymEdit && !confirm('Discard the session you are logging and start another?')) return; if (ui.gymEdit) F.gym = F.gym.filter(x => x.id !== ui.gymEdit || x.wid); startGym(el.dataset.id); break;
     case 'gymOpen': ui.gymEdit = el.dataset.id; render(); window.scrollTo(0, 0); break;
     case 'gymFinish': finishGym(); break;
+    case 'preSave': { const sg = el.dataset.id ? gymSession(el.dataset.id) : g; if (sg) savePreset(sg); break; }
+    case 'preStart': if (ui.gymEdit && !confirm('Discard the session you are logging and start this preset?')) return; if (ui.gymEdit) F.gym = F.gym.filter(x => x.id !== ui.gymEdit || x.wid); startPreset(el.dataset.id); break;
+    case 'preDel': if (confirm('Delete this preset?')) { F.presets = (F.presets || []).filter(p => p.id !== el.dataset.id); save(); render(); } break;
     case 'gymCancel': if (g && !g.wid && !confirm('Discard this session?')) return; if (g && !g.wid) F.gym = F.gym.filter(x => x !== g); ui.gymEdit = null; if (typeof wmodeClose === 'function') wmodeClose(true); save(); render(); break;
     case 'exAdd': { const gg = gymSession(ui.gymEdit); if (!gg) return; gymAddEx(gg, el.dataset.v); if (ui.wmode) { ui.wmEx = gg.ex.length - 1; ui.wmAdd = false; wmodeRender(); } else render(); break; }
     case 'wmode': if (g) { ui.wmEx = null; wmodeOpen(); } break;

@@ -10,6 +10,10 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.152.0', notes: [
+    { t: 'Gym log: save a workout as a preset from the Gym page, then start it any time. It remembers your last weights and you can change them each time', k: 'new' },
+    { t: '40 new dumbbell exercises: incline, decline, fly, pullover, rows, lunges, split squats, RDLs, hip thrusts, curls, triceps and more. Search "dumbbell" to find them', k: 'new' },
+  ] },
   { v: '2.151.0', notes: [
     { t: 'Spells, moves and looks in the shops are collectible cards now, with a frame in their rarity colour, their stats and the price on the bottom', k: 'new' },
     { t: 'New collection book in the Hall: every spell, move, piece of gear and look, with the ones you have lit up and how many of each rarity you have', k: 'new' },
