@@ -238,6 +238,28 @@ function ftHouseKill(wk) {
   if (Math.random() < CD_RESPEC_DROP) { const c = cdState(); c.respec = (c.respec || 0) + 1; setTimeout(() => toast('📜 Respec Scroll!', 'A very rare drop. Use it in the Class section of the Hall to change your class once.'), 1500); }
 }
 
+// 2.148: build changes in one place, so clicks, drag and drop and the slot pickers all do the same thing (ui.ftPop makes the slot flash)
+function ftEquipAt(k, i, id) {
+  const st = ftState(), s = ftSkill(id), arr = st.eq[k], max = k === 'spell' ? FT_SPELLS : FT_MOVES;
+  if (!s || s.k !== k || !st.own.includes(id) || i < 0 || i >= max) return false;
+  const was = arr.indexOf(id);
+  if (was === i) return false;
+  if (was >= 0) { if (arr[i]) [arr[was], arr[i]] = [arr[i], arr[was]]; else { arr.splice(was, 1); arr.push(id); } } // moving within the row swaps
+  else if (i < arr.length) arr[i] = id; else arr.push(id);
+  ui.ftPop = 'sk-' + k + '-' + arr.indexOf(id); save(); render(); return true;
+}
+function ftUnequip(k, i) {
+  const st = ftState(), arr = st.eq[k]; if (!arr?.[i]) return false;
+  if (arr.length === 1 && st.eq[k === 'spell' ? 'move' : 'spell'].length === 0) { toast('Keep one', 'Your build needs at least one spell or move.'); return false; }
+  arr.splice(i, 1); save(); render(); return true;
+}
+function ftWearPiece(id) {
+  const st = ftState(), p = st.gear.find(x => x.id === id); if (!p) return false;
+  if (solisLevel().n < ftGearLv(p)) { toast('🔒 Too heavy for now', `Reach level ${ftGearLv(p)} to wear ${ftRar(p.r)[1].toLowerCase()} gear.`); return false; }
+  st.wear[p.slot] = p.id; if (ui.gearTry === p.id) ui.gearTry = null; ui.ftPop = 'g-' + p.slot;
+  if (typeof AV3 === 'object' && AV3.R) { AV3.spin = false; AV3.yawT = AV3.yaw + Math.PI * 2; } // the knight turns round to show it off
+  save(); render(); return true;
+}
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-ft]'); if (!el) return;
   const st = ftState(), v = el.dataset;
@@ -254,9 +276,9 @@ document.addEventListener('click', e => {
       if (st.eq[s.k].length < (s.k === 'spell' ? FT_SPELLS : FT_MOVES)) st.eq[s.k].push(s.id);
       save(); render(); toast(`${s.e} ${s.n} unlocked`, st.eq[s.k].includes(s.id) ? 'Equipped in your build.' : 'Your slots are full: take one off to equip it.'); return;
     }
-    case 'equip': { const s = ftSkill(v.id); if (!s || !st.own.includes(s.id) || st.eq[s.k].includes(s.id)) return; const max = s.k === 'spell' ? FT_SPELLS : FT_MOVES; if (st.eq[s.k].length >= max) { toast('Slots full', `Click one of your equipped ${s.k}s to take it off first.`); return; } st.eq[s.k].push(s.id); save(); render(); return; }
-    case 'unequip': { const arr = st.eq[v.k]; if (!arr?.[+v.i]) return; if (arr.length === 1 && st.eq[v.k === 'spell' ? 'move' : 'spell'].length === 0) return; arr.splice(+v.i, 1); save(); render(); return; }
-    case 'wear': { const p = st.gear.find(x => x.id === v.id); if (p && solisLevel().n < ftGearLv(p)) { toast('🔒 Too heavy for now', `Reach level ${ftGearLv(p)} to wear ${ftRar(p.r)[1].toLowerCase()} gear.`); return; } if (p) { st.wear[p.slot] = p.id; if (ui.gearTry === p.id) ui.gearTry = null; save(); render(); } return; }
+    case 'equip': { const s = ftSkill(v.id); if (!s || !st.own.includes(s.id) || st.eq[s.k].includes(s.id)) return; const max = s.k === 'spell' ? FT_SPELLS : FT_MOVES; if (st.eq[s.k].length >= max) { toast('Slots full', `Click one of your equipped ${s.k}s to take it off first.`); return; } ftEquipAt(s.k, st.eq[s.k].length, s.id); return; }
+    case 'unequip': ftUnequip(v.k, +v.i); return;
+    case 'wear': ftWearPiece(v.id); return;
     case 'try': ui.gearTry = ui.gearTry === v.id ? null : v.id; render(); return;
     case 'unwear': delete st.wear[v.k]; save(); render(); return;
     case 'scrap': { const p = st.gear.find(x => x.id === v.id); if (!p || Object.values(st.wear).includes(p.id)) return; const n = ftScrap(p); if (!confirm(`Scrap ${p.n} for ${n} Lumen and ${n} Ember?`)) return; st.gear = st.gear.filter(x => x !== p); ftAddCurrency(n, n); save(); render(); return; }

@@ -125,29 +125,37 @@ function hallGear() {
     const rows = items.map(p => {
       const on = st.wear[p.slot] === p.id, gl = ftGearLv(p), R = ftRar(p.r), S = ftSetOf(p), tr = ui.gearTry === p.id;
       if (!on && lvN < gl) return `<div class="hgrow locked" id="hg-${p.id}"><span class="ftgear" style="--rc:${R[3]}">${p.e} ${R[1]} ${FT_GEAR_SLOTS.find(s => s[0] === p.slot)[1].toLowerCase()} piece</span><span class="muted small-text">buffs hidden</span><span class="hsp"></span><span class="tag">🔒 Level ${gl}</span>${scrap(p)}</div>`;
-      return `<div class="hgrow ${tr ? 'trying' : ''} ${on ? 'on' : ''}" id="hg-${p.id}"><div class="hgi">${ftGearChip(p)}${S ? ` <span class="tag">${S.e} ${S.n}</span>` : ''}${k === 'all' ? ` <small class="muted">${FT_GEAR_SLOTS.find(s => s[0] === p.slot)[1]}</small>` : ''}</div><span class="hsp"></span>
+      const worn = st.gear.find(x => x.id === st.wear[p.slot]), cmp = on ? '' : hfxCompare(p, worn);
+      return `<div class="hgrow ${tr ? 'trying' : ''} ${on ? 'on' : ''}" id="hg-${p.id}" data-tip="g" data-tid="${p.id}" ${on ? '' : `draggable="true" data-hdrag="gear" data-id="${p.id}"`}><div class="hgi">${on ? '' : '<span class="hgrip" title="Drag onto a slot">⠿</span>'}${ftGearChip(p)}${cmp ? `<div class="hcmps">${cmp}</div>` : ''}${S ? ` <span class="tag">${S.e} ${S.n}</span>` : ''}${k === 'all' ? ` <small class="muted">${FT_GEAR_SLOTS.find(s => s[0] === p.slot)[1]}</small>` : ''}</div><span class="hsp"></span>
         ${on ? `<span class="tag green">Wearing</span>${forge(p)}<button class="btn small" data-ft="unwear" data-k="${p.slot}">Take off</button>` : `<button class="btn small ${tr ? 'on' : ''}" data-ft="try" data-id="${p.id}">${tr ? 'Stop preview' : '👁 Preview'}</button><button class="btn small primary" data-ft="wear" data-id="${p.id}">Wear</button>${forge(p)}${scrap(p)}`}</div>`;
     }).join('');
-    list = `<div class="hglist"><div class="hglist-h"><b>${name}</b><span class="hsp"></span>${k !== 'all' ? '<button type="button" class="ylink" data-pf="slot" data-v="all">Show all gear</button>' : ''}<button type="button" class="isx" data-pf="slot" data-v="" title="Close">✕</button></div>
+    list = `<div class="hglist" data-hdrop="bag"><div class="hglist-h"><b>${name}</b><span class="hsp"></span>${k !== 'all' ? '<button type="button" class="ylink" data-pf="slot" data-v="all">Show all gear</button>' : ''}<button type="button" class="isx" data-pf="slot" data-v="" title="Close">✕</button></div>
       ${rows || `<p class="hnote">No ${k === 'all' ? '' : name.toLowerCase() + ' '}gear yet. Gear drops from boss fights, duels and spars.</p>`}
       ${st.gear.length ? `<p class="hnote">🔨 Forging makes a piece 10% stronger for each +, up to +10. You have ${LUMEN} ${w.lumen.toLocaleString()} and ${EMBER} ${w.ember.toLocaleString()}.</p>` : ''}</div>`;
   }
-  return `<div class="hslots">${FT_GEAR_SLOTS.map(([s]) => youSlot(s)).join('')}</div>
-    ${list || `<p class="hnote">Click a slot to change, preview or forge your gear.${st.gear.length ? ` <button type="button" class="ylink" data-pf="slot" data-v="all">Show all ${st.gear.length} pieces</button>` : ''}</p>`}
+  const gs = ks => ks.map(hfxGearSlot).join('');
+  return `<div class="hdoll"><div class="hdoll-c">${gs(['head', 'chest', 'legs'])}</div><div class="hdoll-m">${hfxDoll()}</div><div class="hdoll-c">${gs(['charm', 'hand', 'feet'])}</div></div>
+    ${hfxGearTotals()}
+    ${list || `<p class="hnote">Click a slot to change, preview or forge your gear, or drag a piece onto it. Hover anything for its buffs.${st.gear.length ? ` <button type="button" class="ylink" data-pf="slot" data-v="all">Show all ${st.gear.length} pieces</button>` : ''}</p>`}
     ${youSets()}
     <label class="hnote htoggle"><input type="checkbox" data-pf="hidegear" ${D.settings.avHideGear ? 'checked' : ''}> Hide gear on my knight (it still counts in fights)</label>`;
 }
-// spells and moves: what's equipped, your class skills, and the shop folded underneath
+// spells and moves: 2.148 cards you can drag into slots, hover for details and test-cast; the shop folded underneath
 function hallSkills() {
   const st = ftState(), cls = cdClass(), csk = typeof ftClassSkills === 'function' ? ftClassSkills(cls) : [];
-  const slot = (k, i) => { const id = st.eq[k][i], sk = id && ftSkill(id); return `<button type="button" class="ybslot" data-ft="unequip" data-k="${k}" data-i="${i}" title="${sk ? esc(sk.d) + ' (click to take off)' : 'Empty: get one in the shop below'}">${sk ? `<span>${sk.e}</span><b>${esc(sk.n)}</b><small>${CD_STAT[sk.st][1]}</small>` : `<span class="muted">+</span><small>Empty</small>`}</button>`; };
-  const spare = st.own.map(ftSkill).filter(s => s && !st.eq[s.k].includes(s.id));
-  return `<div class="hskills">
-    <div><div class="ylbl">🧠 Spells <small>use Mind</small></div><div class="ybrow">${[0, 1, 2].map(i => slot('spell', i)).join('')}</div></div>
-    <div><div class="ylbl">💪 Moves <small>use Body</small></div><div class="ybrow">${[0, 1, 2].map(i => slot('move', i)).join('')}</div></div>
-    <div><div class="ylbl">🎭 Class skills <small>always in</small></div><div class="ybrow">${csk.length ? csk.map(sk => `<div class="ybslot cl" title="${esc(sk.d)}"><span>${sk.e}</span><b>${esc(sk.n)}</b><small>${sk.k === 'spell' ? 'Spell' : 'Move'}</small></div>`).join('') : `<p class="hnote">${solisHas(CD_CLASS_LV) ? 'Choose your class to get its two skills.' : `Classes unlock at level ${CD_CLASS_LV}.`}</p>`}</div></div></div>
-    ${spare.length ? `<div class="hspare"><span class="hnote">Not equipped:</span>${spare.map(s => `<button type="button" class="btn small" data-ft="equip" data-id="${s.id}" title="${esc(s.d)}">${s.e} ${esc(s.n)}</button>`).join('')}</div>` : ''}
-    <p class="hnote">Click an equipped one to take it off. New ones unlock as you level up.</p>
+  const [sk, si] = (ui.skSel || '').split('-'), pick = ui.skPick && ftSkill(ui.skPick);
+  const row = k => [0, 1, 2].map(i => { const id = st.eq[k][i], s = id && ftSkill(id), sel = sk === k && +si === i; return s ? hfxSkillCard(s, { slot: { k, i }, sel }) : hfxEmptySlot(k, i, sel); }).join('');
+  const own = [...new Set(st.own)].map(ftSkill).filter(Boolean), eq = [...st.eq.spell, ...st.eq.move].map(ftSkill).filter(Boolean).concat(csk);
+  const col = k => own.filter(s => s.k === k).map(s => hfxSkillCard(s, { mini: true, inb: st.eq[k].includes(s.id), sel: ui.skPick === s.id || sk === k && st.eq[k][+si] === s.id })).join('');
+  const tot = eq.reduce((n, s) => n + hfxHit(s), 0), heals = eq.filter(s => s.fx === 'heal' || s.heal).length, shields = eq.filter(s => s.fx === 'shield').length, stuns = eq.filter(s => s.stun).length;
+  const hint = pick ? `Now click a ${pick.k} slot to put <b>${pick.e} ${esc(pick.n)}</b> in it.` : sk ? `Now click a ${sk} in your collection to put it in that slot (Esc to cancel).` : 'Drag a card onto a slot, or click a slot and then a card. Hover any card for the details, or ▶ to test it.';
+  return `<div class="skbuild"><span class="skb-t">Your build</span><span>⚔ <b>${tot}</b> total hit</span>${heals ? `<span>💚 ${heals} heal${heals === 1 ? '' : 's'}</span>` : ''}${shields ? `<span>🛡️ ${shields} shield${shields === 1 ? '' : 's'}</span>` : ''}${stuns ? `<span>💫 ${stuns} stun${stuns === 1 ? '' : 's'}</span>` : ''}<span>${eq.length} skill${eq.length === 1 ? '' : 's'} in fights</span></div>
+    <div class="skrows">
+      <div class="skrow"><div class="ylbl">🧠 Spells <small>use Mind</small></div><div class="skslots">${row('spell')}</div></div>
+      <div class="skrow"><div class="ylbl">💪 Moves <small>use Body</small></div><div class="skslots">${row('move')}</div></div>
+      <div class="skrow"><div class="ylbl">🎭 Class skills <small>always in</small></div><div class="skslots cls">${csk.length ? csk.map(s => hfxSkillCard(s, { cls: true })).join('') : `<p class="hnote">${solisHas(CD_CLASS_LV) ? 'Choose your class to get its two skills.' : `Classes unlock at level ${CD_CLASS_LV}.`}</p>`}</div></div></div>
+    <div class="sktray ${sk ? 'pick-' + sk : ''}" data-hdrop="tray"><div class="sktray-h"><b>Your collection</b><span class="hnote">${hint}</span></div>
+      <div class="sktray-c">${col('spell')}${col('move')}</div><div class="sktray-drop">Drop here to take it off</div></div>
     <details class="hmore" ${ui.hallShop ? 'open' : ''}><summary>🛒 Shop: buy new spells and moves</summary>${typeof ftShopHtml === 'function' ? ftShopHtml() : ''}</details>`;
 }
 // looks: the cosmetics, right on the page (try one on and your knight on the left wears it)
@@ -275,4 +283,4 @@ function pfAction(el) {
   else if (a === 'untry') { ui.pfTry = null; render(); }
   else if (a === 'login') { ui.setTab = 'account'; view = 'settings'; render(); }
 }
-document.addEventListener('click', e => { const el = e.target.closest('[data-pf]'); if (!el) return; e.preventDefault(); pfAction(el); });
+document.addEventListener('click', e => { const el = e.target.closest('[data-pf]'); if (!el) return; const f = e.target.closest('[data-ft]'); if (f && el.contains(f) && f !== el) return; e.preventDefault(); pfAction(el); });

@@ -37,7 +37,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await shot('hall-top');
 
   // 2. gear: click a slot, preview, wear, forge, all on the page
-  await p.click('.ygslot[data-v="head"]'); await sleep(500);
+  await p.click('.gs[data-v="head"]'); await sleep(500);
   ok(await p.evaluate(() => document.querySelectorAll('#hsec-gear .hgrow').length === 2), '2. clicking Head lists the two head pieces right there');
   await p.click('[data-ft="try"][data-id="hg1"]'); await sleep(600);
   ok(await p.evaluate(() => /Previewing/.test(document.querySelector('.hall-lb').textContent)), '2b. preview shows under the knight');

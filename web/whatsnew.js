@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.148.0', notes: [
+    { t: 'Spells and moves are cards now: hover one for what it does and how hard it hits with your stats, or press ▶ to test it', k: 'new' },
+    { t: 'Drag a spell or move onto a slot to equip it, drag slots to swap them, or click a slot and then a card', k: 'new' },
+    { t: 'Gear slots sit round a knight outline that lights up in the colour of what you wear, with a hover panel and a total of your buffs', k: 'new' },
+    { t: 'Drag gear from your bag onto a slot to wear it, and each piece shows how it compares with what you have on', k: 'new' },
+  ] },
   { v: '2.147.0', notes: [
     { t: 'Characters look smoother: softer light and shade, and a cleaner outline that no longer breaks at corners', k: 'tweak' },
     { t: 'Your kit colour has smooth edges now, with no stray specks on armour and no pale patches on the Mage and Barbarian shirts', k: 'fix' },
