@@ -145,7 +145,7 @@ function ftTake(l, e) { const w = cdWallet(), s = cdState(); l = Math.min(l, w.l
 // a random gear piece; legendaries are limited to one per term
 function ftRollGear(minR = 0) {
   const st = ftState(), slot = FT_GEAR_SLOTS[Math.floor(Math.random() * 6)][0];
-  // 2.156: five rarities (Fortnite-style): 50% common, 28% uncommon, 15% rare, 5.8% epic, 1.2% legendary
+  // 2.157: five rarities (Fortnite-style): 50% common, 28% uncommon, 15% rare, 5.8% epic, 1.2% legendary
   const x = Math.random(); let ri = x < .012 ? 4 : x < .07 ? 3 : x < .22 ? 2 : x < .5 ? 1 : 0; ri = Math.max(ri, minR);
   if (ri === 4 && st.leg[cdTerm()]) ri = 3;
   return ftMakeGear(slot, Math.floor(Math.random() * 3), ri);

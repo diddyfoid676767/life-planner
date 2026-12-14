@@ -5,7 +5,7 @@
    a price or a button. No canvas, no per-card scripts. Shimmer only plays on hover, or on the first
    owned legendary in a grid, and "Reduce card effects" in Settings (or Low graphics) turns it all off.
 
-   ccCard(o): o.e emoji or o.art html · o.n name · o.r rarity (common|uncommon|rare|epic|legendary, Fortnite-style since 2.156)
+   ccCard(o): o.e emoji or o.art html · o.n name · o.r rarity (common|uncommon|rare|epic|legendary, Fortnite-style since 2.157)
      o.kind small label on top (e.g. '🧠 Spell') · o.kc kind colour · o.stats [[icon, value, title]]
      o.foot footer html · o.own / o.sil (an unowned silhouette) / o.lock (hidden: shows ???)
      o.attrs extra attributes for the outer element (data-*, title) · o.artAttrs the same for the picture

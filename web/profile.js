@@ -229,7 +229,7 @@ function viewProfile() {
 function pfBuyBtn(c) {
   if (!c) return '';
   if (ownsCos(c.id)) return `<button class="btn small primary" data-act="wearCos" data-id="${c.id}">Wear it</button>`;
-  if (c.price && !cosInStock(c.id)) return `<span class="tag" title="Looks rotate in the Shop every day. Packs can give any look.">🔄 Not in the Shop today</span>`; // 2.156
+  if (c.price && !cosInStock(c.id)) return `<span class="tag" title="Looks rotate in the Shop every day. Packs can give any look.">🔄 Not in the Shop today</span>`; // 2.157
   if (c.price) { const w = cdWallet(), p = cosCost(c), can = p.l <= w.lumen && p.e <= w.ember; return `<button class="btn small ${can ? 'primary' : ''}" data-act="buyCos" data-id="${c.id}" ${can ? '' : 'title="Not enough yet"'}>Buy for ${cosPrice(c)}</button>`; }
   const r = cosReq(c); return r ? `<span class="tag">🔒 ${esc(r.label)}</span>` : '';
 }

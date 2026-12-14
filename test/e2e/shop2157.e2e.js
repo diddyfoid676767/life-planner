@@ -1,17 +1,17 @@
-// 2.156: one scrolling Shop with rotating stock, seven packs, Fortnite-style rarities (shop.js, avatar.js cosDaily).
-// Usage: build the app into DIR/LifePlanner with a planner in DIR/data, then: node test/e2e/shop2156.e2e.js DIR [shots dir]
+// 2.157: one scrolling Shop with rotating stock, seven packs, Fortnite-style rarities (shop.js, avatar.js cosDaily).
+// Usage: build the app into DIR/LifePlanner with a planner in DIR/data, then: node test/e2e/shop2157.e2e.js DIR [shots dir]
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs');
 const S = process.argv[2], SH = process.argv[3]; const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
   try { fs.unlinkSync(S + '/data/window.key'); } catch { }
-  const app = spawn(S + '/LifePlanner', [], { cwd: S, env: { ...process.env, LP_PORT: '47956' }, stdio: 'ignore' });
+  const app = spawn(S + '/LifePlanner', [], { cwd: S, env: { ...process.env, LP_PORT: '47957' }, stdio: 'ignore' });
   for (let i = 0; i < 40 && !fs.existsSync(S + '/data/window.key'); i++) await sleep(250);
   await sleep(800);
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--no-proxy-server'] });
   const p = await b.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: SH ? 2 : 1 });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('http://127.0.0.1:47956/?k=' + fs.readFileSync(S + '/data/window.key', 'utf8').trim());
+  await p.goto('http://127.0.0.1:47957/?k=' + fs.readFileSync(S + '/data/window.key', 'utf8').trim());
   await p.waitForFunction(() => typeof D === 'object' && D && loaded, null, { timeout: 20000 }); await sleep(1500);
   await p.evaluate(() => { document.getElementById('boot')?.remove(); document.getElementById('wizfx')?.remove(); try { wiz = null; } catch { } ui.clsSeen = true; window.celebrate = () => { }; window.confirm = () => true; document.getElementById('whatsNew')?.close?.(); });
   const shot = async n => { if (SH) await p.screenshot({ path: `${SH}/${n}.png` }); };

@@ -1051,18 +1051,39 @@ function startFocus(subjectId, sessionId, exam, down) {
   if (exam && typeof examFull === 'function') examFull();
   save(); renderFocusBar(); openFocusFull(); if (typeof publishMe === 'function') publishMe(true);
 }
+// 2.156: the Subject list shows each subject once (Maths Methods and Maths methods are the same one),
+// first one wins, so old duplicate copies never show. Nothing is deleted, history stays as it is.
+function focusSubjects() {
+  const seen = new Set(), out = [];
+  for (const s of D.subjects) {
+    const n = String(s.name || '').toLowerCase().replace(/\bmanagement\b/g, '').replace(/[^a-z0-9]/g, '');
+    const k = (typeof tkSubjKey === 'function' && tkSubjKey(s.name)) || n;
+    if (seen.has(k)) continue; seen.add(k); out.push(s);
+  }
+  return out;
+}
+const focusLumenTxt = m => !m ? 'Count up: stop whenever you like. Sessions of 15 minutes or more earn ✦ Lumen, 1 per minute.' : m < 15 ? `Under 15 minutes doesn't earn ✦ Lumen. Pick 15 or more to earn Lumen.` : `Finish it for about ✦ ${Math.min(m, 360)} Lumen (1 per minute, up to 6h a day).`;
 function focusPicker() {
-  if (!D.subjects.length) { alert('Add a subject first.'); return; }
+  const subs = focusSubjects();
+  if (!subs.length) { alert('Add a subject first.'); return; }
+  const last = D.settings.focusDown != null ? D.settings.focusDown : (D.settings.focusLen === 'c' ? D.settings.focusCustom : +D.settings.focusLen) || 0;
   showForm({ title: 'Start studying', saveLabel: 'Start timer', fields: [
-    { key: 'subjectId', label: 'Subject', type: 'select', options: subjOpts(), value: D.subjects[0].id },
-    { key: 'len', label: 'Timer', type: 'select', options: [['', 'Count up (stop when you like)'], ['25', 'Count down from 25 min'], ['45', 'Count down from 45 min'], ['60', 'Count down from 60 min'], ['90', 'Count down from 90 min'], ['c', 'Count down from…']], value: D.settings.focusLen || '' },
-    { key: 'custom', label: 'Minutes for "Count down from…" (it stops and logs by itself at zero)', type: 'number', value: D.settings.focusCustom || 30 },
+    { key: 'subjectId', label: 'Subject', type: 'select', options: subs.map(s => [s.id, s.name]), value: subs.some(s => s.id === D.settings.focusSubj) ? D.settings.focusSubj : subs[0].id },
+    { type: 'html', html: `<div class="field"><label>Count down from</label><div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+      <button type="button" class="btn small" data-fstep="-5">−5</button><button type="button" class="btn small" data-fstep="-1">−1</button>
+      <input id="f_down" type="number" name="down" min="0" max="600" step="1" value="${last || ''}" placeholder="0" style="width:84px;text-align:center;font-size:1.2rem"><span>min</span>
+      <button type="button" class="btn small" data-fstep="1">+1</button><button type="button" class="btn small" data-fstep="5">+5</button><button type="button" class="btn small" data-fstep="clear">Count up</button></div>
+      <span class="hint" id="fLumenHint">${esc(focusLumenTxt(last))}</span></div>` },
     { key: 'exam', label: '🔒 Exam mode: full screen, and leaving the planner ends the timer with no reward', type: 'bool', value: false }],
     onSave: v => {
-      const down = v.len === 'c' ? Math.max(1, Math.min(600, Math.round(v.custom || 0))) : +v.len || 0;
-      D.settings.focusLen = v.len || ''; if (v.len === 'c') D.settings.focusCustom = down;
+      const down = Math.max(0, Math.min(600, Math.round(v.down || 0)));
+      D.settings.focusDown = down; D.settings.focusSubj = v.subjectId;
       setTimeout(() => startFocus(v.subjectId, '', v.exam, down), 0);
     } });
+  const inp = $('#f_down'), hint = $('#fLumenHint');
+  const upd = () => { hint.textContent = focusLumenTxt(Math.round(+inp.value || 0)); };
+  mform.querySelectorAll('[data-fstep]').forEach(b => b.onclick = () => { const d = b.dataset.fstep; const m = d === 'clear' ? 0 : Math.max(0, Math.min(600, Math.round(+inp.value || 0) + +d)); inp.value = m || ''; upd(); });
+  inp.addEventListener('input', upd); upd();
 }
 function pauseFocus() {
   const f = D.focus; if (!f) return;

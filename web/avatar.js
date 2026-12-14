@@ -159,7 +159,7 @@ const COSMETICS = [
   { id: 'p_wolf', cat: 'pet', name: 'Wolf pup', e: '🐺', rar: 'epic', price: { e: 1 } }, { id: 'p_raptor', cat: 'pet', name: 'Raptor', e: '🦖', rar: 'epic', price: { e: 1 } },
 ];
 const COS_RAR = { common: ['Common', '#868e96', 4], uncommon: ['Uncommon', '#5cb82e', 3.5], rare: ['Rare', '#1c7ed6', 3], epic: ['Epic', '#ae3ec9', 2], legendary: ['Legendary', '#f59f00', 1] };
-/* 2.59: most looks cost a little Lumen or Ember, by rarity (common 30-60, uncommon 70-100 since 2.156,
+/* 2.59: most looks cost a little Lumen or Ember, by rarity (common 30-60, uncommon 70-100 since 2.157,
    rare 100-160, epic 250-350, legendary 600-800). Skin tones, "none" picks and
    a decent starter set of commons are free from the start. Any look you were
    already wearing or had unlocked stays yours (cosGrandfather). Everything can
@@ -175,7 +175,7 @@ const COS_BAND = { common: [30, 60], uncommon: [70, 100], rare: [110, 160], epic
     let rar = c.rar || (v <= 100 ? 'common' : v <= 250 ? 'rare' : v <= 600 ? 'epic' : 'legendary');
     const cur = c.price ? (c.price.e ? 'e' : 'l') : c.grit || c.drop ? 'e' : 'l';
     let h = 0; for (const ch of c.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    if (rar === 'rare' && (h >> 3) % 2) rar = 'uncommon'; // 2.156: Fortnite-style rarities, about half the old rares are now uncommon
+    if (rar === 'rare' && (h >> 3) % 2) rar = 'uncommon'; // 2.157: Fortnite-style rarities, about half the old rares are now uncommon
     const [lo, hi] = COS_BAND[rar], amt = lo + Math.round((h % (hi - lo + 1)) / 5) * 5;
     c.rar = rar; c.price = { [cur]: Math.min(hi, amt) };
   }
@@ -212,7 +212,7 @@ function cosShop(wk = mondayOf(today())) {
   return out.slice();
 }
 const cosInShop = id => cosShop().some(c => c.id === id);
-/* 2.156 (Eli: "dont always have the same stuff available"): looks rotate like an item shop. Each day 6 looks
+/* 2.157 (Eli: "dont always have the same stuff available"): looks rotate like an item shop. Each day 6 looks
    are on sale at full price plus one rare-or-better Look of the day at 40% off, on top of the 6 weekly deals.
    Only those can be bought directly; any look can still come out of a pack. The same for everyone. */
 const COS_DAY_OFF = .6;

@@ -4912,7 +4912,7 @@ body.hfx-d-gear.hfx-d-head .gs[data-k=head], body.hfx-d-gear.hfx-d-chest .gs[dat
 .pk-pack i { font-size: 3.6rem; }
 .pk-pack b { position: absolute; bottom: 14px; font-size: .9rem; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 #packov.shake .pk-pack { animation: pkShake .18s linear infinite, pkGrow var(--shk, 1s) ease-in forwards; }
-/* 2.156: five tiers (0 common .. 4 legendary): the rarer the best card, the bigger the glow while it shakes */
+/* 2.157: five tiers (0 common .. 4 legendary): the rarer the best card, the bigger the glow while it shakes */
 #packov.t2.shake .pk-pack { box-shadow: 0 0 30px var(--tc); } #packov.t3.shake .pk-pack { box-shadow: 0 0 50px var(--tc), 0 0 90px color-mix(in srgb, var(--tc) 40%, transparent); }
 #packov.t4.shake .pk-pack { box-shadow: 0 0 60px var(--tc), 0 0 140px color-mix(in srgb, var(--tc) 55%, transparent); }
 #packov.t3, #packov.t4 { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--tc) 30%, rgba(40, 30, 80, .82)), rgba(5, 6, 18, .95)); }
@@ -4949,7 +4949,7 @@ body.hfx-d-gear.hfx-d-head .gs[data-k=head], body.hfx-d-gear.hfx-d-chest .gs[dat
 .cc-calm #packov .pk-in { transition: none; } .cc-calm .pk-c { animation: none; }
 .pk-front .btn { background: rgba(255, 255, 255, .12); color: #eef0f8; border: 1px solid rgba(255, 255, 255, .22); }
 
-/* 2.156: the Shop is one scrolling page with rotating stock (shop.js) */
+/* 2.157: the Shop is one scrolling page with rotating stock (shop.js) */
 .shop-jump { position: relative; }
 .shop-jump button { padding: 6px 13px; }
 .shop-sec { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 8px; }

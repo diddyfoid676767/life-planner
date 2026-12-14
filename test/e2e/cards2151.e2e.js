@@ -53,7 +53,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await shot('book-spells', '#hsec-book');
     await p.click('#hsec-book .ccb-tabs button[data-v=gear]'); await sleep(300);
     const gb = await p.evaluate(() => ({ n: document.querySelectorAll('#hsec-book .ccgrid .cc').length, lit: [...document.querySelectorAll('#hsec-book .ccgrid .cc:not(.sil) .cc-n')].map(x => x.innerText) }));
-    ok(gb.n === 90 && gb.lit.length === 2 && gb.lit.includes('Rare Study Cap'), `3b. gear book: 90 cards (5 rarities since 2.156), the 2 you have lit (${JSON.stringify(gb.lit)})`);
+    ok(gb.n === 90 && gb.lit.length === 2 && gb.lit.includes('Rare Study Cap'), `3b. gear book: 90 cards (5 rarities since 2.157), the 2 you have lit (${JSON.stringify(gb.lit)})`);
     // gear that drops later goes into the book, and stays after scrapping
     await p.evaluate(() => { const p = ftRollGear(2); ftState().gear = ftState().gear.filter(x => x !== p); ui.lastDrop = ccGearKey(p); render(); }); await sleep(200);
     ok(await p.evaluate(() => !!ccSeen().g[ui.lastDrop] && document.querySelectorAll('#hsec-book .ccgrid .cc:not(.sil)').length === 3), '3c. a dropped piece goes in the book and stays after it is gone');

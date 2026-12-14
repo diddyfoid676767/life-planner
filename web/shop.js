@@ -1,13 +1,13 @@
 'use strict';
 /* 2.155: the Shop. One full-screen page (the Market stall opens it, key 6, the Menu ring, Ctrl+K) where
    everything you can buy lives together, as cards.
-   2.156 (Eli): no tabs any more. It is one long page you scroll, like an item shop, and the stock rotates:
+   2.157 (Eli): no tabs any more. It is one long page you scroll, like an item shop, and the stock rotates:
      🔥 Best deals (new every day: a pack, a look and a gear piece, each cheaper, once each)
      📦 Packs (five always in, plus a big pack that swaps every Monday)
      ⭐ Featured looks (6 weekly deals at 30% off) and 🕐 today's looks (6 new each day, avatar.js cosDaily)
      🛡️ Gear rack (6 pieces this week, one of each), 🧠 Spells and 💪 Moves (always in: they are your build),
      🏝️ Island, 📖 Collection (folded, only drawn when opened).
-   Rarities are Fortnite-style since 2.156: Common, Uncommon, Rare, Epic, Legendary (ccard.js CC_RAR).
+   Rarities are Fortnite-style since 2.157: Common, Uncommon, Rare, Epic, Legendary (ccard.js CC_RAR).
    Pack opening: pay, the pack shakes (longer, louder and brighter for a better best card), bursts, and the
    cards lie face down; click each to flip it (rare and up glow through the back).
    Everything is DOM and CSS. "Reduce card effects" (or Low graphics) skips the shake and the flips. */
@@ -312,5 +312,5 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); shopPkClose(); }
   else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.pk-c')) { e.preventDefault(); shopPkFlip(e.target.closest('.pk-c')); }
 }, true);
-// 2.156: the Collection is drawn only once it's opened (it's the biggest part of the page)
+// 2.157: the Collection is drawn only once it's opened (it's the biggest part of the page)
 document.addEventListener('toggle', e => { if (view === 'shop' && e.target.matches?.('.shop-book')) { const o = e.target.open; if (!!ui.shopBook !== o) { ui.shopBook = o; render(); } } }, true);
