@@ -3631,6 +3631,11 @@ body.world-on:has(#focusBar:not([hidden])) #world .ishud.is-tc { top: 70px; }
 .stw-row > i { font-style: normal; font-size: 1.3rem; width: 30px; text-align: center; }
 .stw-row > div:nth-child(2) { flex: 1; min-width: 0; }
 .stw-a { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.stw-tall { flex-wrap: wrap; align-items: flex-start; }
+.stw-tall > div:nth-child(2) { flex: 1 1 260px; }
+.stw-tall .stw-a { flex: 1 1 100%; margin-left: 44px; flex-direction: column; align-items: flex-start; gap: 8px; }
+.stw-tall .stw-a > label.row { gap: 10px; flex-wrap: nowrap; }
+.stw-tall .stw-a select { max-width: 100%; }
 .stw-all { margin: 18px 4px 8px; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
 body.world-on main#view { padding: 14px 24px 18px; }
 .isfull:has(.sh2d) .isctl { display: none; }
