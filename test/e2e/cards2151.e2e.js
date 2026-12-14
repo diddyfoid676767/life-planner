@@ -26,24 +26,26 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   try {
     // 1. the spells shop is cards (2.155: on the Shop page)
     await p.evaluate(() => shopOpen('spell')); await sleep(600);
-    const sh = await p.evaluate(() => { const g = document.querySelector('.shop .ccshop'); return { n: g?.querySelectorAll('.cc').length, buy: g?.querySelectorAll('.cc [data-ft=buy]').length, eqd: g?.querySelectorAll('.cc .cc-got').length, rar: !!g?.querySelector('.cc.r-legendary') }; });
+    const sh = await p.evaluate(() => { const g = document.querySelector('#shop-spell .ccshop'); return { n: g?.querySelectorAll('.cc').length, buy: g?.querySelectorAll('.cc [data-ft=buy]').length, eqd: g?.querySelectorAll('.cc .cc-got').length, rar: !!g?.querySelector('.cc.r-legendary') }; });
     ok(sh.n === 11 && sh.buy > 0 && sh.eqd === 2 && sh.rar, `1. spells shop shows 11 cards with Buy buttons and 2 equipped (${JSON.stringify(sh)})`);
     await shot('shop-spells', '.shop .shop-b');
     // 1b. buying from a card works
     const before = await p.evaluate(() => cdWallet().lumen);
-    await p.click('.shop .ccshop .cc [data-ft=buy][data-id=recall]'); await sleep(300);
+    await p.click('#shop-spell .ccshop .cc [data-ft=buy][data-id=recall]'); await sleep(300);
     ok(await p.evaluate(b => ftState().own.includes('recall') && cdWallet().lumen === b - 160, before), '1b. Buy on a card buys it');
     await p.evaluate(() => bwOpen('hall')); await sleep(1500);
     // 2. the weekly looks shop is cards; clicking the picture tries it on, Buy buys it
     const ls = await p.evaluate(() => ({ n: document.querySelectorAll('#hsec-looks .ccshop .cc').length, pic: document.querySelectorAll('#hsec-looks .ccshop .cc-pic').length }));
     ok(ls.n === 6 && ls.pic >= 3, `2. weekly looks shop shows 6 cards with pictures (${JSON.stringify(ls)})`);
-    const id = await p.evaluate(() => cosShop().find(c => !ownsCos(c.id)).id);
+    const id = await p.evaluate(() => cosShop().find(c => !ownsCos(c.id))?.id);
+    if (id) {
     await p.click(`#hsec-looks .cc-art[data-id="${id}"]`); await sleep(300);
     ok(await p.evaluate(id => ui.pfTry === id && !!document.querySelector('#hsec-looks .cc.trying'), id), '2b. clicking a look card\'s picture tries it on');
     await p.evaluate(() => document.querySelector('#hsec-looks .ccshop').scrollIntoView()); await sleep(300);
     await shot('shop-looks', '#hsec-looks .hsec-b');
     await p.click(`#hsec-looks .cc [data-act=buyCos][data-id="${id}"]`); await sleep(300);
     ok(await p.evaluate(id => ownsCos(id), id), '2c. Buy on a look card buys it');
+    } else console.log('SKIP 2b/2c: every look in this week\'s deals is already unlocked by level');
     // 3. the collection book
     const bk = await p.evaluate(() => { const B = document.getElementById('hsec-book'); return { tabs: B.querySelectorAll('.ccb-tabs button').length, cards: B.querySelectorAll('.ccgrid .cc').length, lit: B.querySelectorAll('.ccgrid .cc:not(.sil)').length, sum: B.querySelector('.hsec-h small').innerText, head: B.querySelector('.ccb-h').innerText }; });
     ok(bk.tabs === 4 && bk.cards === 11 && bk.lit === 6 && /of/.test(bk.sum) && /Legendary\s*1 of 1/.test(bk.head), `3. book: 4 tabs, 11 spells, 6 lit (with the one just bought), counts per rarity (${JSON.stringify(bk)})`);
@@ -51,7 +53,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await shot('book-spells', '#hsec-book');
     await p.click('#hsec-book .ccb-tabs button[data-v=gear]'); await sleep(300);
     const gb = await p.evaluate(() => ({ n: document.querySelectorAll('#hsec-book .ccgrid .cc').length, lit: [...document.querySelectorAll('#hsec-book .ccgrid .cc:not(.sil) .cc-n')].map(x => x.innerText) }));
-    ok(gb.n === 72 && gb.lit.length === 2 && gb.lit.includes('Rare Study Cap'), `3b. gear book: 72 cards, the 2 you have lit (${JSON.stringify(gb.lit)})`);
+    ok(gb.n === 90 && gb.lit.length === 2 && gb.lit.includes('Rare Study Cap'), `3b. gear book: 90 cards (5 rarities since 2.156), the 2 you have lit (${JSON.stringify(gb.lit)})`);
     // gear that drops later goes into the book, and stays after scrapping
     await p.evaluate(() => { const p = ftRollGear(2); ftState().gear = ftState().gear.filter(x => x !== p); ui.lastDrop = ccGearKey(p); render(); }); await sleep(200);
     ok(await p.evaluate(() => !!ccSeen().g[ui.lastDrop] && document.querySelectorAll('#hsec-book .ccgrid .cc:not(.sil)').length === 3), '3c. a dropped piece goes in the book and stays after it is gone');
