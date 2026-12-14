@@ -10,6 +10,10 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.149.0', notes: [
+    { t: 'The boss island you see when hovering from another island now shows this week\'s boss in its own hall, not the old model', k: 'fix' },
+    { t: 'Boss names on the house cards now use the new names (Grothmar, Morrow and the rest)', k: 'fix' },
+  ] },
   { v: '2.148.0', notes: [
     { t: 'Spells and moves are cards now: hover one for what it does and how hard it hits with your stats, or press ▶ to test it', k: 'new' },
     { t: 'Drag a spell or move onto a slot to equip it, drag slots to swap them, or click a slot and then a card', k: 'new' },
