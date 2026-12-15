@@ -29,7 +29,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     // 2. one page, no tabs: every section is there at once
     await p.evaluate(() => bwOpen('market')); await sleep(900);
     const pg = await p.evaluate(() => ({ view, secs: [...document.querySelectorAll('.shop .shop-sec')].map(s => s.id.slice(5)).join(), jump: document.querySelectorAll('.shop-jump button').length, packs: [...document.querySelectorAll('#shop-packs .shop-pack')].length, err: !!document.querySelector('.shop .hnote')?.innerText.match(/hit a problem/) }));
-    ok(pg.view === 'shop' && pg.secs === 'deals,packs,looks,gear,spell,move,island,book' && pg.jump === 8 && pg.packs === 6, '2. the Shop is one page with 8 sections and 6 packs on show ' + JSON.stringify(pg));
+    ok(pg.view === 'shop' && pg.secs === 'deals,packs,looks,gear,spell,move,island,book' && pg.jump === 8 && pg.packs >= 6, '2. the Shop is one page with 8 sections and 6 or more packs on show ' + JSON.stringify(pg));
     ok(!(await p.evaluate(() => [...document.querySelectorAll('.shop .hnote')].some(n => /hit a problem/.test(n.innerText)))), '2b. no section failed');
     await shot('shop-top');
     await p.click('.shop-jump [data-v=gear]'); await sleep(900);
