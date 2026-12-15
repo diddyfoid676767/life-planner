@@ -1099,8 +1099,8 @@ function stopFocus(log, quiet) {
   if (log && mins >= 1) {
     D.focusLogs.push({ id: uid(), subjectId: f.subjectId, sessionId: f.sessionId, date: ymd(new Date(f.startedAt)), start: new Date(f.startedAt).toISOString(), mins });
     const sess = f.sessionId && find('session', f.sessionId);
-    if (sess && !sess.done && (!quiet) && confirm(`Logged ${fmtMins(mins)} of ${subj(f.subjectId).name}. Tick off this study block?`)) sess.done = true;
-    else if (!quiet) toast(mins >= 10 ? `${LUMEN} Session logged` : 'Study time logged', `${fmtMins(mins)} of ${subj(f.subjectId).name}`);
+    if (sess && !sess.done && (!quiet) && confirm(`Logged ${fmtMins(mins)} of ${subj(f.subjectId).name}${mins >= CD_MIN && focusBonus(mins) ? ` (+${focusBonus(mins)} ${LUMEN} stage bonus)` : ''}. Tick off this study block?`)) sess.done = true;
+    else if (!quiet) toast(mins >= 10 ? `${LUMEN} Session logged` : 'Study time logged', `${fmtMins(mins)} of ${subj(f.subjectId).name}${mins >= CD_MIN && focusBonus(mins) ? ` · +${focusBonus(mins)} stage bonus (${FOCUS_STAGES.filter(x => mins >= x[0]).pop()[1]})` : ''}`);
   }
   save(); renderFocusBar(); if (!modal.open) render();
 }

@@ -214,7 +214,8 @@ function cdChar() {
 // ---------- Lumen and Ember ----------
 function cdDay(d) {
   let study = 0, lock = 0, lockMins = 0, train = 0, ember = 0;
-  for (const l of D.focusLogs) if (l.date === d && l.mins >= CD_MIN && !l.withered) study += l.mins;
+  let bonus = 0; // 2.158: stage bonus (Spark, Glow, Flare, Sun, Star) per saved session, only while under the daily cap
+  for (const l of D.focusLogs) if (l.date === d && l.mins >= CD_MIN && !l.withered) { if (study < CD_CAP_STUDY && typeof focusBonus === 'function') bonus += focusBonus(l.mins); study += l.mins; }
   // class mode lock-in: much less than real study, scaled by the effort you rated (unrated counts as so-so)
   const bells = typeof schoolCfg === 'function' ? schoolCfg().bells : [];
   for (const [i, r] of Object.entries(D.school?.log?.[d] || {})) {
@@ -223,7 +224,7 @@ function cdDay(d) {
     const e = eff10(r), k = !e ? .6 : e >= 8 ? 1 : e >= 5 ? .6 : .25;
     lockMins += mins; lock += mins * CD_LOCK_RATE * k;
   }
-  const sCap = Math.min(study, CD_CAP_STUDY), lCap = Math.max(0, Math.min(lockMins, CD_CAP_STUDY - sCap)), lumen = Math.round(sCap + (lockMins ? lock * lCap / lockMins : 0));
+  const sCap = Math.min(study, CD_CAP_STUDY), lCap = Math.max(0, Math.min(lockMins, CD_CAP_STUDY - sCap)), lumen = Math.round(sCap + (lockMins ? lock * lCap / lockMins : 0)) + bonus;
   const ws = D.workouts.filter(w => w.done && w.date === d && +w.duration >= CD_MIN);
   for (const w of ws) { const m = Math.min(+w.duration, CD_CAP_TRAIN - train); if (m <= 0) break; train += m; ember += m * (CD_INT[w.intensity] || 1); }
   return { study, lockMins, lumen, train, ember: Math.round(ember) };

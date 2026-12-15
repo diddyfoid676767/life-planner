@@ -10,6 +10,7 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.158.0', notes: [{ t: 'The study timer is now a sun that grows and glows as you study, ending as a full star at 3 hours.', k: 'new' }, { t: 'Each stage you reach (Spark, Glow, Flare, Sun, Star) pays a small Lumen bonus on top of the normal rate: +2, +3, +5, +8, +12.', k: 'new' }, { t: 'The bonus shows when you stop and log a session, and only counts once it is saved.', k: 'tweak' }] },
   { v: '2.157.0', notes: [
     { t: 'The Shop is now one page you scroll, with Best deals and looks that change every day, and a gear rack that changes every week', k: 'new' },
     { t: 'Seven packs: Scout, Look, Gear, Mind, Body, plus a Champion or Legend pack that swaps each week. Bigger packs cost more and have better odds', k: 'new' },
