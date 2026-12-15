@@ -10,6 +10,10 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.158.0', notes: [
+    { t: 'Ten new packs in the Shop: Scene, Headwear, Pet, Outfit, Armour, Charm, Spell, Move and Mystery, so you can aim for what you want', k: 'new' },
+    { t: 'A limited-time Winter pack is in the Shop until 6 January, with better odds', k: 'new' },
+  ] },
   { v: '2.157.0', notes: [
     { t: 'The Shop is now one page you scroll, with Best deals and looks that change every day, and a gear rack that changes every week', k: 'new' },
     { t: 'Seven packs: Scout, Look, Gear, Mind, Body, plus a Champion or Legend pack that swaps each week. Bigger packs cost more and have better odds', k: 'new' },
