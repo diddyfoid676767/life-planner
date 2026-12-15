@@ -191,6 +191,18 @@ function boxBurstSfx(tier) {
     if (tier === 3) [1568, 2093, 2637, 3136, 2637, 3136].forEach((f, i) => tone(c, { f, dur: .3, vol: .025, type: 'sine', at: .5 + i * .09 }));
   } catch (e) { }
 }
+// 2.160: the study crystal's chime: glassy bell notes (with bright overtones), more and lower as the stages go up
+const CRYS_NOTES = [[1319], [1319, 1976], [1047, 1319, 1976], [880, 1319, 1760, 2637], [659, 988, 1319, 1976, 2637], [523, 784, 1047, 1319, 1568, 2093, 2637]];
+function crystalSfx(stage) {
+  try {
+    const c = sfxReady('garden'); if (!c) return;
+    const s = Math.max(0, Math.min(5, stage | 0)), notes = CRYS_NOTES[s], gap = .07 + s * .01;
+    notes.forEach((f, i) => { const at = i * gap, d = 1.4 + s * .25; tone(c, { f, dur: d, vol: .05, type: 'sine', at, attack: .004 }); tone(c, { f: f * 2.76, dur: d * .45, vol: .018, type: 'sine', at, attack: .003 }); tone(c, { f: f * 5.4, dur: .35, vol: .008, type: 'sine', at }); });
+    if (s >= 3) hiss(c, { f: 7000, f2: 4000, dur: .9 + s * .2, vol: .012 + s * .003, type: 'highpass', at: .05, attack: .2 });
+    if (s >= 4) tone(c, { f: notes[0] / 4, dur: 2.2 + s * .3, vol: .035, type: 'sine', attack: .25 });
+    if (s === 5) [3136, 3520, 4186].forEach((f, i) => tone(c, { f, dur: .6, vol: .01, type: 'sine', at: notes.length * gap + .15 + i * .09 }));
+  } catch (e) { }
+}
 function stageSfx(stage) { try { const c = sfxReady('garden'); if (c) STAGE_SND[Math.max(0, Math.min(STAGE_SND.length - 1, stage))](c); } catch (e) { } }
 // a stadium crowd: a roar that swells, a few whoops and scattered claps (big = a long, loud cheer)
 function crowdSfx(c, big) {

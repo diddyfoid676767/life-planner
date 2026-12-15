@@ -165,7 +165,7 @@ function friendView(id) {
   const f = allFriendRows().find(x => x.id === id); if (!f) return;
   const s = f.raw || {}, fo = s.fo, gr = s.gr, st = friendStatus(f);
   const trees = (typeof fo?.t === 'string' ? fo.t.split(';').map(x => x.split(':')) : []).filter(t => t.length === 4 && /^[0-9a-f]{6}$/i.test(t[2]));
-  const forest = trees.length ? `<div class="ffor">${trees.map(t => `<span title="${esc(fmtMins(t[1]))}">${sunSvg('#' + t[2], Math.min(1, (+t[1] || 0) / 180), Math.round(30 + Math.min(1, (+t[1] || 0) / 180) * 30))}</span>`).join('')}</div>` : '<p class="muted small-text">Their forest shows here once they update to 2.36.</p>';
+  const forest = trees.length ? `<div class="ffor">${trees.map(t => `<span title="${esc(fmtMins(t[1]))}">${crystalSvg('#' + t[2], Math.min(1, (+t[1] || 0) / 180), Math.round(30 + Math.min(1, (+t[1] || 0) / 180) * 30))}</span>`).join('')}</div>` : '<p class="muted small-text">Their forest shows here once they update to 2.36.</p>';
   const grades = gr?.m && gr.y === +today().slice(0, 4) ? `<h3>🎓 Grades</h3><ul class="hlist">${[['Average', gr.o], ...grSubs(gr)].map(([n, p]) => `<li><div class="main"><b>${esc(String(n))}</b></div><span class="hl-v">${(+p).toFixed(1)}%</span></li>`).join('')}</ul>` : '';
   mform.innerHTML = `<h2>${safeBadge(f.av, 48)} ${esc(f.name)}</h2>
     ${st.txt ? `<p>${statusLine(f)}</p>` : ''}
