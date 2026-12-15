@@ -91,12 +91,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const dg = await p.evaluate(() => { const b = document.querySelector('#shop-deals [data-shop=dgear]'); const n0 = ftState().gear.length; b?.click(); return { had: !!b, used: shopDealUsed('gear'), gone: !document.querySelector('#shop-deals [data-shop=dgear]') }; });
     ok(dg.had && dg.used && dg.gone, '9b. the gear of the day buys once ' + JSON.stringify(dg));
     // 10. opening animation: a legendary card makes tier 4 with its colour
-    const tier = await p.evaluate(() => { shopReveal('legend', [{ r: 'rare', html: '' }, { r: 'legendary', html: '' }]); const ov = document.getElementById('packov'); const r = { cls: ov.className, tc: ov.style.getPropertyValue('--tc') }; return r; });
+    const tier = await p.evaluate(() => { shopReveal('legend', [{ r: 'rare', html: '' }, { r: 'legendary', html: '' }]); const ov = document.getElementById('packov'); shopPkTear(ov); const r = { cls: ov.className, tc: ov.style.getPropertyValue('--tc') }; return r; });
     ok(/t4/.test(tier.cls) && /shake/.test(tier.cls) && tier.tc === '#f59f00', '10. a legendary pull shakes at tier 4 in legendary orange ' + JSON.stringify(tier));
     await sleep(300); await shot('pack-legend-shake'); await sleep(2400);
     await p.evaluate(() => shopPkClose());
-    await p.evaluate(() => { D.settings.ccCalm = false; applyMenu(); const id = 'look'; shopBuyPack(id, 0); }); await sleep(2600);
-    await p.click('#packov [data-pk=all]'); await sleep(1400); await shot('pack-look-open');
+    await p.evaluate(() => { D.settings.ccCalm = false; applyMenu(); const id = 'look'; shopBuyPack(id, 0); }); await sleep(700);
+    await p.click('#packov .pk-pack', { force: true }); await sleep(2900);
+    await p.click('#packov [data-pk=all]', { force: true }); await sleep(4500); await shot('pack-look-open');
     await p.keyboard.press('Escape'); await sleep(200);
     // 11. collection is folded and drawn only when opened
     const bk = await p.evaluate(() => document.querySelectorAll('#shop-book .cc').length);

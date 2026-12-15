@@ -191,6 +191,33 @@ function boxBurstSfx(tier) {
     if (tier === 3) [1568, 2093, 2637, 3136, 2637, 3136].forEach((f, i) => tone(c, { f, dur: .3, vol: .025, type: 'sine', at: .5 + i * .09 }));
   } catch (e) { }
 }
+// 2.160 pack opening: the tear, a card's charge-up (epic and legendary) and its flip, each richer by rarity (0 common .. 4 legendary)
+function pkTearSfx(tier) {
+  try {
+    const c = sfxReady('ui'); if (!c) return;
+    hiss(c, { f: 1800, f2: 5000, dur: .22, vol: .09, type: 'bandpass', q: .8 }); hiss(c, { f: 900, f2: 300, dur: .3, vol: .06, type: 'lowpass', at: .05 });
+    boxBurstSfx(Math.max(0, Math.min(3, tier - 1)));
+  } catch (e) { }
+}
+function pkChargeSfx(r, secs) {
+  try {
+    const c = sfxReady('ui'); if (!c) return;
+    tone(c, { f: 90, f2: 260 + r * 80, dur: secs, vol: .06, type: 'sawtooth', filter: 'lowpass', q: 700, attack: secs * .85 });
+    hiss(c, { f: 400, f2: 7000, dur: secs, vol: .04 + r * .01, attack: secs * .9 });
+    const n = 5 + r * 2; for (let i = 0; i < n; i++) { const at = secs * (1 - Math.pow(1 - i / n, 1.8)); tone(c, { f: 60, f2: 40, dur: .09, vol: .09 + i * .008, at }); }
+  } catch (e) { }
+}
+function pkFlipSfx(r) {
+  try {
+    const c = sfxReady('ui'); if (!c) return;
+    hiss(c, { f: 1200, f2: 3200, dur: .16, vol: .04, q: 1.2 });
+    const chord = [[523], [659, 880], [659, 880, 1175], [523, 659, 784, 1047, 1319], [392, 523, 659, 784, 1047, 1319, 1568]][r] || [523];
+    chord.forEach((f, i) => tone(c, { f, dur: .25 + r * .15, vol: .04 + r * .005, type: 'triangle', at: .04 + i * (r >= 3 ? .07 : .05) }));
+    if (r >= 2) for (let i = 0; i < 4 + r * 2; i++) tone(c, { f: 1800 + Math.random() * 2200, dur: .12, vol: .018, type: 'sine', at: .15 + i * .05 });
+    if (r >= 3) { tone(c, { f: 130, f2: 45, dur: .5, vol: .14 }); hiss(c, { f: 2500, f2: 400, dur: .6, vol: .06, type: 'lowpass' }); }
+    if (r === 4) [131, 196, 262, 392].forEach((f, i) => tone(c, { f, dur: 1.6, vol: .035, type: 'sawtooth', filter: 'lowpass', q: 1400, at: .2 + i * .04, attack: .15 }));
+  } catch (e) { }
+}
 function stageSfx(stage) { try { const c = sfxReady('garden'); if (c) STAGE_SND[Math.max(0, Math.min(STAGE_SND.length - 1, stage))](c); } catch (e) { } }
 // a stadium crowd: a roar that swells, a few whoops and scattered claps (big = a long, loud cheer)
 function crowdSfx(c, big) {

@@ -10,6 +10,12 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.160.0', notes: [
+    { t: 'Opening a pack is way more exciting: tear it open, watch it charge up and burst, and beams in the colour of your best card hint at what\'s inside', k: 'new' },
+    { t: 'Epic and Legendary cards charge up before they flip, then explode with sparks and a big banner', k: 'new' },
+    { t: 'New cards get a NEW! badge, and a summary at the end crowns your best pull', k: 'new' },
+    { t: 'Skip (or Esc) jumps straight to the summary, and Space flips the next card', k: 'tweak' },
+  ] },
   { v: '2.159.0', notes: [{ t: 'The study timer is now a sun that grows and glows as you study, ending as a full star at 3 hours.', k: 'new' }, { t: 'Each stage you reach (Spark, Glow, Flare, Sun, Star) pays a small Lumen bonus on top of the normal rate: +2, +3, +5, +8, +12.', k: 'new' }, { t: 'The bonus shows when you stop and log a session, and only counts once it is saved.', k: 'tweak' }] },
   { v: '2.158.0', notes: [
     { t: 'Nine new packs in the Shop: Scene, Headwear, Pet, Outfit, Armour, Charm, Spell, Move and Mystery, so you can aim for what you want', k: 'new' },

@@ -8,9 +8,9 @@
      🛡️ Gear rack (6 pieces this week, one of each), 🧠 Spells and 💪 Moves (always in: they are your build),
      🏝️ Island, 📖 Collection (folded, only drawn when opened).
    Rarities are Fortnite-style since 2.157: Common, Uncommon, Rare, Epic, Legendary (ccard.js CC_RAR).
-   Pack opening: pay, the pack shakes (longer, louder and brighter for a better best card), bursts, and the
-   cards lie face down; click each to flip it (rare and up glow through the back).
-   Everything is DOM and CSS. "Reduce card effects" (or Low graphics) skips the shake and the flips. */
+   Pack opening (2.160): tear the pack, it charges and bursts, then flip the cards; epic and legendary pulls
+   get a charge-up, sparks and a banner, and a summary crowns the best pull. See shopReveal.
+   Everything is DOM and CSS. "Reduce card effects" (or Low graphics) goes straight to the summary. */
 
 // the sections, top to bottom (ids kept from the old tabs, so shopOpen('spell') etc. still jump there)
 const SHOP_TABS = [['deals', '🔥', 'Best deals'], ['packs', '📦', 'Packs'], ['looks', '⭐', 'Looks'], ['gear', '🛡️', 'Gear'], ['spell', '🧠', 'Spells'], ['move', '💪', 'Moves'], ['island', '🏝️', 'Island'], ['book', '📖', 'Collection']];
@@ -246,12 +246,12 @@ function shopBuyPack(id, i) {
       const c = shopRollLook(r, took, only); if (!c) continue;
       const dup = ownsCos(c.id), back = dup ? Math.round((c.price.l || c.price.e) * SHOP_DUP / 5) * 5 : 0;
       if (dup) ftAddCurrency(c.price.l ? back : 0, c.price.l ? 0 : back); else owned[c.id] = new Date().toISOString();
-      cards.push({ r: ccRar(c.rar), html: ccLook(c, { own: true, tag: dup ? 'Duplicate' : 'New!', foot: dup ? `<span class="cc-how">+${c.price.l ? LUMEN : EMBER} ${back} back</span>` : `<button class="btn small" data-act="wearCos" data-id="${c.id}">Wear</button>` }) });
+      cards.push({ r: ccRar(c.rar), nu: !dup, bl: dup && c.price.l ? back : 0, be: dup && !c.price.l ? back : 0, html: ccLook(c, { own: true, tag: dup ? 'Duplicate' : 'New!', foot: dup ? `<span class="cc-how">+${c.price.l ? LUMEN : EMBER} ${back} back</span>` : `<button class="btn small" data-act="wearCos" data-id="${c.id}">Wear</button>` }) });
     } else if (k === 'gear') {
       let ri = CC_RAR_ORDER.indexOf(r); if (CC_RAR_ORDER[ri] === 'legendary' && st.leg[cdTerm()]) ri--;
       const g = ftMakeGear(only ? only[Math.floor(Math.random() * only.length)] : FT_GEAR_SLOTS[Math.floor(Math.random() * FT_GEAR_SLOTS.length)][0], Math.floor(Math.random() * 3), ri), R = ftRar(g.r);
       if (typeof ccNoteGear === 'function') ccNoteGear(g);
-      cards.push({ r: g.r, html: ccCard({ e: g.e, n: g.n, r: g.r, own: true, kind: `${(FT_GEAR_SLOTS.find(s => s[0] === g.slot) || [])[2] || '🛡️'} ${(FT_GEAR_SLOTS.find(s => s[0] === g.slot) || [])[1] || ''}`, kc: '#94d82d', tag: 'New!',
+      cards.push({ r: g.r, nu: 1, html: ccCard({ e: g.e, n: g.n, r: g.r, own: true, kind: `${(FT_GEAR_SLOTS.find(s => s[0] === g.slot) || [])[2] || '🛡️'} ${(FT_GEAR_SLOTS.find(s => s[0] === g.slot) || [])[1] || ''}`, kc: '#94d82d', tag: 'New!',
         stats: Object.entries(g.b).map(([k2, v]) => [(CC_BUFF[k2] || ['⭐'])[0], FT_BUFF[k2] ? FT_BUFF[k2][2](v) : v, FT_BUFF[k2]?.[1] || k2]),
         foot: solisLevel().n < ftGearLv(g) ? `<span class="cc-how">🔒 Wear at Lv ${ftGearLv(g)}</span>` : `<button class="btn small" data-ft="wear" data-id="${g.id}">Wear</button>`, attrs: `title="${esc(R[1])}"` }) });
     } else {
@@ -260,12 +260,12 @@ function shopBuyPack(id, i) {
       if (s) {
         st.own.push(s.id); if (s.r === 'legendary') st.leg[cdTerm()] = s.n;
         const slot = st.eq[s.k].length < (s.k === 'spell' ? FT_SPELLS : FT_MOVES); if (slot) st.eq[s.k].push(s.id);
-        cards.push({ r: ccRar(s.r), html: ccSkill(s, { own: true, tag: 'New!', foot: `<span class="cc-got">${slot ? '✓ In your build' : 'Owned · swap it in at the Hall'}</span>` }) });
+        cards.push({ r: ccRar(s.r), nu: 1, html: ccSkill(s, { own: true, tag: 'New!', foot: `<span class="cc-got">${slot ? '✓ In your build' : 'Owned · swap it in at the Hall'}</span>` }) });
       } else {
         // you have every one your level allows: a duplicate of one you own, with some back
         const have = FT_SKILLS.filter(x => x.k === k && x.c > 0 && st.own.includes(x.id) && x.r !== 'legendary'), d = have.length ? have[Math.floor(Math.random() * have.length)] : FT_SKILLS.find(x => x.k === k && x.c > 0);
         const back = Math.round(d.c * SHOP_DUP / 5) * 5; ftAddCurrency(k === 'spell' ? back : 0, k === 'move' ? back : 0);
-        cards.push({ r: ccRar(d.r), html: ccSkill(d, { own: true, tag: 'Duplicate', foot: `<span class="cc-how">+${k === 'spell' ? LUMEN : EMBER} ${back} back</span>` }) });
+        cards.push({ r: ccRar(d.r), bl: k === 'spell' ? back : 0, be: k === 'move' ? back : 0, html: ccSkill(d, { own: true, tag: 'Duplicate', foot: `<span class="cc-how">+${k === 'spell' ? LUMEN : EMBER} ${back} back</span>` }) });
       }
     }
   }
@@ -273,34 +273,123 @@ function shopBuyPack(id, i) {
   save(); render();
   shopReveal(id, cards);
 }
-// the opening: the pack shakes, bursts, and the cards lie face down until you flip them.
-// tier is the best card (0 common to 4 legendary): it sets the shake time, the glow and the sound.
+/* the opening (2.160, Eli: "more dopamine, more engaging, cooler"):
+   1. the pack drops in and waits. Click it (or Space) to tear it open.
+   2. it charges up: shakes harder, light leaks through the seams and, for a rare or better best card, beams
+      in that card's colour start to spin behind it (the hint). Longer and louder the better the best card.
+   3. it tears: the top flies off, a flash, the screen shakes, sparks burst, and the cards deal out face down.
+   4. click a card (or Space for the next one) to flip it. Rare and up glow through the back. An epic or
+      legendary card charges up before it flips, then bursts with sparks, beams and a big banner.
+      "Flip all" saves the best card for last.
+   5. once every card is up: a summary (cards, how many are new, refunds) and the best pull is crowned.
+   Skip (top right, or Esc twice) jumps straight to the summary at any point.
+   tier is the best card (0 common to 4 legendary). Everything is DOM and CSS. "Reduce card effects"
+   (or Low graphics, or reduced motion) skips straight to the summary with no effects. */
+const shopRi = c => Math.max(0, CC_RAR_ORDER.indexOf(c?.r));
+const shopCalm = () => document.body.classList.contains('cc-calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 function shopReveal(id, cards) {
-  document.getElementById('packov')?.remove();
-  const P = SHOP_PACKS[id], tier = Math.max(0, ...cards.map(c => CC_RAR_ORDER.indexOf(c.r))), calm = document.body.classList.contains('cc-calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ov = document.createElement('div'); ov.id = 'packov'; ov.className = `packov t${tier}`; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', P.n);
-  ov.style.setProperty('--tc', CC_RAR[CC_RAR_ORDER[tier]][1]);
-  const again = shopPackIn(id) ? shopPackPay(id).pay : [];
-  ov.innerHTML = `<div class="pk-stage"><div class="pk-pack" style="--pc:${P.col}"><i>${P.e}</i><b>${P.n}</b></div>
-    <div class="pk-cards">${cards.map((c, i) => `<div class="pk-c ${calm ? 'up' : ''} r-${c.r}" data-pk="flip" data-i="${i}" style="--rc:${CC_RAR[c.r][1]};--d:${i * 90}ms" role="button" tabindex="0" aria-label="Flip card ${i + 1}"><div class="pk-in"><div class="pk-back"><span>☀️</span></div><div class="pk-front">${c.html}</div></div></div>`).join('')}</div>
-    <div class="pk-acts"><span class="hnote pk-hint">Click a card to flip it</span><button type="button" class="btn" data-pk="all">Flip all</button><button type="button" class="btn primary" data-pk="done">Done</button>${again.map((p, i) => `<button type="button" class="btn pk-again" data-shop="open" data-v="${id}" data-i="${i}">Open another · ${ccPrice(p)}</button>`).join('')}</div></div>`;
+  shopPkClose();
+  const P = SHOP_PACKS[id], tier = Math.max(0, ...cards.map(shopRi)), calm = shopCalm();
+  const best = cards.reduce((b, c, i) => shopRi(c) > shopRi(cards[b]) ? i : b, 0), nNew = cards.filter(c => c.nu).length;
+  const bl = cards.reduce((a, c) => a + (c.bl || 0), 0), be = cards.reduce((a, c) => a + (c.be || 0), 0), mid = (cards.length - 1) / 2;
+  const ov = document.createElement('div'); ov.id = 'packov'; ov.className = `packov t${tier} ${calm ? 'open all calm' : 'ready'}`; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', P.n);
+  ov.style.setProperty('--tc', CC_RAR[CC_RAR_ORDER[tier]][1]); ov.style.setProperty('--pc', P.col);
+  const again = shopPackIn(id) ? shopPackPay(id).pay : [], B = CC_RAR[CC_RAR_ORDER[tier]];
+  ov.innerHTML = `<div class="pk-fx" aria-hidden="true"><div class="pk-rays"></div><div class="pk-flash"></div></div>
+    <button type="button" class="pk-skip" data-pk="skip" title="Skip to the summary (Esc)">Skip ⏭</button>
+    <div class="pk-stage">
+      <div class="pk-pack" data-pk="tear" role="button" tabindex="0" aria-label="Tear open the ${esc(P.n)}"><div class="pk-top"></div><div class="pk-seam"></div><i>${P.e}</i><b>${P.n}</b><em class="pk-cnt">${cards.length}</em></div>
+      <p class="pk-hint0">Click the pack to tear it open</p>
+      <div class="pk-sum"><b>${P.e} ${P.n}</b><span>${cards.length} card${cards.length === 1 ? '' : 's'}</span>${nNew ? `<span class="pk-sum-new">✨ ${nNew} new</span>` : ''}<span style="--rc:${B[1]}" class="pk-sum-best">Best pull: <i>${B[0]}</i></span>${bl || be ? `<span>${[bl && `${LUMEN} +${bl}`, be && `${EMBER} +${be}`].filter(Boolean).join(' ')} back from duplicates</span>` : ''}</div>
+      <div class="pk-cards">${cards.map((c, i) => `<div class="pk-c ${calm ? 'up' : ''} ${i === best ? 'best' : ''} r-${c.r}" data-pk="flip" data-i="${i}" data-r="${shopRi(c)}" style="--rc:${CC_RAR[c.r][1]};--d:${i * 110}ms;--fx:${Math.round((mid - i) * 186)}px;--fr:${Math.round((mid - i) * -14)}deg" role="button" tabindex="0" aria-label="Flip card ${i + 1}"><span class="pk-crown">👑 Best pull</span><div class="pk-in"><div class="pk-back"><span>☀️</span></div><div class="pk-front">${c.html}${c.nu ? '<em class="pk-new">NEW!</em>' : ''}</div></div></div>`).join('')}</div>
+      <div class="pk-acts"><span class="hnote pk-hint">Click a card to flip it · Space flips the next</span><button type="button" class="btn" data-pk="all">Flip all</button><button type="button" class="btn primary" data-pk="done">Done</button>${again.map((p, i) => `<button type="button" class="btn pk-again" data-shop="open" data-v="${id}" data-i="${i}">Open another · ${ccPrice(p)}</button>`).join('')}</div>
+    </div>`;
+  ov._pk = { tier, calm, t: [] };
   document.body.appendChild(ov);
-  const secs = calm ? 0 : .6 + tier * .4, snd = Math.max(0, tier - 1);
-  if (!calm && typeof boxBuildSfx === 'function') boxBuildSfx(snd, secs);
-  ov.classList.add(calm ? 'open' : 'shake'); ov.style.setProperty('--shk', secs + 's');
-  setTimeout(() => { ov.classList.remove('shake'); ov.classList.add('open'); if (!calm && typeof boxBurstSfx === 'function') boxBurstSfx(snd); shopPkDone(ov); }, secs * 1000);
+  if (!calm) { shopPkLater(ov, () => ov.querySelector('.pk-pack')?.focus({ preventScroll: true }), 50); if (typeof sfx === 'function') try { sfx('open'); } catch (e) { } }
 }
-function shopPkFlip(c) { if (!c || c.classList.contains('up')) return; c.classList.add('up'); const r = CC_RAR_ORDER.indexOf([...c.classList].find(x => x.startsWith('r-'))?.slice(2)); if (r >= 3 && typeof boxBurstSfx === 'function') boxBurstSfx(r - 1); else if (typeof sfx === 'function') try { sfx('select'); } catch (e) { } shopPkDone(c.closest('#packov')); }
-function shopPkDone(ov) { if (ov && ![...ov.querySelectorAll('.pk-c')].some(c => !c.classList.contains('up'))) ov.classList.add('all'); }
-function shopPkClose() { document.getElementById('packov')?.remove(); }
+// timers die with the overlay, so closing mid-opening never fires effects on a dead page
+function shopPkLater(ov, fn, ms) { const t = setTimeout(() => { if (ov.isConnected) fn(); }, ms); ov._pk?.t.push(t); return t; }
+function shopPkTear(ov) {
+  if (!ov || !ov.classList.contains('ready')) return;
+  const { tier } = ov._pk, secs = .8 + tier * .35;
+  ov.classList.remove('ready'); ov.classList.add('shake'); ov.style.setProperty('--shk', secs + 's');
+  if (typeof boxBuildSfx === 'function') boxBuildSfx(Math.max(0, tier - 1), secs);
+  shopPkLater(ov, () => {
+    ov.classList.remove('shake'); ov.classList.add('torn', 'open');
+    shopPkBoom(ov, ov.querySelector('.pk-pack'), tier, 14 + tier * 10);
+    if (typeof pkTearSfx === 'function') pkTearSfx(tier); else if (typeof boxBurstSfx === 'function') boxBurstSfx(Math.max(0, tier - 1));
+    shopPkLater(ov, () => ov.classList.add('dealt'), 600 + ov.querySelectorAll('.pk-c').length * 110);
+  }, secs * 1000);
+}
+// the "haptic" part: a flash, a screen shake and a burst of sparks from an element, scaled by rarity
+function shopPkBoom(ov, el, r, n, col) {
+  if (!ov || !el) return; col = col || CC_RAR[CC_RAR_ORDER[r]][1];
+  ov.style.setProperty('--fc', col); ov.style.setProperty('--qk', 3 + r * 3);
+  ov.classList.remove('flash', 'quake'); void ov.offsetWidth; ov.classList.add('flash', 'quake');
+  shopPkLater(ov, () => ov.classList.remove('flash', 'quake'), 700);
+  const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, box = document.createElement('div'); box.className = 'pk-parts'; box.style.cssText = `left:${x}px;top:${y}px`;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * (140 + r * 60), s = document.createElement('i');
+    s.style.cssText = `--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d)}px;--s:${(4 + Math.random() * (5 + r * 2)).toFixed(1)}px;--dl:${Math.round(Math.random() * 120)}ms;--pcl:${Math.random() < .3 ? '#fff' : col}`;
+    box.appendChild(s);
+  }
+  ov.appendChild(box); shopPkLater(ov, () => box.remove(), 1700);
+}
+// flip one card. Returns how long it takes, so Flip all can wait for an epic or legendary to charge first.
+function shopPkFlip(c, quiet) {
+  const ov = c?.closest('#packov'); if (!ov || !ov.classList.contains('open') || c.classList.contains('up') || c.classList.contains('chg')) return 0;
+  const r = +c.dataset.r || 0, calm = quiet || ov._pk?.calm, wait = !calm && r >= 3 ? (r === 4 ? 1300 : 800) : 0;
+  const go = () => {
+    c.classList.remove('chg'); c.classList.add('up');
+    if (!calm) {
+      if (typeof pkFlipSfx === 'function') pkFlipSfx(r); else if (typeof sfx === 'function') try { sfx('select'); } catch (e) { }
+      if (r >= 2) shopPkBoom(ov, c, r, r === 2 ? 12 : r * 9);
+      if (r >= 3) shopPkBanner(ov, CC_RAR[CC_RAR_ORDER[r]]);
+    }
+    shopPkDone(ov);
+  };
+  if (wait) { c.classList.add('chg'); c.style.setProperty('--chg', wait + 'ms'); if (typeof pkChargeSfx === 'function') pkChargeSfx(r, wait / 1000); shopPkLater(ov, go, wait); } else go();
+  return wait;
+}
+function shopPkBanner(ov, [name, col]) {
+  ov.querySelector('.pk-banner')?.remove();
+  const b = document.createElement('div'); b.className = 'pk-banner'; b.style.setProperty('--bc', col); b.textContent = name + '!';
+  ov.appendChild(b); shopPkLater(ov, () => b.remove(), 1600);
+}
+// Flip all: the rest in order of rarity, so the best card is always the last, dramatic one
+function shopPkAll(ov) {
+  if (!ov || ov._pk.all) return; ov._pk.all = 1;
+  const left = [...ov.querySelectorAll('.pk-c:not(.up):not(.chg)')].sort((a, b) => (+a.dataset.r) - (+b.dataset.r) || a.classList.contains('best') - b.classList.contains('best'));
+  const step = i => { if (i >= left.length) return; const w = shopPkFlip(left[i]); shopPkLater(ov, () => step(i + 1), w + (w ? 650 : 280)); };
+  step(0);
+}
+function shopPkNext(ov) { const c = ov.querySelector('.pk-c:not(.up):not(.chg)'); if (c) shopPkFlip(c); }
+// straight to the summary, no effects
+function shopPkSkip(ov) {
+  if (!ov) return; (ov._pk?.t || []).forEach(clearTimeout); ov._pk.t = [];
+  ov.classList.remove('ready', 'shake', 'flash', 'quake'); ov.classList.add('open', 'torn', 'dealt', 'skipped');
+  ov.querySelectorAll('.pk-banner,.pk-parts').forEach(x => x.remove());
+  ov.querySelectorAll('.pk-c').forEach(c => { c.classList.remove('chg'); c.classList.add('up'); });
+  shopPkDone(ov);
+}
+function shopPkDone(ov) {
+  if (!ov || ov.classList.contains('all') || [...ov.querySelectorAll('.pk-c')].some(c => !c.classList.contains('up'))) return;
+  ov.classList.add('all');
+  if (!ov._pk?.calm && !ov.classList.contains('skipped')) shopPkLater(ov, () => { if (typeof sfx === 'function') try { sfx('coin'); } catch (e) { } }, 500);
+  shopPkLater(ov, () => ov.querySelector('[data-pk=done]')?.focus({ preventScroll: true }), 100);
+}
+function shopPkClose() { const ov = document.getElementById('packov'); if (ov) { (ov._pk?.t || []).forEach(clearTimeout); ov.remove(); } }
 
 // ---------- clicks ----------
 document.addEventListener('click', e => {
   const pk = e.target.closest('[data-pk]');
   if (pk) {
     const ov = pk.closest('#packov'), a = pk.dataset.pk;
-    if (a === 'flip') { if (ov.classList.contains('open')) shopPkFlip(pk); }
-    else if (a === 'all') ov.querySelectorAll('.pk-c').forEach((c, i) => setTimeout(() => shopPkFlip(c), i * 140));
+    if (a === 'flip') shopPkFlip(pk);
+    else if (a === 'tear') shopPkTear(ov);
+    else if (a === 'all') shopPkAll(ov);
+    else if (a === 'skip') shopPkSkip(ov);
     else if (a === 'done') shopPkClose();
     return;
   }
@@ -323,8 +412,14 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   const ov = document.getElementById('packov'); if (!ov) return;
-  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); shopPkClose(); }
-  else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.pk-c')) { e.preventDefault(); shopPkFlip(e.target.closest('.pk-c')); }
+  // Esc skips to the summary first, then closes; Space or Enter tears the pack, then flips the card in focus or the next one
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (ov.classList.contains('all')) shopPkClose(); else shopPkSkip(ov); }
+  else if ((e.key === 'Enter' || e.key === ' ') && !(e.target.closest?.('button') && !e.target.closest('[data-pk=tear]'))) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (ov.classList.contains('ready')) shopPkTear(ov);
+    else if (e.target.closest?.('.pk-c:not(.up)')) shopPkFlip(e.target.closest('.pk-c'));
+    else if (ov.classList.contains('open')) shopPkNext(ov);
+  }
 }, true);
 // 2.157: the Collection is drawn only once it's opened (it's the biggest part of the page)
 document.addEventListener('toggle', e => { if (view === 'shop' && e.target.matches?.('.shop-book')) { const o = e.target.open; if (!!ui.shopBook !== o) { ui.shopBook = o; render(); } } }, true);
