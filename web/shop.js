@@ -30,6 +30,17 @@ const SHOP_PACKS = {
   gear: { e: '🛡️', n: 'Gear pack', d: '2 random gear pieces. Still only one legendary a term.', slots: [['gear'], ['gear']], odds: 'std', pay: [{ l: 150, e: 150 }], col: '#94d82d' },
   mind: { e: '🧠', n: 'Mind pack', d: '2 looks and a spell you don\'t have yet, uncommon or better (only ones your level has unlocked).', slots: [['look'], ['look'], ['spell', 'uncommon']], odds: 'std', pay: [{ l: 350 }], col: '#748ffc' },
   body: { e: '💪', n: 'Body pack', d: '2 looks and a move you don\'t have yet, uncommon or better (only ones your level has unlocked).', slots: [['look'], ['look'], ['move', 'uncommon']], odds: 'std', pay: [{ e: 350 }], col: '#ff922b' },
+  // 2.158: themed packs. A slot can carry a third item: for a look the categories it must come from, for gear the slots.
+  scene: { e: '🏞️', n: 'Scene pack', d: '2 backdrops and a pet, for dressing up your portrait on the cheap.', slots: [['look', 'common', ['bg']], ['look', 'common', ['bg']], ['look', 'common', ['pet']]], odds: 'std', pay: [{ l: 120 }, { e: 120 }], col: '#38d9a9', th: 1 },
+  head: { e: '🎩', n: 'Headwear pack', d: 'A hat, a hairstyle and eyes. The last card is rare or better.', slots: [['look', 'common', ['hat']], ['look', 'common', ['hair']], ['look', 'rare', ['hat', 'hair', 'eyes', 'face']]], odds: 'std', pay: [{ l: 220 }, { e: 220 }], col: '#e599f7', th: 1 },
+  pet: { e: '🐾', n: 'Pet pack', d: '3 pets to follow you around. The last one is rare or better.', slots: [['look', 'common', ['pet']], ['look', 'common', ['pet']], ['look', 'rare', ['pet']]], odds: 'std', pay: [{ l: 220 }, { e: 220 }], col: '#ffa8a8', th: 1 },
+  outfit: { e: '🥋', n: 'Outfit pack', d: 'A kit, a pair of shoes and an extra. The last card is rare or better.', slots: [['look', 'common', ['kit']], ['look', 'common', ['shoes']], ['look', 'rare', ['extra', 'kit', 'shoes']]], odds: 'std', pay: [{ l: 260 }, { e: 260 }], col: '#4dabf7', th: 1 },
+  armour: { e: '🦺', n: 'Armour pack', d: 'A head, a chest and a legs piece of gear. Pick your build with the Gear rack, or take a chance here.', slots: [['gear', 'common', ['head']], ['gear', 'common', ['chest']], ['gear', 'common', ['legs']]], odds: 'std', pay: [{ l: 250, e: 250 }], col: '#a9e34b', th: 1 },
+  charm: { e: '🔮', n: 'Charm pack', d: '2 charms and a pair of boots or gloves. The last card is rare or better.', slots: [['gear', 'common', ['charm']], ['gear', 'common', ['charm']], ['gear', 'rare', ['feet', 'hand']]], odds: 'std', pay: [{ l: 200, e: 200 }], col: '#da77f2', th: 1 },
+  spells: { e: '📖', n: 'Spell pack', d: '2 spells you don\'t have yet, uncommon or better (only ones your level has unlocked). All Lumen.', slots: [['spell', 'uncommon'], ['spell', 'uncommon']], odds: 'std', pay: [{ l: 500 }], col: '#5c7cfa', th: 1 },
+  moves: { e: '🥊', n: 'Move pack', d: '2 moves you don\'t have yet, uncommon or better (only ones your level has unlocked). All Ember.', slots: [['move', 'uncommon'], ['move', 'uncommon']], odds: 'std', pay: [{ e: 500 }], col: '#f76707', th: 1 },
+  mystery: { e: '🎁', n: 'Mystery pack', d: '3 cards of anything: looks, gear, spells or moves. Better odds than everyday packs, and the last one is rare or better.', slots: [['any'], ['any'], ['any', 'rare']], odds: 'plus', pay: [{ l: 600 }, { e: 600 }], col: '#f06595', th: 1 },
+  winter: { e: '❄️', n: 'Winter pack', d: 'Limited time, until 6 January. 3 looks and a gear piece at better odds, the last look epic or better.', slots: [['look'], ['look'], ['gear'], ['look', 'epic']], odds: 'plus', pay: [{ l: 400, e: 400 }], col: '#74c0fc', th: 1, from: '12-01', to: '01-06' },
   champion: { e: '⚔️', n: 'Champion pack', d: 'A look, a gear piece, a spell or move, and a last look that is rare or better. Better odds than the everyday packs.', slots: [['look'], ['gear'], ['skill'], ['look', 'rare']], odds: 'plus', pay: [{ l: 450, e: 450 }], col: '#1c7ed6', week: 0 },
   legend: { e: '👑', n: 'Legend pack', d: '5 cards at the best odds, no commons: 2 looks, a spell or move, and 2 gear pieces, the last one epic or better.', slots: [['look'], ['look'], ['skill'], ['gear'], ['gear', 'epic']], odds: 'legend', pay: [{ l: 1000, e: 1000 }], col: '#f59f00', week: 1 },
 };
@@ -40,11 +51,12 @@ const SHOP_RACK_W = [['common', 3], ['uncommon', 3], ['rare', 2.2], ['epic', 1.2
 
 const shopSt = () => { const c = cdState(); c.packs = c.packs || { n: 0 }; return c.packs; };
 const shopWeekN = (wk = mondayOf(today())) => Math.round(parseYmd(wk).getTime() / 6048e5);
-const shopPackIn = id => SHOP_PACKS[id] && (SHOP_PACKS[id].week === undefined || shopWeekN() % 2 === SHOP_PACKS[id].week);
+const shopSeason = (P, md = today().slice(5)) => { if (!P.from) return true; return P.from <= P.to ? md >= P.from && md <= P.to : md >= P.from || md <= P.to; };
+const shopPackIn = id => SHOP_PACKS[id] && shopSeason(SHOP_PACKS[id]) && (SHOP_PACKS[id].week === undefined || shopWeekN() % 2 === SHOP_PACKS[id].week);
 const shopPick = (rnd, list, w) => { const tot = list.reduce((a, x) => a + w(x), 0); let r = rnd() * tot, i = 0; for (; i < list.length - 1; i++) { r -= w(list[i]); if (r < 0) break; } return list[i]; };
 // today's deals (the same for everyone): which everyday pack is 25% off, and one gear piece at 30% off
 function shopDay(day = today()) {
-  const rnd = cosRnd('solis-deal-' + day), packs = Object.keys(SHOP_PACKS).filter(id => SHOP_PACKS[id].week === undefined);
+  const rnd = cosRnd('solis-deal-' + day), packs = Object.keys(SHOP_PACKS).filter(id => SHOP_PACKS[id].week === undefined && !SHOP_PACKS[id].from);
   const pack = packs[Math.floor(rnd() * packs.length)], slot = FT_GEAR_SLOTS[Math.floor(rnd() * FT_GEAR_SLOTS.length)][0];
   return { pack, gear: { slot, ti: Math.floor(rnd() * 3), r: shopPick(rnd, SHOP_RACK_W.slice(1, 4), x => x[1])[0] } };
 }
@@ -131,13 +143,15 @@ function shopPacks() {
   const ids = Object.keys(SHOP_PACKS).filter(shopPackIn), wk = ids.filter(id => SHOP_PACKS[id].week !== undefined), days = 7 - ((new Date(today() + 'T12:00').getDay() + 6) % 7);
   return `${shopHead('📦 Packs', 'Open a pack and flip the cards one at a time. Packs are the cheapest way to collect, and can give anything.')}
     ${wk.length ? `<div class="shop-packs shop-feat">${wk.map(id => shopPackCard(id, { big: true, note: `This week only · back in ${days + 7} days` })).join('')}</div>` : ''}
-    <div class="shop-packs">${ids.filter(id => !wk.includes(id)).map(id => shopPackCard(id)).join('')}</div>
+    <div class="shop-packs">${ids.filter(id => !wk.includes(id) && !SHOP_PACKS[id].th).map(id => shopPackCard(id)).join('')}</div>
+    ${shopHead('🎯 Themed packs', 'Aim for what you want: each one draws from one kind of thing')}
+    <div class="shop-packs">${ids.filter(id => !wk.includes(id) && SHOP_PACKS[id].th).map(id => shopPackCard(id, SHOP_PACKS[id].to ? { note: 'Limited time only' } : {})).join('')}</div>
     <p class="hnote">A look, spell or move you already have gives ${Math.round(SHOP_DUP * 100)}% of its price back. You've opened ${shopSt().n || 0} pack${shopSt().n === 1 ? '' : 's'} so far. Champion and Legend packs take turns, a week each.</p>`;
 }
 function shopPackCard(id, { big, note } = {}) {
   const P = SHOP_PACKS[id], w = cdWallet(), { deal, pay } = shopPackPay(id);
   const btns = pay.map((p, i) => { const can = w.lumen >= p.l && w.ember >= p.e; return `<button type="button" class="btn ${can ? 'primary' : ''}" data-shop="open" data-v="${id}" data-i="${i}" ${can ? '' : 'disabled title="Not enough yet"'}>Open · ${deal ? `<s>${(P.pay[i].l || P.pay[i].e).toLocaleString()}</s>` : ''}${ccPrice(p, can)}</button>`; }).join('');
-  const extra = P.slots.some(s => s[0] === 'gear') ? (() => { const g = ftState().gear.length; return g >= 36 ? `<small class="shop-warn">Your bag has ${g} of 40. When it's full, the oldest piece you aren't wearing makes room.</small>` : ''; })() : '';
+  const extra = P.slots.some(s => s[0] === 'gear' || s[0] === 'any') ? (() => { const g = ftState().gear.length; return g >= 36 ? `<small class="shop-warn">Your bag has ${g} of 40. When it's full, the oldest piece you aren't wearing makes room.</small>` : ''; })() : '';
   return `<div class="shop-pack ${big ? 'big' : ''} ${deal ? 'deal' : ''} pt-${P.odds}" style="--pc:${P.col}">${deal ? `<em class="shop-off">-${Math.round((1 - SHOP_PACK_OFF) * 100)}% today</em>` : ''}<div class="shop-pk-art"><span class="shop-pk"><i>${P.e}</i><b>${P.slots.length}</b></span></div>
     <div class="shop-pk-i"><b>${P.n}</b>${note ? `<small class="shop-wk">⏳ ${note}</small>` : ''}<span class="hnote">${P.d}</span>${shopRarRow(P.odds)}${extra}<div class="shop-pk-btns">${btns}</div></div></div>`;
 }
@@ -197,9 +211,9 @@ function shopRollR(odds = 'std', min = 'common') {
 // search order for a rarity: itself, then lower ones, then higher ones
 const shopNear = r => { const i = CC_RAR_ORDER.indexOf(r); return [...CC_RAR_ORDER.slice(0, i + 1).reverse(), ...CC_RAR_ORDER.slice(i + 1)]; };
 // one look of about rarity r: new looks first, a duplicate (with some back) only when that rarity is all yours
-function shopRollLook(r, took) {
+function shopRollLook(r, took, cats) {
   const gone = typeof heroGone === 'function' ? heroGone : () => false;
-  const pool = COSMETICS.filter(c => c.price && c.cat !== 'skin' && !gone(c.id) && !took.has(c.id));
+  const pool = COSMETICS.filter(c => c.price && c.cat !== 'skin' && (!cats || cats.includes(c.cat)) && !gone(c.id) && !took.has(c.id));
   for (const rr of shopNear(r)) {
     const list = pool.filter(c => ccRar(c.rar) === rr); if (!list.length) continue;
     const fresh = list.filter(c => !ownsCos(c.id)), from = fresh.length ? fresh : list, c = from[Math.floor(Math.random() * from.length)];
@@ -225,24 +239,24 @@ function shopBuyPack(id, i) {
   ftTake(l, e); if (deal) shopUseDeal('pack');
   const cards = [], took = new Set(), st = ftState();
   const owned = D.arena.owned = { ...(D.arena.owned || {}) };
-  for (const [kind, min] of P.slots) {
+  for (const [kind, min, only] of P.slots) {
     const r = shopRollR(P.odds, min || 'common');
-    let k = kind === 'skill' ? (Math.random() < .5 ? 'spell' : 'move') : kind;
+    let k = kind === 'skill' ? (Math.random() < .5 ? 'spell' : 'move') : kind === 'any' ? ['look', 'look', 'gear', 'spell', 'move'][Math.floor(Math.random() * 5)] : kind;
     if (k === 'look') {
-      const c = shopRollLook(r, took); if (!c) continue;
+      const c = shopRollLook(r, took, only); if (!c) continue;
       const dup = ownsCos(c.id), back = dup ? Math.round((c.price.l || c.price.e) * SHOP_DUP / 5) * 5 : 0;
       if (dup) ftAddCurrency(c.price.l ? back : 0, c.price.l ? 0 : back); else owned[c.id] = new Date().toISOString();
       cards.push({ r: ccRar(c.rar), html: ccLook(c, { own: true, tag: dup ? 'Duplicate' : 'New!', foot: dup ? `<span class="cc-how">+${c.price.l ? LUMEN : EMBER} ${back} back</span>` : `<button class="btn small" data-act="wearCos" data-id="${c.id}">Wear</button>` }) });
     } else if (k === 'gear') {
       let ri = CC_RAR_ORDER.indexOf(r); if (CC_RAR_ORDER[ri] === 'legendary' && st.leg[cdTerm()]) ri--;
-      const g = ftMakeGear(FT_GEAR_SLOTS[Math.floor(Math.random() * FT_GEAR_SLOTS.length)][0], Math.floor(Math.random() * 3), ri), R = ftRar(g.r);
+      const g = ftMakeGear(only ? only[Math.floor(Math.random() * only.length)] : FT_GEAR_SLOTS[Math.floor(Math.random() * FT_GEAR_SLOTS.length)][0], Math.floor(Math.random() * 3), ri), R = ftRar(g.r);
       if (typeof ccNoteGear === 'function') ccNoteGear(g);
       cards.push({ r: g.r, html: ccCard({ e: g.e, n: g.n, r: g.r, own: true, kind: `${(FT_GEAR_SLOTS.find(s => s[0] === g.slot) || [])[2] || '🛡️'} ${(FT_GEAR_SLOTS.find(s => s[0] === g.slot) || [])[1] || ''}`, kc: '#94d82d', tag: 'New!',
         stats: Object.entries(g.b).map(([k2, v]) => [(CC_BUFF[k2] || ['⭐'])[0], FT_BUFF[k2] ? FT_BUFF[k2][2](v) : v, FT_BUFF[k2]?.[1] || k2]),
         foot: solisLevel().n < ftGearLv(g) ? `<span class="cc-how">🔒 Wear at Lv ${ftGearLv(g)}</span>` : `<button class="btn small" data-ft="wear" data-id="${g.id}">Wear</button>`, attrs: `title="${esc(R[1])}"` }) });
     } else {
       let s = shopRollSkill(k, r, took);
-      if (!s && kind === 'skill') { k = k === 'spell' ? 'move' : 'spell'; s = shopRollSkill(k, r, took); }
+      if (!s && (kind === 'skill' || kind === 'any')) { k = k === 'spell' ? 'move' : 'spell'; s = shopRollSkill(k, r, took); }
       if (s) {
         st.own.push(s.id); if (s.r === 'legendary') st.leg[cdTerm()] = s.n;
         const slot = st.eq[s.k].length < (s.k === 'spell' ? FT_SPELLS : FT_MOVES); if (slot) st.eq[s.k].push(s.id);
