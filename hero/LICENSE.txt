@@ -1,0 +1,51 @@
+Characters (2.84): Quaternius (quaternius.com), all CC0 1.0 Universal (public domain):
+  - Universal Animation Library 1 and 2 (the rig and every animation)
+  - Ultimate Modular Men / Women and Superhero base bodies (heads, eyes, hair, beard)
+  - Medieval Fantasy outfits: Peasant and Ranger (clothes, boots, hood, belts, pauldrons, bracers)
+  - Weapons: dagger, axe, heater shield
+Fetched from the GitHub mirrors Dallolz/moorfall-assets and Mesh2Motion/mesh2motion-assets
+(whose License_Standard.txt carries Quaternius's CC0 note), packed by tools/qhero-pack.mjs.
+Sword, staff and spellbook: KayKit Adventurers Character Pack 1.0 by Kay Lousberg
+(www.kaylousberg.com), CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Extra hairstyles and facial hair (2.120, web/hero/hair2.glb): Quaternius Ultimate Modular Men Pack and
+Ultimate Modular Women Pack (quaternius.com), CC0 1.0 Universal. The hair, beard and moustache parts of the
+characters' heads were cut out and refitted to the Universal head, without their colours; made by
+tools/hair2/ (extract.html, build.py, pack.mjs) from the copies in github.com/trebeljahr/quaternius-showcase (whose LICENSES.md lists
+both packs as CC0-1.0). web/hero/hairicons.jpg is rendered from the game itself (tools/hair-icons.js).
+
+Siege troops (2.136, web/hero/troops.glb, packed by tools/troops-pack.mjs):
+  - Swordsman, Archer, Brute, Healer: KayKit Adventurers Character Pack 1.0 by Kay Lousberg (www.kaylousberg.com),
+    CC0 1.0 Universal. Knight, Rogue_Hooded, Barbarian and Mage with their weapons, hats, capes and animations, from
+    github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 (LICENSE.txt: "License: (Creative Commons Zero, CC0)").
+  - Scamp and Boomcap: Quaternius Ultimate Monsters (quaternius.com), CC0 1.0 Universal: Mushnub and Green Spiky Blob,
+    recoloured in the app. Taken from the CC0 copies in the npm package @netforge/asset-library-files 0.2.0, whose NOTICE
+    and manifest record each model's Poly Pizza page by Quaternius as Public Domain (CC0)
+    (Mushnub: poly.pizza/m/LWKmS30Xxl, Green Spiky Blob: poly.pizza/m/IoWG5F9WUc).
+  - Stoneback, Charger and Lumen Mage (2.137): Quaternius Ultimate Monsters (quaternius.com), CC0 1.0 Universal: Yeti,
+    Dino and Wizard (blob), recoloured in the app, from the same npm package and with the same CC0 record
+    (Yeti: poly.pizza/m/ceRHrn8HHE, Dino: poly.pizza/m/wuerCFCWNR, Wizard: poly.pizza/m/o87Upt5uHX).
+  - Armabee and Ember Drake (2.138): Quaternius Ultimate Monsters (quaternius.com), CC0 1.0 Universal: Armabee and
+    Dragon, recoloured in the app, from the same npm package and with the same CC0 record
+    (Armabee: poly.pizza/m/42djT5zJnx, Dragon: poly.pizza/m/LlwD0QNUPj).
+  - Wisp (2.139): Quaternius Ultimate Monsters (quaternius.com), CC0 1.0 Universal: Ghost, recoloured in the app,
+    from the same npm package and with the same CC0 record (poly.pizza/m/Iip30bDHmu).
+
+Shop looks as real 3D models (2.150, web/hero/items.glb, web/hero/pets/*.glb, web/hero/itemicons.jpg; made by tools/items/):
+  all CC0 1.0 Universal (public domain), checked at download:
+  - Hats cut from the heads of Quaternius Ultimate Modular Men and Women (quaternius.com): King (crown), Farmer (straw and
+    cowboy hat), Worker (hard hat), Witch (wizard hat); from github.com/trebeljahr/quaternius-showcase (LICENSES.md: CC0-1.0).
+  - Quaternius Animated Knight Pack (Helmet1-3, ShoulderPads) and Ultimate RPG Pack (Crown2, Backpack, Sword_big_Golden,
+    Axe_Double, Book1/2/4_Closed, Chalice, Coin_Star), same repository and licence record.
+  - KayKit Adventurers Character Pack 1.0 by Kay Lousberg (www.kaylousberg.com): Knight_Helmet, Mage_Hat, Barbarian_Hat,
+    Round_Shield, Spike_Shield, 2H_Sword, 2H_Staff, quiver, spellbook_closed; from
+    github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 (LICENSE.txt: CC0).
+  - Pets: Quaternius models on Poly Pizza, each page marked Public Domain (CC0), from the CC0 copies in the npm package
+    @netforge/asset-library-files 0.2.0 (manifest in @netforge/asset-library 0.2.0): Shiba Inu (poly.pizza/m/y4wdQpg767),
+    Cat (qKICY6xla2), Fox (Bc97C66HKi), Frog (9Z2V8fpazF), Dragon whelp (3rUm1cN3yp), Ghost (Iip30bDHmu), T-Rex (UYtneO5FpF),
+    Flying robot (lF3jeRJwiH), Husky (wcWiuEqwzq), Pug (1gXKv15ik8), Wolf (XU7oNeKShV), Bee (6HsU6GQt3a), Crab (Gs3yfsV5lB),
+    Pink slime (AyP8sQmDLh), Velociraptor (cnlGH2UcDd), Bat (hNO9XvjlKa).
+  - Clownfish and Puffer: Quaternius Animated Cute Fish Pack (quaternius.com/packs/cutefish.html), from the
+    quaternius-showcase repository above (LICENSES.md: CC0-1.0).
+  web/hero/itemicons.jpg is rendered from the game itself (tools/items/icons.js).

@@ -1,0 +1,27 @@
+(async()=>{
+const H=document.documentElement.innerHTML,m=/\/learning\/grades\/(\d+)/.exec(H)||/\/search\/user\/(\d+)/.exec(H);
+const old=document.getElementById('solisGrades');if(old)old.remove();
+const box=document.createElement('div');box.id='solisGrades';
+box.style.cssText='position:fixed;z-index:2147483647;top:16px;right:16px;width:340px;padding:16px 18px;background:#fff;color:#222;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);font:15px/1.45 system-ui,Segoe UI,sans-serif;text-align:left';
+const btn='padding:7px 14px;border-radius:8px;border:1px solid #bbb;background:#f4f4f4;color:#222;font:inherit;cursor:pointer;margin-left:6px';
+const say=(h,copy)=>{box.innerHTML='<b>☀️ Solis</b><div style="margin-top:6px">'+h+'</div><div style="margin-top:12px;text-align:right">'+(copy?'<button id="solisC" style="'+btn+';background:#f5a623;border-color:#e0941a;color:#fff;font-weight:600">Copy</button>':'')+'<button id="solisX" style="'+btn+'">Close</button></div>';box.querySelector('#solisX').onclick=()=>box.remove();};
+document.body.appendChild(box);
+if(!/westbourne\.vic\.edu\.au$/.test(location.hostname)||!m){say('Open myWestbourne and sign in, then click this bookmark again.');return;}
+say('Reading your results…');
+const y=String(new Date().getFullYear()),rows=[];let cur='';
+try{
+for(let n=0;n<80;n++){
+const r=await fetch('/learning/evidenceFeed/user/'+m[1]+(cur?'?cursor='+encodeURIComponent(cur):''),{credentials:'same-origin',headers:{Accept:'application/json'}});
+if(!r.ok)throw new Error('error '+r.status);
+const j=await r.json(),d=j.data||[];
+for(const x of d){const o=x.object||{},a=o.assessment;if(x.discriminator!=='dueWorkFeedback'||!a)continue;
+rows.push({c:a.folderName||'',n:a.title||'',k:a.workType||'',d:String(a.dueAt||'').slice(0,10),p:String(o.publishedAt||x.date||'').slice(0,10),m:o.mark==null?'':String(o.mark),w:+a.weight||0,id:a.id});}
+cur=j.metadata&&j.metadata.cursor&&j.metadata.cursor.next;
+say('Reading your results… '+rows.length);
+if(!cur||!d.length||String(d[d.length-1].date||'').slice(0,4)<y)break;}
+}catch(e){say('Could not read your results ('+e.message+'). Use the copy and paste way in Solis instead.');return;}
+const keep=rows.filter(r=>(r.d||r.p).slice(0,4)===y||r.p.slice(0,4)===y);
+const txt='SOLIS-GRADES 1\n'+JSON.stringify(keep);
+say('Found '+keep.length+' results from '+y+', with their weightings. Press <b>Copy</b>, then in Solis press 📥 Import in the Grades tile and paste (Ctrl+V).',1);
+box.querySelector('#solisC').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(txt);}catch(_){const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}b.textContent='Copied ✓';};
+})();
