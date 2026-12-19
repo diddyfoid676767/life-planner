@@ -1473,7 +1473,8 @@ async function applyUpdate(restartOnly) {
   catch (e) { updating = false; updateOverlay(''); bar.textContent = (restartOnly ? 'Restart' : 'Update') + ' failed: ' + (e.message || e); setTimeout(checkUpdate, 15000); return; }
   await new Promise(r => setTimeout(r, 1500));
   for (let i = 0; i < 40; i++) {
-    try { const r = await fetch('/api/ping', { cache: 'no-store' }); if (r.ok) { location.reload(); return; } } catch { }
+    // only reload once the NEW copy answers (a different boot id), never the old one still shutting down
+    try { const r = await fetch('/api/ping', { cache: 'no-store' }); if (r.ok) { const pj = await r.json().catch(() => ({})); if (!bootId || !pj.boot || pj.boot !== bootId) { location.reload(); return; } } } catch { }
     await new Promise(r => setTimeout(r, 750));
   }
   bar.textContent = 'Solis closed but didn\'t open again. Double-click Solis.exe to open it. Your work was saved.';

@@ -10,6 +10,7 @@
 // version since the last one they saw (up to 3). D.settings.seenVersion remembers what was last shown,
 // D.settings.guidesSeen which guides have played. A brand-new install never sees either.
 const CHANGELOG = [
+  { v: '2.163.0', notes: [{ t: 'Fixed the old Life Planner menu sometimes appearing while Solis updates. It now waits for the new version before reloading.', k: 'fix' }] },
   { v: '2.162.0', notes: [{ t: 'The watermill now turns to face the river, and its wheel spins the right way round on its axle.', k: 'fix' }] },
   { v: '2.160.0', notes: [{ t: 'The study timer is now a glowing crystal in your subject colour that grows bigger, brighter and more faceted as you study.', k: 'new' }, { t: 'The stages have new names to match: Shard, Facet, Prism, Gem and Radiant. Shards start orbiting at Prism, light rays appear at Gem, and Radiant is a huge glowing jewel.', k: 'new' }, { t: 'Reaching a stage now plays a pulse of light and a crystal chime. Stage times and Lumen bonuses (+2, +3, +5, +8, +12) are unchanged.', k: 'tweak' }] },
   { v: '2.159.0', notes: [{ t: 'The study timer is now a sun that grows and glows as you study, ending as a full star at 3 hours.', k: 'new' }, { t: 'Each stage you reach (Spark, Glow, Flare, Sun, Star) pays a small Lumen bonus on top of the normal rate: +2, +3, +5, +8, +12.', k: 'new' }, { t: 'The bonus shows when you stop and log a session, and only counts once it is saved.', k: 'tweak' }] },

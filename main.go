@@ -228,7 +228,7 @@ func handlePing(w http.ResponseWriter, r *http.Request) {
 	pingMu.Unlock()
 	cloudCheck()
 	w.Header().Set("Content-Type", "application/json")
-	w.Write([]byte(`{"ok":true,"app":"life-planner"}`))
+	w.Write([]byte(`{"ok":true,"app":"life-planner","boot":"`+bootID+`"}`))
 }
 
 func watchIdle() {

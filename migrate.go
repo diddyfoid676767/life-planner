@@ -7,6 +7,7 @@ package main
 // still names it keeps working. If anything fails it just carries on as it is.
 
 import (
+	"crypto/sha256"
 	"log"
 	"os"
 	"os/exec"
@@ -21,11 +22,26 @@ func handOverToSolis(self string) bool {
 	}
 	dir := filepath.Dir(self)
 	target := filepath.Join(dir, "Solis.exe")
-	if _, err := os.Stat(target); err != nil {
-		b, err := os.ReadFile(self)
-		if err != nil {
-			return false
+	_, statErr := os.Stat(target)
+	b, err := os.ReadFile(self)
+	if err != nil {
+		return false
+	}
+	// An update replaces LifePlanner.exe with the new build. If a Solis.exe from
+	// an older update is still there, it must not be launched (that is the old
+	// menu showing up): bring it up to date first.
+	stale := false
+	if statErr == nil {
+		if tb, err := os.ReadFile(target); err == nil && sha256.Sum256(tb) != sha256.Sum256(b) {
+			stale = true
+			old := filepath.Join(dir, "Solis.old.exe")
+			os.Remove(old)
+			if os.Rename(target, old) != nil {
+				stale = false // still running: leave it, it is asked to quit below
+			}
 		}
+	}
+	if statErr != nil || stale {
 		tmp := target + ".tmp"
 		if err := os.WriteFile(tmp, b, 0o755); err != nil {
 			os.Remove(tmp)
