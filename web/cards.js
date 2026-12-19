@@ -214,7 +214,7 @@ function cdChar() {
 // ---------- Lumen and Ember ----------
 function cdDay(d) {
   let study = 0, lock = 0, lockMins = 0, train = 0, ember = 0;
-  let bonus = 0; // 2.158: stage bonus (Spark, Glow, Flare, Sun, Star) per saved session, only while under the daily cap
+  let bonus = 0; // 2.158: stage bonus (Shard, Facet, Prism, Gem, Radiant; Spark, Glow, Flare, Sun, Star before 2.160) per saved session, only while under the daily cap
   for (const l of D.focusLogs) if (l.date === d && l.mins >= CD_MIN && !l.withered) { if (study < CD_CAP_STUDY && typeof focusBonus === 'function') bonus += focusBonus(l.mins); study += l.mins; }
   // class mode lock-in: much less than real study, scaled by the effort you rated (unrated counts as so-so)
   const bells = typeof schoolCfg === 'function' ? schoolCfg().bells : [];

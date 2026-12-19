@@ -3,7 +3,7 @@
    (2.160; 2.158 had a sun, 2.56 an hourglass). Opens when a study timer
    starts; "Minimise" drops back to the bar. */
 
-const FOCUS_STAGES = [[10, 'Spark', 2], [22, 'Glow', 3], [45, 'Flare', 5], [90, 'Sun', 8], [180, 'Star', 12]]; // [minutes, name, bonus Lumen]
+const FOCUS_STAGES = [[10, 'Shard', 2], [22, 'Facet', 3], [45, 'Prism', 5], [90, 'Gem', 8], [180, 'Radiant', 12]]; // [minutes, name, bonus Lumen]
 // 2.158: Lumen bonus for every stage a saved session reached, on top of the flat 1 per minute
 const focusBonus = m => FOCUS_STAGES.reduce((a, [t, , b]) => m >= t ? a + b : a, 0);
 const focusStage = m => FOCUS_STAGES.reduce((s, [t], i) => m >= t ? i + 1 : s, 0); // 0 before 10 minutes
@@ -60,7 +60,7 @@ function updateFocusFull() {
   el.querySelector('.ff-time').textContent = focusClock(f, m);
   const next = FOCUS_STAGES.find(([t]) => m < t);
   el.querySelector('.ff-sub').innerHTML = f.pausedAt ? '<span class="ff-paused">Paused</span>'
-    : `${f.down ? `Counting down from ${fmtMins(f.down)}: stops and logs at zero` : f.planned ? (m < f.planned ? `${fmtMins(Math.ceil(f.planned - m))} left of ${fmtMins(f.planned)}` : `🎉 ${fmtMins(f.planned)} done! Keep going or stop.`) : next ? `${Math.ceil(next[0] - m)} min to a ${next[1].toLowerCase()}` : 'Star reached ✦'}${D.settings.strictFocus ? ` · <span class="ff-strict ${(f.distractions || 0) >= DISTRACT_LIMIT ? 'bad' : ''}" title="Strict focus: leaving the planner for over a minute counts as a distraction">👀 ${f.distractions || 0}/${DISTRACT_LIMIT}</span>` : ''}`;
+    : `${f.down ? `Counting down from ${fmtMins(f.down)}: stops and logs at zero` : f.planned ? (m < f.planned ? `${fmtMins(Math.ceil(f.planned - m))} left of ${fmtMins(f.planned)}` : `🎉 ${fmtMins(f.planned)} done! Keep going or stop.`) : next ? `${Math.ceil(next[0] - m)} min to ${next[1]}` : 'Radiant reached ✦'}${D.settings.strictFocus ? ` · <span class="ff-strict ${(f.distractions || 0) >= DISTRACT_LIMIT ? 'bad' : ''}" title="Strict focus: leaving the planner for over a minute counts as a distraction">👀 ${f.distractions || 0}/${DISTRACT_LIMIT}</span>` : ''}`;
   el.querySelectorAll('.ff-stages span').forEach(sp => sp.classList.toggle('got', m >= +sp.dataset.t));
   const stageKey = (m < 10 ? 's' + Math.floor(m) : 't' + focusStage(m) + ':' + Math.floor(m / 3));
   if (stageKey !== focusFullStage) {
