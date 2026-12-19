@@ -641,7 +641,7 @@ function hxModel(name, col, mat = HX3.kit.mat, shadow = true) {
   if ((mat === HX3.kit.mat || mat === HX3.kit.matT) && /^hex_(water|river|coast)/.test(name) && typeof hxWaterMat === 'function') mat = hxWaterMat() || mat; // 2.85: water that reflects the sky (hxsky.js)
   M.p.forEach((p, i) => {
     const m = new THREE.Mesh(hxGeo(name, i, col), mat); m.position.set(...p.t); m.castShadow = shadow; m.receiveShadow = true; m.name = p.m; g.add(m);
-    if (/fan|wheel|saw/.test(p.m)) HX3.anim.push({ o: m, ax: /fan/.test(p.m) ? 'z' : 'x', sp: /saw/.test(p.m) ? 4 : /wheel/.test(p.m) ? -1.2 : 1.1 });
+    if (/fan|wheel|saw/.test(p.m)) HX3.anim.push({ o: m, ax: 'z', sp: /saw/.test(p.m) ? 4 : /wheel/.test(p.m) ? -1.2 : 1.1 });
   });
   return g;
 }
@@ -660,6 +660,13 @@ function mountHex3D(mode = 'hex') {
   hxSkyApply();
   if (HX3.glow && !IS3.scene.children.includes(HX3.glow)) IS3.scene.add(HX3.glow);
   hxGhostDraw(); if (typeof sgSideMark === 'function') sgSideMark(); hxLoop(); is3draw(); return true; // 2.88: where a test siege lands
+}
+// 2.161: a watermill's wheel is on the model's back (-z) side: turn the building so that side faces the nearest river or water hex
+function hxWaterRot(it, k, rot, L = hxLand()) {
+  if (it?.id !== 'watermill') return -rot * Math.PI / 3;
+  const [q, r] = hxQR(k), [x, z] = hxPos(q, r), ns = hxNb(k), want = -rot * Math.PI / 3; let best = null, bd = 9;
+  ns.forEach((n, i) => { const t = L.get(n)?.t; if (t !== 'river' && t !== 'water') return; const [nx, nz] = hxPos(...hxQR(n)), a = Math.atan2(-(nx - x), -(nz - z)), d = Math.abs(Math.atan2(Math.sin(a - want), Math.cos(a - want))); if (d < bd) { bd = d; best = a; } });
+  return best == null ? want : best;
 }
 // how a building on your own island looks right now: condition, level, upgrading, build progress
 function hxLookHome(k, s, st) {
@@ -750,7 +757,7 @@ function hxBuild() {
       if (!low) hxWorkers(W, x, z, rnd);
     } else if (c === 'broken') fp.forEach(f => add('building_destroyed', f, rot));
     else {
-      const g = mdl = hxMakeModel(it, col, c === 'worn' ? HX3.kit.worn : undefined); g.position.set(x, hxHt(k, st), z); g.rotation.y = -rot * Math.PI / 3; g.scale.setScalar(1 + (lv - 1) * .06); W.add(g); g.userData.hk = k; // (siege replays hide broken buildings by hex)
+      const g = mdl = hxMakeModel(it, col, c === 'worn' ? HX3.kit.worn : undefined); g.position.set(x, hxHt(k, st), z); g.rotation.y = hxWaterRot(it, k, rot, L); g.scale.setScalar(1 + (lv - 1) * .06); W.add(g); g.userData.hk = k; // (siege replays hide broken buildings by hex)
       if (lk.up) { add('ladder', k, rot + 1, 0, 1).position.x += .6; if (!low) hxWorkers(W, x, z, rnd); }
       if (!it.noRoad && !hxLinked(k, net, st)) for (const f of fp) { const [fx, fz] = hxPos(...hxQR(f)), r = is3mesh(new THREE.RingGeometry(1.55, 1.75, 6), '#ff8f5a', fx, .03, fz, W, true); r.rotation.set(-Math.PI / 2, 0, Math.PI / 6); }
     }
@@ -827,7 +834,7 @@ function hxGhostDraw() {
     const [fx, fz] = hxPos(...hxQR(f)), fill = new THREE.Mesh(new THREE.CircleGeometry(1.6, 6), new THREE.MeshBasicMaterial({ color: ch.ok ? '#51cf66' : '#ff5252', transparent: true, opacity: .22, depthWrite: false })); fill.rotation.set(-Math.PI / 2, 0, Math.PI / 6); fill.position.set(fx - x, .05, fz - z); g.add(fill);
   }
   for (const b of ch.bonus || []) outline(b, '#ffd43b', .8);
-  const m = hxMakeModel(it, hxW(st).col || hxCol(), ch.ok ? HX3.kit.ghost.ok : HX3.kit.ghost.bad, false); m.rotation.y = -(P.rot || 0) * Math.PI / 3; m.position.set(mx - x, .5, mz - z); g.add(m); HX3.ghostModel = m;
+  const m = hxMakeModel(it, hxW(st).col || hxCol(), ch.ok ? HX3.kit.ghost.ok : HX3.kit.ghost.bad, false); m.rotation.y = hxWaterRot(it, k, P.rot || 0); m.position.set(mx - x, .5, mz - z); g.add(m); HX3.ghostModel = m;
   is3draw();
 }
 function hxHover(k, force) {
