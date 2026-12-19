@@ -2,8 +2,8 @@
 /* 2.160: the study timer's growing crystal (replaces the 2.158 sun). A real-time
    canvas gem in the subject's colour: glassy faceted body that turns slowly, inner
    light, a shimmer band, twinkling glints, drifting motes and, in later stages,
-   orbiting shards, light rays and halo rings. Each stage (Spark, Glow, Flare, Sun,
-   Star) has its own shape and adds something new. Reaching a stage plays a pulse
+   orbiting shards, light rays and halo rings. Each stage (Shard, Facet, Prism, Gem,
+   Radiant) has its own shape and adds something new. Reaching a stage plays a pulse
    (pop, flash, shockwave, particle burst) with crystalSfx's chime. Visual only:
    stage times and Lumen bonuses live in focusfx.js. */
 
